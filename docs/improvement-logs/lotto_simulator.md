@@ -21,3 +21,6 @@ Edge 자동화로 로컬 HTML 360px에서 가로 넘침 없이 단일 및 1만 �
 
 ### 2026-12-21 — 배포 검사 수정
 PR #875 병합 후 배포 검사 50714449771에서 복귀 링크 및 랭크 목록 검사 실패로 게시 생략. codex/lotto-navigation에서 SDK exit 호출 및 docs/skill-rank-catalog.md 제외 항목 추가. tests/game-exit-navigation.test.cjs와 tests/game-records.test.mjs 중 두 실패 항목을 재검사. 로컬 전체 기록 검사는 dist 미생성으로 미완료. 다음 확인은 배포 CI와 실서비스.
+
+### 2026-12-21 — 번호와 기록 분리
+#876 배포 성공 후 3472755e 기준 codex/lotto-clear에서 games/lotto-simulator/index.html 수정. 사용자가 번호 지우기와 기록 초기화의 독립 동작을 요청함. 기존 번호 변경 시 전체 통계가 사라짐. Edge Playwright 360px에서 100회 후 지우기, 수동·자동 변경 시 결과 유지, 101회 누적, 초기화 후 선택 보존과 가로폭 검사 통과. 다음 확인은 PR 병합 후 배포 및 실서비스.
