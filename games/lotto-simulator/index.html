@@ -13,6 +13,7 @@ body{margin:0;background:#f2f6fa;color:#192f44;font-family:system-ui,sans-serif}
 #lotto small{color:#087563;font-size:14px}
 #lotto section{padding:22px;border:1px solid #dfe7ed;background:white;border-radius:22px}
 #lotto .stage{background:radial-gradient(ellipse at top,#225c67,#112942 80%);color:white;text-align:center;margin-bottom:16px}
+#lotto .row{flex-wrap:wrap}
 #lotto .row,#balls{display:flex;align-items:center;justify-content:space-between;gap:6px}
 #balls{justify-content:center;margin:22px auto;gap:clamp(3px,1vw,14px)}
 #balls span{display:grid;place-items:center;border-radius:50%;width:min(9vw,72px);aspect-ratio:1;background:#ffffff19;font-size:clamp(15px,3vw,30px);font-weight:800}
@@ -48,11 +49,12 @@ body{margin:0;background:#f2f6fa;color:#192f44;font-family:system-ui,sans-serif}
 <div class="panels">
 <section>
 <div class="row"><h2>내 번호 <small id="count"></small></h2><div>
-<button id="auto">자동 선택</button> <button id="clear">지우기</button></div></div>
+<button id="auto">자동 선택</button> <button id="clear">번호 지우기</button></div></div>
+<div id="hint" role="status" style="color:#087563;font-size:14px"></div>
 <div id="grid"></div>
 <button id="once">한 번 추첨하기</button>
 <div class="batch"><button data-n="100">100회</button><button data-n="1000">1,000회</button><button data-n="10000">10,000회</button></div>
-<p>반복 추첨은 마지막 회차를 보여 줘요. 내 번호를 바꾸면 누적 기록이 초기화돼요.</p>
+<p>반복 추첨은 마지막 회차를 보여 줘요. 번호를 바꿔도 기록은 계속 쌓여요.</p>
 </section>
 <section>
 <div class="row"><h2>누적 <small id="total"></small></h2><button id="reset">기록 초기화</button></div>
@@ -107,20 +109,30 @@ function stats(){
   const wins=total-counts[5];
   el('summary').textContent=total?'당첨 '+wins.toLocaleString()+'회 · 당첨 비율 '+(100*wins/total).toFixed(2)+'%':'추첨하면 등수별 횟수가 쌓여요.';
 }
-function reset(){
+function resetHistory(){
   total=0;
   counts.fill(0);
   stats();
-  showBalls();
-  el('round').textContent='당첨 번호 + 보너스';
+  updateSelection();
+}
+function updateSelection(){
   const ready=chosen.size===6;
+  if(!total){
+    showBalls();
+    el('round').textContent='당첨 번호 + 보너스';
+    el('result').textContent=ready?'추첨 버튼을 눌러 결과를 확인해 보세요.':'1부터 45까지 번호 6개를 골라 주세요.';
+  }
   el('count').textContent=chosen.size+' / 6';
-  el('result').textContent=ready?'추첨 버튼을 눌러 결과를 확인해 보세요.':'1부터 45까지 번호 6개를 골라 주세요.';
+  el('clear').disabled=!chosen.size;
+  el('reset').disabled=!total;
+  el('hint').textContent=ready?'':'번호를 '+(6-chosen.size)+'개 더 골라 주세요.';
   for(const button of el('grid').children)button.setAttribute('aria-pressed',chosen.has(+button.textContent));
   for(const button of document.querySelectorAll('#once,#lotto [data-n]'))button.disabled=!ready;
 }
 function run(times){
   if(chosen.size!==6)return;
+  el('reset').disabled=false;
+  el('hint').textContent='';
   let values,matches,bonus,index;
   for(let i=0;i<times;i++){
     values=draw();
@@ -131,7 +143,7 @@ function run(times){
     total++;
   }
   showBalls([...values.slice(0,6).sort((a,b)=>a-b),values[6]],times===1);
-  el('round').textContent=total.toLocaleString()+'회차 · 당첨 번호 + 보너스';
+  el('round').textContent=total.toLocaleString()+'회차 · 마지막 당첨 번호 + 보너스';
   el('result').textContent=labels[index]+' · '+matches+'개 일치'+(bonus?' + 보너스':'');
   stats();
 }
@@ -141,16 +153,17 @@ for(const n of numbers){
   button.onclick=()=>{
     if(chosen.has(n))chosen.delete(n);
     else if(chosen.size<6)chosen.add(n);
-    else {el('result').textContent='선택한 번호 하나를 해제한 뒤 바꿔 주세요.';return}
-    reset();
+    else {el('hint').textContent='선택한 번호 하나를 해제한 뒤 바꿔 주세요.';return}
+    updateSelection();
   };
   el('grid').append(button);
 }
-el('auto').onclick=()=>{chosen=new Set(draw().slice(0,6));reset()};
-el('clear').onclick=()=>{chosen.clear();reset()};
-el('reset').onclick=reset;
+el('auto').onclick=()=>{chosen=new Set(draw().slice(0,6));updateSelection()};
+el('clear').onclick=()=>{chosen.clear();updateSelection()};
+el('reset').onclick=resetHistory;
 el('once').onclick=()=>run(1);
 for(const button of document.querySelectorAll('#lotto [data-n]'))button.onclick=()=>run(+button.dataset.n);
+resetHistory();
 el('auto').click();
 })();
 </script>
