@@ -2,6 +2,35 @@
   "schemaVersion": 7,
   "games": [
     {
+      "id": "lotto_simulator",
+      "achievements": false,
+      "addedAt": "2026-12-21T11:20:00+09:00",
+      "title": "로또 시뮬레이터",
+      "href": "games/lotto-simulator/index.html",
+      "category": "math",
+      "age": "high",
+      "ages": [
+        "high",
+        "low"
+      ],
+      "icon": "🎱",
+      "cover": "assets/gate-image/lotto_simulator.svg",
+      "description": "45개 중 6개를 고르면 몇 개나 맞을까요? 같은 번호로 1만 번까지 추첨하며 확률을 실험해요.",
+      "subject": "math",
+      "genre": "simulation",
+      "difficulty": "easy",
+      "sessionMinutes": 3,
+      "players": [
+        "solo"
+      ],
+      "input": [
+        "touch",
+        "keyboard"
+      ],
+      "qualityStatus": "standard",
+      "classroom": true
+    },
+    {
       "id": "clap_369",
       "achievements": false,
       "addedAt": "2026-12-16T01:39:00+09:00",
