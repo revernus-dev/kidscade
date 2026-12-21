@@ -18,3 +18,6 @@ node --test tests/achievement-system.test.cjs 20개와 node --test tests/catalog
 node scripts/platform-health-report.cjs --strict 종료값 0, 정리 경고 있음.
 Edge 자동화로 로컬 HTML 360px에서 가로 넘침 없이 단일 및 1만 회 추첨 후 10,001회, 초기화 후 0회 확인.
 확인 범위에서 회귀 없음. 학생 기록 및 결제 설정 변경 없음.
+
+### 2026-12-21 — 배포 검사 수정
+PR #875 병합 후 배포 검사 50714449771에서 복귀 링크 및 랭크 목록 검사 실패로 게시 생략. codex/lotto-navigation에서 SDK exit 호출 및 docs/skill-rank-catalog.md 제외 항목 추가. tests/game-exit-navigation.test.cjs와 tests/game-records.test.mjs 중 두 실패 항목을 재검사. 로컬 전체 기록 검사는 dist 미생성으로 미완료. 다음 확인은 배포 CI와 실서비스.

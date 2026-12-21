@@ -39,7 +39,7 @@ body{margin:0;background:#f2f6fa;color:#192f44;font-family:system-ui,sans-serif}
 </head>
 <body>
 <main id="lotto">
-<a href="../../index.html" style="display:inline-block;color:#087563;margin-bottom:12px;font-weight:700">← 키즈케이드</a><h1>로또 시뮬레이터 <small>확률 실험 · 6/45</small></h1>
+<button id="lobby" style="display:inline-block;color:#087563;margin-bottom:12px;font-weight:700">← 키즈케이드</button><h1>로또 시뮬레이터 <small>확률 실험 · 6/45</small></h1>
 <section class="stage">
 <strong id="round">당첨 번호 + 보너스</strong>
 <div id="balls"></div>
@@ -66,6 +66,10 @@ body{margin:0;background:#f2f6fa;color:#192f44;font-family:system-ui,sans-serif}
 <script>
 (()=>{
 const el=id=>document.getElementById(id);
+el('lobby').onclick=()=>{
+  if(window.parent===window) location.assign('../../index.html');
+  else KidscadeGame.exit();
+};
 const numbers=Array.from({length:45},(_,i)=>i+1);
 const rules=['6개 일치','5개 + 보너스','5개 일치','4개 일치','3개 일치','0~2개 일치'];
 const labels=['1등','2등','3등','4등','5등','미당첨'];
