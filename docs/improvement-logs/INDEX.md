@@ -178,3 +178,4 @@
 - [시즌 순위 25게임 확대](./seasons.md) — [#865](https://github.com/revernus-dev/kidscade/pull/865), 15게임 추가·기존 SP 유지·CI 및 실기기 검증 필요. 게임별: [high_rhythm_dash](./high_rhythm_dash.md) · [high_seed_baseball](./high_seed_baseball.md) · [kor_typing_tadak](./kor_typing_tadak.md) · [music_neon_rift](./music_neon_rift.md) · [high_gugudan_stairs](./high_gugudan_stairs.md) · [infinite_gugudan](./infinite_gugudan.md) · [world_flag_master](./world_flag_master.md) · [korean_vocab](./korean_vocab.md) · [hanja_test](./hanja_test.md) · [patience_tower](./patience_tower.md) · [western_quickdraw](./western_quickdraw.md) · [snake_math](./snake_math.md) · [trash_runner](./trash_runner.md) · [tod_heaven_stairs](./tod_heaven_stairs.md) · [kor_hand_twist_typing](./kor_hand_twist_typing.md)
 
 | `job_bogle_bunsik` | 보글보글 분식집 | [개선 이력](./job_bogle_bunsik.md) | v39 다중 메뉴 조리·주문 재배정 안정화, Node 전용 106/106 통과·v38 CI 오류 수정, 최신 CI/실제 3D 검수 대기 |
+- [로또 시뮬레이터](./lotto_simulator.md) — 수학 확률 실험 추가, 부분 검증

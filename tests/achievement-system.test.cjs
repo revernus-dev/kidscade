@@ -61,7 +61,7 @@ test('all active catalog games that support achievements have a plan or pilot se
   const raw = JSON.parse(read('data/games.json'));
   const games = (Array.isArray(raw) ? raw : raw.games || []).filter(game => !game.disabled);
   const eligible = games.filter(game => game.achievements !== false);
-  assert.deepEqual(games.filter(game => game.achievements === false).map(game => game.id), ['clap_369', 'click_to_best', 'matter_playground']);
+  assert.deepEqual(games.filter(game => game.achievements === false).map(game => game.id), ['lotto_simulator', 'clap_369', 'click_to_best', 'matter_playground']);
   const pilotIds = new Set(['cube3d','high_micro_evolution','infinite_gugudan']);
   const planIds = new Set([...catalogSource.matchAll(/^\s{4}"([^"]+)":\[/gm)].map(match => match[1]));
   assert.ok(games.length > 0);
