@@ -26,16 +26,6 @@ export function kstWeekKey(date=new Date()) {
   const d=String(shifted.getUTCDate()).padStart(2,'0');
   return `${y}-${m}-${d}`;
 }
-export function rankRows(rows,key,selfId) {
-  return [...rows]
-    .map(row=>({
-      studentId:String(row.student_id||''),
-      nickname:String(row.nickname||'새싹 게이머').slice(0,12),
-      value:Math.max(0,Math.floor(Number(row[key]||0)))
-    }))
-    .sort((a,b)=>b.value-a.value||a.nickname.localeCompare(b.nickname,'ko')||a.studentId.localeCompare(b.studentId))
-    .map((row,index)=>({rank:index+1,nickname:row.nickname,value:row.value,self:row.studentId===selfId}));
-}
 async function recordEarned(request,env) {
   const auth=await requireStudent(request,env);
   if(auth.response)return auth.response;
@@ -75,25 +65,36 @@ async function getRanking(request,env) {
   const auth=await requireRankingViewer(request,env);
   if(auth.response)return auth.response;
   const weekKey=kstWeekKey();
+  // Keep account identifiers inside SQLite, including for tie-breaking.
   const result=await env.DB.prepare(`
-    SELECT a.id AS student_id,a.nickname,
-      CAST(COALESCE(json_extract(a.state_json,'$.sproutPower'),0) AS INTEGER) AS total_power,
-      COALESCE(w.earned_power,0) AS weekly_power
-    FROM student_accounts a
-    LEFT JOIN student_sprout_weekly w ON w.student_id=a.id AND w.week_key=?
-    WHERE a.class_id=? AND a.disabled=0
-  `).bind(weekKey,auth.classId).all();
+    WITH scores AS (
+      SELECT a.id, MAX(0,CAST(COALESCE(json_extract(a.state_json,'$.sproutPower'),0) AS INTEGER)) AS total_power,
+        COALESCE(w.earned_power,0) AS weekly_power
+      FROM student_accounts a
+      LEFT JOIN student_sprout_weekly w ON w.student_id=a.id AND w.week_key=?
+      WHERE a.disabled=0
+    ), ranked AS (
+      SELECT id=? AS self, total_power, weekly_power,
+        ROW_NUMBER() OVER (ORDER BY total_power DESC,id) AS total_rank,
+        ROW_NUMBER() OVER (ORDER BY weekly_power DESC,id) AS weekly_rank,
+        COUNT(*) OVER () AS members
+      FROM scores
+    )
+    SELECT * FROM ranked WHERE total_rank<=10 OR weekly_rank<=10 OR self=1
+  `).bind(weekKey,auth.selfId).all();
   const rows=result?.results||[];
-  const total=rankRows(rows,'total_power',auth.selfId);
-  const weekly=rankRows(rows,'weekly_power',auth.selfId);
-  return json({
-    ok:true,
-    className:auth.className||'',
-    weekKey,
-    memberCount:rows.length,
-    total:{top:total.slice(0,10),self:total.find(row=>row.self)||null},
-    weekly:{top:weekly.slice(0,10),self:weekly.find(row=>row.self)||null}
-  });
+  function bucket(key) {
+    const entries=rows.map(row=>({
+      rank:row[key+'_rank'], value:row[key+'_power'], self:!!row.self,
+      nickname:row.self?'내 기록':'익명 새싹'
+    }));
+    return {
+      top:entries.filter(row=>row.rank<=10).sort((a,b)=>a.rank-b.rank),
+      self:entries.find(row=>row.self)||null
+    };
+  }
+  return json({ok:true,scope:'global',weekKey,memberCount:rows[0]?.members||0,
+    total:bucket('total'),weekly:bucket('weekly')});
 }
 function methodNotAllowed(allow){return json({ok:false,error:'method_not_allowed'},405,{allow})}
 

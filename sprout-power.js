@@ -168,8 +168,8 @@
     modal.id = MODAL_ID;
     modal.className = 'hidden';
     modal.innerHTML = `
-      <section class="card" role="dialog" aria-modal="true" aria-label="우리 반 새싹력 랭킹">
-        <div class="head"><div><h2>🌟 우리 반 새싹력 랭킹</h2><div class="sub" id="ksp-sub">불러오는 중...</div></div><button class="close" type="button">✕</button></div>
+      <section class="card" role="dialog" aria-modal="true" aria-label="전체 새싹력 랭킹">
+        <div class="head"><div><h2>🌟 전체 새싹력 랭킹</h2><div class="sub" id="ksp-sub">불러오는 중...</div></div><button class="close" type="button">✕</button></div>
         <div class="mine"><div><span>내 새싹력</span><strong id="ksp-mine">🌟 0</strong></div><span id="ksp-level">Lv.1</span></div>
         <div class="tabs" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))"><button class="tab active" data-mode="weekly" type="button">🔥 이번 주</button><button class="tab" data-mode="total" type="button">🏆 누적</button><button type="button" class="tab" data-mode="games">게임별</button></div>
         <div class="game-controls" hidden>
@@ -255,7 +255,7 @@
       return;
     }
     const sub = modal.querySelector('#ksp-sub');
-    if (sub) sub.textContent = `${ranking.className || '우리 반'} · ${ranking.memberCount || 0}명`;
+    if (sub) sub.textContent = `전체 이용자 · ${ranking.memberCount || 0}명`;
     const bucket = mode === 'total' ? ranking.total : ranking.weekly;
     const top = Array.isArray(bucket?.top) ? bucket.top : [];
     if (!top.length || top.every(item => Number(item.value || 0) === 0)) {
@@ -289,7 +289,7 @@
     const value = currentPower();
     const meta = loginId
       ? `Lv.${levelFor(value)} · ${value.toLocaleString('ko-KR')} ›`
-      : '로그인 후 우리 반 순위 보기 ›';
+      : '로그인 후 전체 순위 보기 ›';
     if(el.dataset.summary===meta)return;
     el.dataset.summary=meta;
     el.innerHTML = `<div class="ksp-kicker">RANKING</div><button type="button"><span>🌟 새싹력 · 게임 랭킹</span><span>${meta}</span></button>`;
