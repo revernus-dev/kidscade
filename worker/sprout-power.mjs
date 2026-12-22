@@ -61,8 +61,33 @@ async function requireRankingViewer(request,env) {
   };
   return {response:student.response};
 }
-async function getRanking(request,env) {
-  const auth=await requireRankingViewer(request,env);
+
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+async function guestRequest(request,env) {
+  if(request.method!=='POST')return methodNotAllowed('POST');
+  if(request.headers.get('origin')!==new URL(request.url).origin)return json({ok:false},403);
+  const body=await parseJson(request).catch(()=>null);
+  if(!uuid.test(body?.device))return json({ok:false},400);
+  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body.device));
+  const id='guest:'+Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+  if(body.action==='ranking')return getRanking(request,env,{selfId:id});
+  const now=Date.now();
+  if(body.action!=='earn'||!uuid.test(body.event)||!Number.isInteger(body.delta)||
+     body.delta<1||body.delta>MAX_POWER_DELTA||!Number.isSafeInteger(body.at)||
+     body.at>now+300000||body.at<now-7*86400000)return json({ok:false},400);
+  const result=await env.DB.prepare(`
+    INSERT OR IGNORE INTO guest_sprout_events(guest_id,event_id,week_key,power,created_at)
+    SELECT ?,?,?,?,? WHERE (
+      SELECT COUNT(*) FROM guest_sprout_events WHERE guest_id=? AND created_at>?
+    )<30
+  `).bind(id,body.event,kstWeekKey(new Date(body.at)),body.delta,now,id,now-60000).run();
+  if(!result.meta.changes&&!await env.DB.prepare(
+    'SELECT 1 FROM guest_sprout_events WHERE guest_id=? AND event_id=?'
+  ).bind(id,body.event).first())return json({ok:false},429);
+  return json({ok:true});
+}
+async function getRanking(request,env,viewer) {
+  const auth=viewer||await requireRankingViewer(request,env);
   if(auth.response)return auth.response;
   const weekKey=kstWeekKey();
   // Keep account identifiers inside SQLite, including for tie-breaking.
@@ -73,6 +98,9 @@ async function getRanking(request,env) {
       FROM student_accounts a
       LEFT JOIN student_sprout_weekly w ON w.student_id=a.id AND w.week_key=?
       WHERE a.disabled=0
+      UNION ALL
+      SELECT guest_id,SUM(power),SUM(CASE WHEN week_key=? THEN power ELSE 0 END)
+      FROM guest_sprout_events GROUP BY guest_id
     ), ranked AS (
       SELECT id=? AS self, total_power, weekly_power,
         ROW_NUMBER() OVER (ORDER BY total_power DESC,id) AS total_rank,
@@ -81,7 +109,7 @@ async function getRanking(request,env) {
       FROM scores
     )
     SELECT * FROM ranked WHERE total_rank<=10 OR weekly_rank<=10 OR self=1
-  `).bind(weekKey,auth.selfId).all();
+  `).bind(weekKey,weekKey,auth.selfId).all();
   const rows=result?.results||[];
   function bucket(key) {
     const entries=rows.map(row=>({
@@ -100,8 +128,9 @@ function methodNotAllowed(allow){return json({ok:false,error:'method_not_allowed
 
 export async function handleSproutPowerRequest(request,env) {
   const path=new URL(request.url).pathname;
-  if(path!=='/api/account/sprout-power-earned'&&path!=='/api/account/sprout-power-ranking')return null;
+  if(path!=='/api/guest/sprout-power'&&path!=='/api/account/sprout-power-earned'&&path!=='/api/account/sprout-power-ranking')return null;
   try{
+    if(path==='/api/guest/sprout-power')return await guestRequest(request,env);
     if(path==='/api/account/sprout-power-earned')return request.method==='POST'?await recordEarned(request,env):methodNotAllowed('POST');
     return request.method==='GET'?await getRanking(request,env):methodNotAllowed('GET');
   }catch(error){

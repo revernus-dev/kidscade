@@ -73,7 +73,45 @@
   function account() { return window.KidscadeAccount?.account || null; }
   function isTeacher() { return account()?.role === 'teacher'; }
   function store() { return window.KidscadeStorage || null; }
+  const guestKey='kc_guest_sprout_v1';
+  const queuePrefix=guestKey+':event:';
+  function device() {
+    try {
+      if(!localStorage.getItem(guestKey))localStorage.setItem(guestKey,crypto.randomUUID());
+      return localStorage.getItem(guestKey);
+    } catch { return ''; }
+  }
+  function guestPost(body) {
+    return fetch('/api/guest/sprout-power',{method:'POST',credentials:'omit',keepalive:true,
+      headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  }
+  async function sendGuest(key) {
+    try {
+      const event=JSON.parse(localStorage.getItem(key));
+      if(!event)return;
+      if(Date.now()-event.at>604800000 || (await guestPost(event)).ok)localStorage.removeItem(key);
+    } catch { /* retry on reconnect */ }
+  }
+  async function retryGuest() {
+    try {
+      for(const key of Object.keys(localStorage).filter(k=>k.startsWith(queuePrefix)))await sendGuest(key);
+    } catch {}
+  }
+  function guestEarn(delta) {
+    const id=device();
+    if(!id)return;
+    const event=crypto.randomUUID();
+    const key=queuePrefix+event;
+    try {
+      localStorage.setItem(guestKey+":power:"+id,String(currentPower()+delta));
+      localStorage.setItem(key,JSON.stringify({device:id,event,delta,at:Date.now(),action:'earn'}));
+      sendGuest(key);
+    } catch {}
+  }
   function currentPower() {
+    if(!loginId && !account()?.loginId){
+      try { return Number(localStorage.getItem(guestKey+":power:"+device()))||0; } catch { return 0; }
+    }
     try { return Math.max(0, store()?.getInt?.('sproutPower', 0) || 0); } catch (_) { return 0; }
   }
   function setPower(value) {
@@ -183,11 +221,22 @@
           <div class="board-info" id="ksp-personal" aria-live="polite"></div>
           <div class="board-actions"><button id="ksp-join" type="button" hidden>이번 시즌 공개 순위 참가</button><button id="ksp-withdraw" type="button" hidden>모든 시즌 공개 순위에서 숨기기</button></div>
         </div>
+        <div id="ksp-guest" class="note" hidden>30초 이상 플레이하면 이 브라우저의 익명 순위에 자동 참여해요. 로그인 기록과는 별개예요.
+          <div class="board-actions"><button id="ksp-switch" type="button">새 익명 이용자로 시작</button><button id="ksp-login" type="button">로그인</button></div>
+        </div>
         <div class="list" id="ksp-list"><div class="empty">랭킹을 불러오는 중...</div></div>
         <button class="refresh" id="ksp-refresh" type="button">새로고침</button>
         <div class="note">새싹력은 게임 도전·성취로 쌓이는 성장 기록이에요. 아이템을 구매해도 줄어들지 않아요.</div>
       </section>`;
     document.body.appendChild(modal);
+    modal.querySelector('#ksp-login').onclick=()=>{close();window.KidscadeAccount?.login?.();};
+    modal.querySelector('#ksp-switch').onclick=async()=>{
+      const previous=device();
+      if(!await window.KidscadeDialog?.confirm('이 브라우저에서 이전 익명 순위로 돌아갈 수 없어요. 게임 저장은 유지돼요.','새로 시작'))return;
+      if(account()?.loginId||previous!==device())return;
+      localStorage.setItem(guestKey,crypto.randomUUID());
+      ranking=null;open();
+    };
     modal.querySelector('.close')?.addEventListener('click', close);
     modal.addEventListener('click', event => { if (event.target === modal) close(); });
     modal.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => {
@@ -223,7 +272,7 @@
   function render() {
     const modal = ensureModal();
     modal.querySelectorAll('[data-mode]').forEach(button => button.classList.toggle('active', button.dataset.mode === mode));
-    const mine = currentPower();
+    const mine = loginId ? currentPower() : ranking?.total?.self?.value || 0;
     const mineEl = modal.querySelector('#ksp-mine');
     const levelEl = modal.querySelector('#ksp-level');
     if (mineEl) mineEl.textContent = '🌟 ' + mine.toLocaleString('ko-KR');
@@ -232,7 +281,7 @@
     if (!list) return;
     modal.querySelector('.game-controls').hidden=mode!=='games';
     modal.querySelector('.mine').style.display=mode==='games'?'none':'';
-    modal.querySelector('.note').hidden=mode==='games';
+    modal.querySelector('.note:last-child').hidden=mode==='games';
     if(mode==='games'){
       const gameId=gameMode(),selection=boardSelection();
       const data=boardData?.gameId===gameId&&boardData?.scope===selection.scope&&boardData?.period===selection.period?boardData:null;
@@ -289,15 +338,12 @@
     const value = currentPower();
     const meta = loginId
       ? `Lv.${levelFor(value)} · ${value.toLocaleString('ko-KR')} ›`
-      : '로그인 후 전체 순위 보기 ›';
+      : '익명 순위 보기 ›';
     if(el.dataset.summary===meta)return;
     el.dataset.summary=meta;
     el.innerHTML = `<div class="ksp-kicker">RANKING</div><button type="button"><span>🌟 새싹력 · 게임 랭킹</span><span>${meta}</span></button>`;
     el.querySelector('button')?.addEventListener('click', () => {
-      if (!loginId) {
-        window.KidscadeAccount?.login?.();
-        return;
-      }
+
       open();
     });
   }
@@ -305,7 +351,8 @@
   async function refresh(enabled) {
     const list = ensureModal().querySelector('#ksp-list');
     const owner=loginId, version=++requestVersion;
-    const current=()=>version===requestVersion && owner===loginId && owner===account()?.loginId;
+    const guest=owner?'':device();
+    const current=()=>version===requestVersion && owner===loginId && owner===(account()?.loginId||'') && (owner||guest===device());
     try {
       if(mode==='games'){
         boardData=null;
@@ -324,7 +371,8 @@
         boardData=data;
         render();return;
       }
-      const response = await fetch('/api/account/sprout-power-ranking', { credentials:'same-origin', cache:'no-store' });
+      if(!owner)await retryGuest();
+      const response = !owner ? await guestPost({action:'ranking',device:guest}) : await fetch('/api/account/sprout-power-ranking', { credentials:'same-origin', cache:'no-store' });
       const body = await response.json().catch(() => ({}));
       if(!current())return;
       if (!response.ok || !body.ok) {
@@ -350,7 +398,8 @@
     modal.querySelector('#ksp-game').value=Object.keys(games)[0];
     modal.querySelector('#ksp-scope').value='global';
     modal.querySelector('#ksp-period').value='current';
-    modal.querySelector('[data-mode="games"]').hidden=isTeacher();
+    modal.querySelector('[data-mode="games"]').hidden=isTeacher()||!loginId;
+    modal.querySelector('#ksp-guest').hidden=!!loginId;
     render();refresh();
   }
   function close() {
@@ -391,8 +440,9 @@
   function earn(amount, reason = '키즈케이드 활동') {
     const delta = Math.max(0, Math.min(500, Math.floor(Number(amount || 0))));
     if (!delta) return { ok:false, power:currentPower(), delta:0 };
-    const power = setPower(currentPower() + delta);
-    if (loginId && !isTeacher()) {
+    const power = loginId ? setPower(currentPower() + delta) : currentPower() + delta;
+    if (!loginId && !account()?.loginId) guestEarn(delta);
+    if (loginId && loginId===account()?.loginId && !isTeacher()) {
       pending += delta;
       savePending();
       scheduleFlush();
@@ -434,7 +484,7 @@
       requestVersion++;
       boardData=null;
       mode='weekly';
-      if(loginId)close();
+      close();
       loginId = nextLogin;
       checkedDay='';
       retryAfter=0;
@@ -451,6 +501,9 @@
 
   function start() {
     poll();
+    retryGuest();
+    window.addEventListener("online",retryGuest);
+    window.addEventListener("storage",e=>{if(e.key===guestKey&&!loginId){ranking=null;close();}});
     document.addEventListener('kidscade:account-changed',poll);
     setInterval(poll, 700);
     window.addEventListener('online', () => { scheduleFlush(); checkSeasonAttendance(); });

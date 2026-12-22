@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { kstWeekKey } from '../worker/sprout-power.mjs';
+import { handleSproutPowerRequest, kstWeekKey } from '../worker/sprout-power.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -37,7 +37,7 @@ test('sprout-power ranking entry is pinned to the main sidebar and remains visib
   const client = fs.readFileSync(path.join(ROOT, 'sprout-power.js'), 'utf8');
   assert.match(client, /querySelector\('\.kc-myspace-inner'\)/);
   assert.match(client, /kc-side-card ksp-sidebar-card/);
-  assert.match(client, /로그인 후 전체 순위 보기/);
+  assert.match(client, /익명 순위 보기/);
   assert.match(client, /KidscadeAccount\?\.login/);
 });
 
@@ -90,6 +90,7 @@ test('missing weekly table is returned as a controlled ranking 503', async () =>
 test('global sprout ranking includes hidden classes and personal accounts anonymously', async () => {
   const {DatabaseSync}=await import('node:sqlite');
   const db=new DatabaseSync(':memory:');
+  db.exec(fs.readFileSync("migrations/0029_guest_sprout_events.sql","utf8"));
   db.exec(`
     CREATE TABLE student_accounts(id TEXT, class_id TEXT, nickname TEXT, state_json TEXT, disabled INTEGER);
     CREATE TABLE student_sprout_weekly(student_id TEXT, week_key TEXT, earned_power INTEGER);
@@ -114,4 +115,53 @@ test('global sprout ranking includes hidden classes and personal accounts anonym
   assert.equal(data.weekly.top[0].value,9);
   assert.doesNotMatch(JSON.stringify(data),/private|hidden|personal|other/);
   db.close();
+});
+
+test('anonymous browsers share standings without sharing identities or replaying rewards', async () => {
+  const {DatabaseSync}=await import('node:sqlite');
+  const db=new DatabaseSync(':memory:');
+  db.exec(fs.readFileSync('migrations/0029_guest_sprout_events.sql','utf8'));
+  db.exec(`CREATE TABLE student_accounts(id TEXT,state_json TEXT,disabled INTEGER);
+    INSERT INTO student_accounts VALUES('signed-in','{"sproutPower":4}',0);
+    CREATE TABLE student_sprout_weekly(student_id TEXT,week_key TEXT,earned_power INTEGER);`);
+  const DB={prepare(sql){
+    const stmt=db.prepare(sql);
+    return {bind:(...args)=>({all:()=>({results:stmt.all(...args)}),run:()=>({meta:stmt.run(...args)}),first:()=>stmt.get(...args)})};
+  }};
+  const device=crypto.randomUUID(),other=crypto.randomUUID();
+  const send=(payload,origin='https://example.test')=>handleSproutPowerRequest(
+    new Request('https://example.test/api/guest/sprout-power',{method:'POST',
+      headers:{origin,'content-type':'application/json'},body:JSON.stringify({device,action:'ranking',...payload})}),{DB});
+  const event={action:'earn',delta:5,event:crypto.randomUUID(),at:Date.now()};
+  assert.equal((await send(event,'https://other.test')).status,403);
+  assert.equal((await send({...event,delta:501})).status,400);
+  assert.equal((await send(event)).status,200);
+  assert.equal((await send(event)).status,200);
+  assert.equal((await send({device:other})).status,200);
+  const otherBoard=await (await send({device:other})).json();
+  assert.equal(otherBoard.total.self,null);
+  assert.equal(otherBoard.memberCount,2);
+  await send({...event,device:other,delta:1});
+  const board=await (await send({})).json();
+  assert.deepEqual(board.total.top.map(x=>x.value),[5,4,1]);
+  assert.equal(board.weekly.self.value,5);
+  assert.equal(board.memberCount,3);
+  assert.ok(!JSON.stringify(board).includes(device));
+  db.close();
+});
+
+test('guest checkpoint starts at 30 seconds and closing credits only the remainder',async()=>{
+  const vm=await import('node:vm');
+  const html=fs.readFileSync('index_base.html','utf8');
+  const checkpoint=html.slice(html.indexOf('function checkpointPlayTime'),html.indexOf('// 게임이 열린 동안'));
+  const close=html.match(/addSproutPower: ([\s\S]+?),\s*resetSession:/)[1];
+  const points=[];
+  const launcher=(await import('../game-launcher.js')).default;
+  const ctx={window:{KidscadeGameLauncher:launcher,KidscadePlaytime:{addSeconds(){}},
+    KidscadeSproutPower:{earn(delta){points.push(delta);return {ok:true}}}},
+    enqueueEligiblePlay(){},guestSession:true,guestReward:0,playStartTime:1000,playCheckpointTime:1000};
+  vm.runInNewContext(checkpoint+';this.closeReward='+close,ctx);
+  for(const sec of [29,30,35,60,65,120])ctx.checkpointPlayTime(1000+sec*1000);
+  ctx.closeReward(4,'test');
+  assert.deepEqual(points,[1,1,2]);
 });

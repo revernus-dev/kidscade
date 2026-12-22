@@ -555,6 +555,8 @@
             let activePlayEventId = '';
             let activeGameTitle = '';
             let playSessionReported = false;
+            let guestReward = 0;
+            let guestSession = false;
 
             function enqueueEligiblePlay(now = Date.now()) {
                 const seconds = playReadyTime > 0 ? Math.floor((now - playReadyTime) / 1000) : 0;
@@ -575,6 +577,11 @@
             function checkpointPlayTime(now = Date.now()) {
                 if (playStartTime <= 0 || playCheckpointTime <= 0) return 0;
                 enqueueEligiblePlay(now);
+                if (guestSession && !window.KidscadeAccount?.account?.loginId) {
+                    const seconds = Math.floor((now - playStartTime) / 1000);
+                    const amount = window.KidscadeGameLauncher?.calculateReward?.(seconds)?.rewardPower || 0;
+                    if (amount > guestReward && window.KidscadeSproutPower?.earn?.(amount - guestReward, '게임 도전')?.ok) guestReward = amount;
+                }
                 const deltaSec = Math.floor((now - playCheckpointTime) / 1000);
                 if (deltaSec <= 0) return 0;
                 playCheckpointTime += deltaSec * 1000;
@@ -631,6 +638,8 @@
                 now: () => Date.now(),
                 minRewardPlaySec: MIN_REWARD_PLAY_SEC,
                 startSession: (session) => {
+                    guestSession = !window.KidscadeAccount?.account?.loginId;
+                    guestReward = 0;
                     playStartTime = session.startedAt;
                     playCheckpointTime = session.startedAt;
                     playReadyTime = 0;
@@ -681,7 +690,9 @@
                 },
                 checkpointPlayTime: (at) => checkpointPlayTime(at),
                 recordPlay: () => enqueueEligiblePlay(),
-                addSproutPower: (amount, reason) => window.KidscadeSproutPower?.earn?.(amount, reason),
+                addSproutPower: (amount, reason) => guestSession && guestReward >= amount
+                    ? {ok:true, delta:amount}
+                    : window.KidscadeSproutPower?.earn?.(amount - guestReward, reason),
                 resetSession: () => {
                     playStartTime = 0;
                     playCheckpointTime = 0;

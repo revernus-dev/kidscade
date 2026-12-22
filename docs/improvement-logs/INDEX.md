@@ -7,7 +7,7 @@
 새 게임별 로그를 작성할 때 아래 표에 추가합니다.
 | 게임 ID | 게임명 | 이력 파일 | 다음 시작점 |
 | --- | --- | --- | --- |
-| 공통 | 전체 새싹력 | [개선 이력](./global-sprout-ranking.md) | 미리보기 확인 |
+| 공통 | 전체 새싹력 | [개선 이력](./global-sprout-ranking.md) | 익명 기록 및 브라우저 전환 검증 |
 | `clap_369` | 369! 짝짝짝! | [개선 이력](./clap_369.md) | CI 및 PC·모바일 실제 플레이, 온라인 대전 검토 |
 | `PLATFORM_SEED_RETIREMENT` | 로비 씨앗 퇴역 | [개선 이력](PLATFORM_SEED_RETIREMENT.md) | 0026·0027 승인 후 출석·기록 정리 확인 |
 | `high_fraction_smith` | 프랙션 스미스 | [개선 이력](./high_fraction_smith.md) | PR #864 초기화 핫픽스 CI 및 운영 플레이 확인 |
