@@ -1,5 +1,5 @@
-import {login,googleSession,sanitizeNickname} from './accounts.mjs';
-import {createPersonalAccount} from './personal-accounts.mjs';
+import {login,googleSession,sanitizeNickname,requireStudent} from './accounts.mjs';
+import {createPersonalAccount,isGuestAccount,GUEST_PUBLIC,GUEST_PRIVATE} from './personal-accounts.mjs';
 import {join} from './class-invites.mjs';
 
 const enc=new TextEncoder();
@@ -70,7 +70,18 @@ export async function handleGoogle(req,env){
   if(!googleEnabled(req,env))return fail(404,'google_not_enabled');
   if(req.method!=='POST'||req.headers.get('origin')!==env.KIDSCADE_GOOGLE_ORIGIN||
     !/^application\/json(;|$)/i.test(req.headers.get('content-type'))||
-    /(?:^|;\s*)(kc_session|kc_teacher_session)=./.test(req.headers.get('cookie')||''))return fail(403);
+    /(?:^|;\s*)kc_teacher_session=./.test(req.headers.get('cookie')||''))return fail(403);
+  let guest=null;
+  if(/(?:^|;\s*)kc_session=./.test(req.headers.get('cookie')||'')){
+    try{
+      const auth=await requireStudent(req,env);
+      if(auth.response||!isGuestAccount(auth.row))return fail(403);
+      guest=auth;
+    }catch{return fail(503,'google_storage_unavailable');}
+  }
+  // Bind the Google challenge to this guest session; swapping tabs/accounts
+  // cannot attach a Google identity to another guest.
+  const challenge=secret=>hash(guest?secret+':'+guest.tokenHash:secret);
   const length=req.headers.get('content-length');
   if(length && Number(length)>8192)return fail(413);
   let stage='start';
@@ -78,14 +89,14 @@ export async function handleGoogle(req,env){
     const path=new URL(req.url).pathname;
     if(path==='/api/google/start'){
       const secret=crypto.randomUUID();
-      const res=reply({client_id:env.GOOGLE_CLIENT_ID,nonce:await hash(secret)});
+      const res=reply({client_id:env.GOOGLE_CLIENT_ID,nonce:await challenge(secret)});
       res.headers.set('set-cookie',cookie+'='+secret+'; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age=300');
       return res;
     }
     stage='request';
     const secret=req.headers.get('cookie')?.match(/(?:^|;\s*)__Host-kc-google=([a-f0-9-]{36})(?:;|$)/)?.[1];
     if(!secret)return fail(401,'google_challenge_expired');
-    const nonce=await hash(secret);
+    const nonce=await challenge(secret);
     const reader=req.body?.getReader();
     if(!reader)return fail(400,'google_invalid_request');
     const buffer=new Uint8Array(8192);
@@ -116,9 +127,29 @@ export async function handleGoogle(req,env){
       const result=await db.prepare('INSERT OR IGNORE INTO google_attempts VALUES (?,?,?,?)')
         .bind(nonce,linked?null:subject,Math.min(now+300000,expires),expires).run();
       if(!result.meta.changes)return fail(409);
+      if(guest){
+        if(linked)return fail(409,'google_already_linked');
+        // Preserve the existing student ID, every record, SP and wardrobe.
+        // Do not merge an unrelated existing Google/student account.
+        const nowIso=new Date().toISOString();
+        const id=guest.row.student_id,classId=guest.row.class_id;
+        const upgraded=await db.batch([
+          db.prepare(`INSERT OR IGNORE INTO student_google(subject_hash,student_id)
+            SELECT ?,a.id FROM student_accounts a JOIN kidscade_classes c ON c.id=a.class_id
+            WHERE a.id=? AND a.disabled=0 AND c.id=? AND c.name IN (?,?)
+              AND EXISTS(SELECT 1 FROM student_sessions WHERE token_hash=? AND student_id=a.id AND expires_at>?)`)
+            .bind(subject,id,classId,GUEST_PUBLIC,GUEST_PRIVATE,guest.tokenHash,nowIso),
+          db.prepare(`UPDATE kidscade_classes SET name='개인 계정'
+            WHERE id=? AND name IN (?,?) AND EXISTS(SELECT 1 FROM student_google WHERE subject_hash=? AND student_id=?)`)
+            .bind(classId,GUEST_PUBLIC,GUEST_PRIVATE,subject,id),
+          db.prepare('UPDATE google_attempts SET pending=NULL WHERE nonce=?').bind(nonce)
+        ]);
+        if(upgraded[0]?.meta?.changes!==1||upgraded[1]?.meta?.changes!==1)return fail(409,'google_already_linked');
+        return reply({ok:true});
+      }
       return linked?await googleSession(env,subject):reply({choose:true,join:env.KIDSCADE_CLASS_INVITES==='1',personal:env.KIDSCADE_GOOGLE_PERSONAL==='1'});
     }
-    if(!['/api/google/link','/api/google/join','/api/google/personal'].includes(path))return fail(404);
+    if(guest||!['/api/google/link','/api/google/join','/api/google/personal'].includes(path))return fail(404);
     if(path.endsWith('/personal')&&(env.KIDSCADE_GOOGLE_PERSONAL!=='1'||typeof data.nickname!=='string'||!data.nickname.trim()||sanitizeNickname(data.nickname)!==data.nickname))return fail(400,'google_invalid_nickname');
     stage='storage';
     // Another tab can replace the shared challenge cookie while this form is open.

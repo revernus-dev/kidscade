@@ -1,4 +1,4 @@
-import {isPersonalClass} from './personal-accounts.mjs';
+import {isPersonalClass,isGuestAccount,GUEST_PUBLIC,GUEST_PRIVATE} from './personal-accounts.mjs';
 import {background,shop,wornItem,attendancePoints} from './season-shop.mjs';
 import {seasonAt,seasonProfile,expansionIds,timedBase as TIMED_BASE} from './seasons.mjs';
 import {authorizeTeacherAccess} from './teacher-auth.mjs';
@@ -341,6 +341,21 @@ async function submitRecord(request, env) {
       ON CONFLICT(student_id,season,game_id,mode) DO UPDATE SET value=excluded.value
       WHERE excluded.value>season_bests.value
     `).bind(auth.row.student_id,season.id,gameId,mode,submittedValue)];
+    // Anonymous players publish under a season-scoped random alias only after
+    // a validated ranked result. The reserved private label persists opt-out.
+    // Re-check the label in SQL so a simultaneous withdrawal wins.
+    const rankedMode=boardMode(gameId)?.[0];
+    const rankedResult=rankedMode&&(rankedMode===mode||
+      (rankedMode.endsWith('*')&&mode.startsWith(rankedMode.slice(0,-1))));
+    if(env.KIDSCADE_GUEST_ACCOUNTS==='1'&&isGuestAccount(auth.row)&&rankedResult){
+      writes.push(env.DB.prepare(`
+        INSERT INTO season_leaderboard_optins(student_id,season,alias)
+        SELECT a.id,?,? FROM student_accounts a JOIN kidscade_classes c ON c.id=a.class_id
+        WHERE a.id=? AND a.disabled=0 AND c.id LIKE 'personal:%' AND c.name=?
+        ON CONFLICT(student_id,season) DO NOTHING
+      `).bind(season.id,'새싹-'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase(),
+        auth.row.student_id,GUEST_PUBLIC));
+    }
     if(gameId===CLASSROOM_WAR_GAME_ID&&!isPersonalClass(auth.row.class_id)){
       // Store the class at play time. Moving class must never move leaderboard points.
       writes.push(env.DB.prepare(`
@@ -628,18 +643,28 @@ async function gameSeasonLeaderboard(request,env) {
       if(blocked)return json({ok:false,error:'competition_disabled'},403);
       // Random, season-scoped aliases prevent linking by real name or login ID.
       const alias='새싹-'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase();
-      await env.DB.prepare(`
+      const optin=env.DB.prepare(`
         INSERT INTO season_leaderboard_optins(student_id,season,alias) VALUES(?,?,?)
         ON CONFLICT(student_id,season) DO NOTHING
-      `).bind(student,now.id,alias).run();
+      `).bind(student,now.id,alias);
+      if(isGuestAccount(auth.row)){
+        await env.DB.batch([optin,env.DB.prepare(
+          'UPDATE kidscade_classes SET name=? WHERE id=? AND name IN (?,?)'
+        ).bind(GUEST_PUBLIC,classId,GUEST_PUBLIC,GUEST_PRIVATE)]);
+      }else await optin.run();
     }else{
       // Privacy withdrawal removes public participation across all seasons,
       // but does not delete personal scores, purchases, or earned SP.
-      await env.DB.prepare('DELETE FROM season_leaderboard_optins WHERE student_id=?').bind(student).run();
+      const withdrawal=env.DB.prepare('DELETE FROM season_leaderboard_optins WHERE student_id=?').bind(student);
+      if(isGuestAccount(auth.row)){
+        await env.DB.batch([withdrawal,env.DB.prepare(
+          'UPDATE kidscade_classes SET name=? WHERE id=? AND name IN (?,?)'
+        ).bind(GUEST_PRIVATE,classId,GUEST_PUBLIC,GUEST_PRIVATE)]);
+      }else await withdrawal.run();
     }
   } else if(request.method!=='GET')return methodNotAllowed('GET, POST');
   const optin=await env.DB.prepare('SELECT alias FROM season_leaderboard_optins WHERE student_id=? AND season=?').bind(student,now.id).first();
-  const hasParticipation=!!optin||!!await env.DB.prepare('SELECT 1 FROM season_leaderboard_optins WHERE student_id=? LIMIT 1').bind(student).first();
+  const hasParticipation=auth.row.class_name===GUEST_PUBLIC&&isGuestAccount(auth.row)||!!optin||!!await env.DB.prepare('SELECT 1 FROM season_leaderboard_optins WHERE student_id=? LIMIT 1').bind(student).first();
   const selfBest=await env.DB.prepare(`
     SELECT SUM(value) AS value FROM season_bests
     WHERE student_id=? AND season=? AND game_id=? AND mode GLOB ?

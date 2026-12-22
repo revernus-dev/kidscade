@@ -167,6 +167,7 @@
       if (!button) return;
       const action = button.dataset.stageAction;
       if (action === 'start') start();
+      else if (action === 'start-private') start(false);
       else if (action === 'retry') reload();
       else if (action === 'cancel') cancel();
     });
@@ -324,7 +325,7 @@
     const account=root.KidscadeAccount?.account;
     const gameId=current?.game?.id;
     const message=board.querySelector('[data-board-status]');
-    if(account?.role!=='student'||!account.loginId){message.textContent='로그인한 학생은 시즌 기록에 도전할 수 있어요.';if(board.dataset)delete board.dataset.pending;return;}
+    if(account?.role!=='student'||!account.loginId){message.textContent=root.KidscadeAccount?.guestEnabled?'게임을 시작하면 익명 계정으로 시즌 랭킹에 도전할 수 있어요.':'로그인한 학생은 시즌 기록에 도전할 수 있어요.';if(board.dataset)delete board.dataset.pending;return;}
     const scope=board.querySelector('[data-board-scope]').value;
     const period=board.querySelector('[data-board-period]').value;
     if(interruptedPreview&&(scope!=='global'||period!=='current')){
@@ -433,8 +434,11 @@
     renderDetailAchievements(p.stage,game.id);
     selectDetail(p.stage,'overview');
     if(p.board&&!p.board.hidden)loadSeasonBoard(p.board,undefined,true);
+    const anonymous=root.KidscadeAccount?.ensureGuestAccount&&!root.KidscadeAccount.account;
+    if(anonymous)p.desc.textContent+=' · 익명 계정으로 시작하면 새싹력 및 지원 게임의 시즌 기록이 익명으로 순위에 반영돼요. 원하면 비공개로 시작할 수 있어요.';
     p.actions.innerHTML = `
       <button class="kc-game-stage-primary" type="button" data-stage-action="start">게임 시작</button>
+      ${anonymous?'<button class="kc-game-stage-secondary" type="button" data-stage-action="start-private">순위 비공개로 시작</button>':''}
       <button class="kc-game-stage-secondary" type="button" data-stage-action="cancel">돌아가기</button>`;
     showStage();
     root.setTimeout?.(() => p.actions.querySelector('[data-stage-action="start"]')?.focus?.(), 0);
@@ -557,28 +561,44 @@
     };
   }
 
-  function start() {
+  function start(publicRanking=true) {
     if (!current || (status !== 'intro' && status !== 'error')) return false;
     const refs = dom();
     if (!refs.iframe) return false;
 
     renderLoading();
     status = 'loading';
-    try {
-      if (!current.activated) {
-        current.activated = true;
-        current.session = current.onStart?.() || null;
+    const launch=current;
+    const activateAndLoad=()=>{
+      if(current!==launch||status!=='loading')return false;
+      try {
+        if (!current.activated) {
+          current.activated = true;
+          current.session = current.onStart?.() || null;
+        }
+      } catch (error) {
+        console.error?.('[KidscadeGameFrame] launch activation failed:', error);
+        showError({ code:'START_FAILED' });
+        return false;
       }
-    } catch (error) {
-      console.error?.('[KidscadeGameFrame] launch activation failed:', error);
-      showError({ code:'START_FAILED' });
-      return false;
-    }
-
-    if (refs.title && current.startedTitle) refs.title.textContent = current.startedTitle(current.session);
-    refs.iframe.classList.add('kc-game-frame-hidden');
-    armLoad(refs.iframe);
-    refs.iframe.src = current.href;
+  
+      if (refs.title && current.startedTitle) refs.title.textContent = current.startedTitle(current.session);
+      refs.iframe.classList.add('kc-game-frame-hidden');
+      armLoad(refs.iframe);
+      refs.iframe.src = current.href;
+      return true;
+    };
+    if(!root.KidscadeAccount?.account&&root.KidscadeAccount?.ensureGuestAccount){
+      const controller=new AbortController();
+      launch.guestController=controller;
+      const timeout=root.setTimeout(()=>controller.abort(),6000);
+      const abort=new Promise(resolve=>controller.signal.addEventListener('abort',resolve,{once:true}));
+      Promise.race([Promise.resolve().then(()=>root.KidscadeAccount.ensureGuestAccount({publicRanking,signal:controller.signal})),abort])
+        .catch(()=>false).finally(()=>{
+          root.clearTimeout(timeout);
+          if(current===launch&&status==='loading')activateAndLoad();
+        });
+    }else return activateAndLoad();
     return true;
   }
 
@@ -642,6 +662,7 @@
     detachRuntimeGuard();
     silenceFrameAudio(refs.iframe, 'reset');
     status = 'idle';
+    current?.guestController?.abort();
     current = null;
     if (refs.iframe) {
       refs.iframe.onload = null;

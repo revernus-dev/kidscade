@@ -1,4 +1,4 @@
-import {isPersonalClass,isPersonalLogin,studentOwner} from './personal-accounts.mjs';
+import {isPersonalClass,isPersonalLogin,studentOwner,isGuestAccount,createGuestAccount,allowGuestCreation} from './personal-accounts.mjs';
 import {targets} from './student-goals.mjs';
 import {mergeRewards,wearable} from './earned-wardrobe.mjs';
 import { sanitizeChibiAccountAvatar } from '../chibi/account-avatar-policy.mjs';
@@ -359,6 +359,7 @@ function accountPayload(row) {
       className: row.class_name || '',
       classCode: row.class_code || '',
       ...(isPersonalClass(row.class_id)?{personal:true}:{}),
+      ...(isGuestAccount(row)?{guest:true}:{}),
       revision: Number(row.state_revision || 0),
       lastLoginAt: row.last_login_at || null
     },
@@ -511,6 +512,41 @@ async function logout(request, env) {
     await env.DB.prepare('DELETE FROM student_sessions WHERE token_hash = ?').bind(tokenHash).run();
   }
   return json({ ok: true }, 200, { 'set-cookie': clearSessionCookie() });
+}
+
+// The lobby calls this only at an explicit game start, never at page view.
+async function guestLogin(request,env){
+  if(env.KIDSCADE_GUEST_ACCOUNTS!=='1')return json({ok:false,error:'guest_not_enabled'},404);
+  const missing=requireConfig(env);
+  if(missing)return missing;
+  if(request.headers.get('origin')!==new URL(request.url).origin)
+    return json({ok:false,error:'invalid_origin'},403);
+  const cookies=parseCookies(request);
+  // Do not replace an existing student/teacher or a concurrently completed login.
+  if(cookies[SESSION_COOKIE]||cookies.kc_teacher_session)
+    return json({ok:false,error:'account_changed'},409);
+  if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))
+    return json({ok:false,error:'invalid_json'},400);
+  // The request only carries a boolean. Refuse oversized bodies, even chunked.
+  const reader=request.body?.getReader();
+  if(!reader)return json({ok:false,error:'invalid_json'},400);
+  let raw='',size=0;
+  for(;;){
+    const {done,value}=await reader.read();
+    if(done)break;
+    size+=value.byteLength;
+    if(size>128){await reader.cancel();return json({ok:false,error:'too_large'},413);}
+    raw+=new TextDecoder().decode(value);
+  }
+  let data;
+  try{data=JSON.parse(raw);}catch{return json({ok:false,error:'invalid_json'},400);}
+  if(typeof data?.publicRanking!=='boolean')return json({ok:false,error:'invalid_json'},400);
+  if(!await allowGuestCreation(request,env))return json({ok:false,error:'try_later'},429);
+  const token=randomToken();
+  const row=await createGuestAccount(env,await sha256(token),
+    new Date(Date.now()+SESSION_MAX_AGE_SEC*1000).toISOString(),data.publicRanking);
+  return json({ok:true,...accountPayload(row),recoveryKey:await draftKeyForStudent(row.student_id,env.KIDSCADE_ACCOUNT_PEPPER)},
+    200,{'set-cookie':makeSessionCookie(token)});
 }
 
 async function me(request, env) {
@@ -675,12 +711,13 @@ export async function handleAccountRequest(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   const accountPaths = new Set([
-    '/api/account/login', '/api/account/qr-login', '/api/account/logout', '/api/account/me', '/api/account/sync',
+    '/api/account/login', '/api/account/guest', '/api/account/qr-login', '/api/account/logout', '/api/account/me', '/api/account/sync',
     '/api/teacher/classes', '/api/teacher/reset-pin'
   ]);
   if (!accountPaths.has(path)) return null;
 
   try {
+    if (path === '/api/account/guest') return request.method === 'POST' ? await guestLogin(request,env) : methodNotAllowed('POST');
     if (path === '/api/account/login') return request.method === 'POST' ? login(request, env) : methodNotAllowed('POST');
     if (path === '/api/account/qr-login') return request.method === 'POST' ? qrLogin(request, env) : methodNotAllowed('POST');
     if (path === '/api/account/logout') return request.method === 'POST' ? logout(request, env) : methodNotAllowed('POST');

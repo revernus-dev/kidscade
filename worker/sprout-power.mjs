@@ -1,3 +1,4 @@
+import { GUEST_PRIVATE,GUEST_PUBLIC } from './personal-accounts.mjs';
 import { requireStudent } from './accounts.mjs';
 import { authorizeTeacherAccess } from './teacher-auth.mjs';
 
@@ -29,6 +30,8 @@ export function kstWeekKey(date=new Date()) {
 async function recordEarned(request,env) {
   const auth=await requireStudent(request,env);
   if(auth.response)return auth.response;
+  const owner=request.headers.get('x-kidscade-login');
+  if(owner!==null&&owner!==auth.row.login_id)return json({ok:false,error:'account_changed'},409);
   let body;
   try{body=await parseJson(request)}catch(_){return json({ok:false,error:'invalid_json'},400)}
   const delta=Math.floor(Number(body?.delta||0));
@@ -72,7 +75,13 @@ async function getRanking(request,env) {
         COALESCE(w.earned_power,0) AS weekly_power
       FROM student_accounts a
       LEFT JOIN student_sprout_weekly w ON w.student_id=a.id AND w.week_key=?
-      WHERE a.disabled=0
+      WHERE a.disabled=0 AND NOT EXISTS(
+        SELECT 1 FROM kidscade_classes c
+        WHERE c.id=a.class_id AND c.id LIKE 'personal:%' AND (
+          c.name=? OR (c.name=? AND COALESCE(CAST(json_extract(a.state_json,'$.sproutPower') AS INTEGER),0)<=0
+            AND COALESCE(w.earned_power,0)<=0)
+        )
+      )
     ), ranked AS (
       SELECT id=? AS self, total_power, weekly_power,
         ROW_NUMBER() OVER (ORDER BY total_power DESC,id) AS total_rank,
@@ -81,7 +90,7 @@ async function getRanking(request,env) {
       FROM scores
     )
     SELECT * FROM ranked WHERE total_rank<=10 OR weekly_rank<=10 OR self=1
-  `).bind(weekKey,auth.selfId).all();
+  `).bind(weekKey,GUEST_PRIVATE,GUEST_PUBLIC,auth.selfId).all();
   const rows=result?.results||[];
   function bucket(key) {
     const entries=rows.map(row=>({

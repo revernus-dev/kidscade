@@ -133,3 +133,31 @@ test('preview requests can populate a closed ranking panel without duplicating o
   assert.equal(panels[1].hidden,false);
   assert.equal(panels[0].hidden,true);
 });
+
+test('game start provisions an anonymous account before activation, also for non-ranked games',async()=>{
+  const vm=require('node:vm');
+  const snippet=source.slice(source.indexOf('  function start(publicRanking'),source.indexOf('  function reload()'));
+  let release,activated=0,loaded=0,options;
+  const root={KidscadeAccount:{account:null,ensureGuestAccount:o=>{options=o;return new Promise(resolve=>release=resolve)}},setTimeout,clearTimeout};
+  const refs={iframe:{classList:{add(){}},set src(value){loaded++;assert.equal(value,'game.html');}},title:{}};
+  const ctx={root,AbortController,Promise,dom:()=>refs,renderLoading(){},armLoad(){},console,
+    showError(){throw Error('unexpected error');}};
+  vm.runInNewContext("let status='intro',current={game:{id:'unranked'},href:'game.html',onStart(){this.activated=true;return onActivate()}};"+snippet+
+    ";this.start=start;this.cancel=()=>{current.guestController.abort();current=null;status='idle'};this.ready=()=>status;this.reopen=()=>{status='intro';current={game:{id:'unranked'},href:'game.html',onStart:onActivate}};",Object.assign(ctx,{onActivate:()=>{activated++;return {};}}));
+  assert.equal(ctx.start(false),true);
+  await Promise.resolve();
+  assert.equal(options.publicRanking,false);
+  assert.equal(loaded,0);
+  assert.equal(activated,0);
+  release(false); // network/creation failure never blocks ordinary play
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(activated,1);
+  assert.equal(loaded,1);
+  ctx.reopen();ctx.start();await Promise.resolve();ctx.cancel();release(true);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(loaded,1);
+  assert.equal(activated,1);
+  ctx.reopen();root.KidscadeAccount.account={role:'student'};
+  assert.equal(ctx.start(),true);
+  assert.equal(loaded,2);
+});
