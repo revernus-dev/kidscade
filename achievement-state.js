@@ -197,7 +197,21 @@
         state.progress[id] = Math.max(Number(state.progress[id]) || 0, Number(def.target) || 1);
       }
     });
+    reconcileMatterDiscoveryGoals(state);
     return state;
+  }
+
+  function reconcileMatterDiscoveryGoals(state) {
+    const prefix='matter_playground.discovery_';
+    const dates=Object.entries(state.unlocked)
+      .filter(([id])=>id.startsWith(prefix)&&matterDiscovery(id.slice(prefix.length)))
+      .map(([,value])=>value.unlockedAt).sort((a,b)=>a-b);
+    if(!dates.length)return;
+    for(const def of definitionMap.values()){
+      if(def.gameId!=='matter_playground'||def.enabled===false||def.metric!=='uniqueMatterDiscoveries')continue;
+      state.progress[def.id]=Math.min(def.target,dates.length);
+      if(dates.length>=def.target&&!state.unlocked[def.id]) state.unlocked[def.id]={unlockedAt:dates[def.target-1]};
+    }
   }
 
   function studentKey() {
@@ -391,9 +405,31 @@
     return null;
   }
 
-  function metricValue(stats, metric) {
+  function matterDiscovery(id) {
+    if (typeof id !== 'string' || !/^[a-z0-9_]+$/.test(id)) return false;
+    const def = definitionMap.get('matter_playground.discovery_' + id);
+    return Boolean(def && def.enabled !== false && def.rule?.event === 'milestone' &&
+      def.rule.field === 'uniqueKey' && def.rule.value === id && def.rule.where?.name === 'reaction_discovered');
+  }
+
+  function isMatterDiscovery(detail) {
+    return detail.name === 'reaction_discovered' && matterDiscovery(detail.uniqueKey);
+  }
+
+  function metricValue(stats, metric, state) {
     const key = String(metric || '').trim();
     if (!stats || !key) return 0;
+    if (key === 'uniqueMatterDiscoveries') {
+      // Individual unlocks also survive goal sync on a different device.
+      const ids = new Set();
+      for (const key of Object.keys(stats.uniqueMilestones || {})) {
+        if (key.startsWith('reaction_discovered:')) ids.add(key.slice('reaction_discovered:'.length));
+      }
+      for (const key of Object.keys(state?.unlocked || {})) {
+        if (key.startsWith('matter_playground.discovery_')) ids.add(key.slice('matter_playground.discovery_'.length));
+      }
+      return [...ids].filter(matterDiscovery).length;
+    }
     if (key === 'uniqueMilestones') return Object.keys(stats.uniqueMilestones || {}).length;
     if (key === 'uniquePatrolMissions') return Object.keys(stats.uniqueMilestones || {}).filter(id=>/^patrol_success:(pursuit|accident|crosswalk|traffic|obstacle)$/.test(id)).length;
     if (key === 'uniqueDroneMissions') return Object.keys(stats.uniqueMilestones || {}).filter(id=>/^drone_success:(photo|inspect|delivery|search|course)$/.test(id)).length;
@@ -406,7 +442,7 @@
     const stats = state.gameStats[id] || defaultGameStats();
     definitionMap.forEach(def => {
       if (def.enabled === false || def.gameId !== id || def.trigger !== 'metric' || !def.metric) return;
-      setProgressInState(state, def.id, metricValue(stats, def.metric), unlockedIds);
+      setProgressInState(state, def.id, metricValue(stats, def.metric, state), unlockedIds);
     });
   }
 
@@ -487,14 +523,17 @@
   function recordMilestone(detail = {}) {
     const gameId = String(detail.gameId || '').trim();
     const name = String(detail.name || '').trim().toLowerCase();
-    if (!gameId || !name || gameId === 'kidscade') return loadAchievementState();
+    if (!gameId || !name || gameId === 'kidscade' ||
+        (gameId === 'matter_playground' && !isMatterDiscovery(detail))) return loadAchievementState();
     const state = loadAchievementState();
     const stats = ensureGameStats(state, gameId);
     const unlockedIds = [];
     const key = milestoneKey(detail);
+    if (gameId === 'matter_playground' && stats.uniqueMilestones[key]) return state;
     stats.lastAt = Math.max(1, Number(detail.at) || Date.now());
     stats.milestonesReached += 1;
     if (key) stats.uniqueMilestones[key] = true;
+    if (gameId === 'matter_playground') unlockInState(state, 'matter_playground.discovery_' + detail.uniqueKey, unlockedIds);
 
     if (name === 'stage_clear' || name === 'puzzle_clear') stats.stagesCleared += 1;
     else if (name === 'shift_complete') stats.shiftsCompleted += 1;
@@ -594,7 +633,7 @@
 
   function canGameReport(def, gameId) {
     const source = String(gameId || '').trim();
-    return Boolean(def && def.enabled !== false && source && def.gameId === source);
+    return Boolean(def && def.enabled !== false && source && source !== 'matter_playground' && def.gameId === source);
   }
 
   function ruleMatches(rule, detail = {}) {
@@ -648,8 +687,9 @@
       return true;
     }
     if (eventName === 'milestone' && gameId) {
+      if (gameId === 'matter_playground' && !isMatterDiscovery(detail)) return false;
       recordMilestone(detail);
-      applyEventRules(detail);
+      if (gameId !== 'matter_playground') applyEventRules(detail);
       return true;
     }
     if (eventName === 'game-over' && gameId) {

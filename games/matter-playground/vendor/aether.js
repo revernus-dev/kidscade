@@ -270,7 +270,9 @@
   // palette — six tabs, each split into ordered sub-sections; `mats` is DERIVED so every downstream consumer
   // (PALETTE, matsForView, validateMaterials, the booklet, shortcuts, the scripting API) keeps working unchanged.
   const grp=(label,icon,sections)=>({ label, icon, sections, mats:sections.flatMap(s=>s.mats) });
-  function discoverRecipe() {} // Classroom edition: no recipes, unlocks or scores.
+  // Report actual engine reactions once per drain; never infer discoveries from painted/restored material.
+  const discoveryQueue=new Set();
+  function discoverRecipe(id){discoveryQueue.add(id);}
   // Per-material brush-spawn probability (paint density). Materials ABSENT here intentionally default to 1 via the ??1
   // fallback at the lookup site (SODIUM/CHLORINE/MAGNESIUM/MOLTEN_METAL/PLASMA/HELIUM and most solids paint fully).
   const SPAWN_PROB = {
@@ -542,6 +544,10 @@
         convert(i,r.to);
         if(m===LAVA&&r.to===STONE) discoverRecipe("lava_stone");
         if(m===SAND&&r.to===GLASS) discoverRecipe("sand_glass");
+        if(m===WATER&&r.to===STEAM) discoverRecipe("boil");
+        if(m===WATER&&r.to===ICE) discoverRecipe("freeze");
+        if(m===ICE&&r.to===WATER) discoverRecipe("melt");
+        if(m===STEAM&&r.to===WATER) discoverRecipe("condense");
         if(m===WOOD&&r.to===COAL) discoverRecipe("charcoal");
         if(m===TARNISH&&r.to===SILVER) discoverRecipe("silver_roast");
         return true;
@@ -645,6 +651,11 @@
     let quenched=false;
     forN8(x,i,(ni,nm)=>{
       if(nm===WATER && rnd()<0.16){ convert(ni,STEAM); convert(i,OBSIDIAN); temp[i]=340; quenched=true; discoverRecipe("obsidian"); return true; }
+      // Classroom abstraction: very hot lava can vitrify contacting sand.
+      // Spend the lava's heat on each grain; cold lava does not make glass.
+      if(nm===SAND && temp[i]>=1050 && rnd()<0.08){
+        convert(ni,GLASS); temp[ni]=temp[i]; temp[i]-=50; discoverRecipe("sand_glass");
+      }
       if(FLAM[nm] && rnd()<0.22){ if(TYPE[nm]===STATIC){ convert(ni,FIRE); discoverRecipe("wildfire"); } else temp[ni]+=140; }   // molten rock sets flammables alight on contact
       return false;
     });
@@ -2496,7 +2507,8 @@
       for(let j=y0;j<y1;j++) for(let i=x0;i<x1;i++) spawn(j*W+i,keys[key]);
       expandActive(x0,y0,x1-1,y1-1);
     },
-    clear(){clearWorld(); stormQ=0; stormCount=0; markChargeDirty();},
+    clear(){clearWorld(); discoveryQueue.clear(); stormQ=0; stormCount=0; markChargeDirty();},
+    drainDiscoveries(){const ids=Array.from(discoveryQueue);discoveryQueue.clear();return ids;},
     wind(v){WIND=clamp(Number(v)||0,-1,1);},
     sun(v){lightLevel=clamp(Number(v)||0,0,1); syncLightUI();},
     gravity(g){const dirs={down:[0,1],up:[0,-1],left:[-1,0],right:[1,0],none:[0,0]}; if(Object.hasOwn(dirs,g))setGravity(...dirs[g]);},
@@ -2550,7 +2562,7 @@
     },
     restore(data){
       const values=this.validateAndRead(data),refs=fields();
-      clearWorld();
+      clearWorld();discoveryQueue.clear();
       values.forEach((v,i)=>refs[i].set(v));
       stormQ=0;stormCount=0;boxTick=BOX_REBUILD; markChargeDirty();markRenderFull();
     }

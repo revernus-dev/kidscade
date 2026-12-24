@@ -2,6 +2,7 @@
   'use strict';
 
   const PLANS = Object.freeze({
+    "matter_playground":["첫 발견","과학 현상을 처음 관찰하세요.","물질 탐험가","서로 다른 현상을 발견하세요.","과학 도감 완성","모든 현상을 발견하세요."],
     "another_earth":["새 나라의 첫 이름","건국·독립·병합 사건에서 처음으로 나라 이름을 지으세요.","세계사의 갈림길","교역 협정 후 10년 이상 지난 두 역사를 비교하세요.","여섯 세계의 탐험가","여섯 가지 지도에서 새 역사를 시작해 보세요."],
     "hell_departure":["첫 지옥 탈출","점프와 비행으로 첫 스테이지를 통과하세요.","지옥 완주","일반 모드 30단계를 모두 돌파하세요.","지옥 완주","마지막 스테이지를 클리어하세요."],
     "high_corn_maze":["첫 옥수수밭 탈출","지도판을 확인하며 처음으로 미로를 탈출하세요.","옥수수밭 탈출","미로에서 출구를 찾아 탈출하세요.","옥수수밭 길잡이","갈림길을 추리하며 더 빠른 탈출 기록에 도전하세요."],
@@ -388,6 +389,31 @@
   });
 
   const EXTRA_LIVE = Object.freeze({
+    matter_playground:[
+      {"slot":"discovery_boil","icon":"💧","title":"물의 끓음","description":"물을 데워 보세요.","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"boil","where":{"name":"reaction_discovered"}}},
+      {"slot":"discovery_freeze","icon":"🧊","title":"물이 얼다","description":"물을 충분히 차갑게 해 보세요.","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"freeze","where":{"name":"reaction_discovered"}}},
+      {"slot":"discovery_melt","icon":"💦","title":"얼음이 녹다","description":"얼음의 온도를 높여 보세요.","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"melt","where":{"name":"reaction_discovered"}}},
+      {"slot":"discovery_condense","icon":"☁️","title":"다시 물방울로","description":"수증기를 차가운 곳에서 관찰해 보세요.","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"condense","where":{"name":"reaction_discovered"}}},
+      {"slot":"discovery_brine_dissolve","icon":"🧂","title":"사라진 소금","description":"물과 소금을 함께 놓아 보세요.","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"brine_dissolve","where":{"name":"reaction_discovered"}}},
+      {"slot":"discovery_brine_evap","icon":"💎","title":"소금 되찾기","description":"소금물에서 물이 사라지면 무엇이 남을까요?","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"brine_evap","where":{"name":"reaction_discovered"}}},
+      {"slot":"discovery_sand_glass","icon":"🔷","title":"모래에서 유리로","description":"모래를 뜨겁게 데우거나 뜨거운 용암과 만나게 해 보세요.","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"sand_glass","where":{"name":"reaction_discovered"}}},
+      {"slot":"discovery_obsidian","icon":"🪨","title":"검은 화산 유리","description":"용암이 물을 만나면 어떻게 될까요?","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"obsidian","where":{"name":"reaction_discovered"}}},
+      {"slot":"discovery_lava_stone","icon":"🌋","title":"굳어지는 용암","description":"용암이 식을 때 무엇이 될까요?","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"lava_stone","where":{"name":"reaction_discovered"}}},
+      {"slot":"discovery_rust","icon":"🟤","title":"녹스는 철","description":"철을 물과 함께 오래 관찰해 보세요.","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"rust","where":{"name":"reaction_discovered"}}},
+      {"slot":"discovery_bronze","icon":"🟠","title":"청동의 탄생","description":"모형 속 구리와 주석의 변화를 관찰해 보세요.","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"bronze","where":{"name":"reaction_discovered"}}},
+      {"slot":"discovery_sandstone","icon":"🏜️","title":"겹겹이 쌓인 모래","description":"모래를 두껍게 쌓고 기다려 보세요.","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"sandstone","where":{"name":"reaction_discovered"}}},
+      {"slot":"discovery_bulb_light","icon":"💡","title":"불을 밝히다","description":"구리선과 전구를 연결해 보세요.","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"bulb_light","where":{"name":"reaction_discovered"}}},
+      {"slot":"discovery_germinate","icon":"🌱","title":"첫 새싹","description":"씨앗 곁에 흙과 물을 놓아 보세요.","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"germinate","where":{"name":"reaction_discovered"}}},
+      {"slot":"discovery_plant_grow","icon":"🌿","title":"풀의 성장","description":"풀이 자랄 수 있는 환경을 만들어 보세요.","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"plant_grow","where":{"name":"reaction_discovered"}}},
+      {"slot":"discovery_tree","icon":"🌳","title":"새싹에서 나무로","description":"새싹이 자라는 모습을 관찰해 보세요.","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"tree","where":{"name":"reaction_discovered"}}},
+      {"slot":"discovery_vine_grow","icon":"🍃","title":"뻗어가는 덩굴","description":"덩굴 곁에 타고 오를 곳을 만들어 보세요.","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"vine_grow","where":{"name":"reaction_discovered"}}},
+      {"slot":"discovery_algae_grow","icon":"🟢","title":"물속 작은 생명","description":"물과 빛이 있는 곳에 조류를 놓아 보세요.","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"algae_grow","where":{"name":"reaction_discovered"}}},
+      {"slot":"discovery_krill_graze","icon":"🦐","title":"먹이 사슬의 시작","description":"물속에서 크릴이 무엇을 먹는지 관찰해 보세요.","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"krill_graze","where":{"name":"reaction_discovered"}}},
+      {"slot":"discovery_ciliate_hunt","icon":"🔬","title":"작은 사냥꾼","description":"섬모충과 크릴이 만나는 모습을 관찰해 보세요.","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"ciliate_hunt","where":{"name":"reaction_discovered"}}},
+      {"slot":"discovery_decompose","icon":"♻️","title":"자연의 재활용","description":"물속 생물이 죽은 뒤 분해균의 변화를 관찰해 보세요.","type":"normal","rule":{"event":"milestone","field":"uniqueKey","op":"eq","value":"decompose","where":{"name":"reaction_discovered"}}},
+      {slot:'discoveries_10',icon:'🔬',title:'물질 탐험가',description:'서로 다른 과학 현상 10개를 발견하세요.',metric:'uniqueMatterDiscoveries',target:10},
+      {slot:'discoveries_all',icon:'📚',title:'과학 도감 완성',description:'과학 도감의 모든 현상을 발견하세요.',metric:'uniqueMatterDiscoveries',target:21}
+    ],
     job_police_car:Object.freeze([Object.freeze({slot:'distinct_missions_3',icon:'🚓',title:'베테랑 순찰대',description:'서로 다른 경찰 임무 3종을 성공하세요.',metric:'uniquePatrolMissions',target:3})]),
     job_drone_pilot:Object.freeze([Object.freeze({slot:'distinct_missions_3',icon:'🛸',title:'다재다능한 조종사',description:'튜토리얼 외 서로 다른 드론 임무 3종을 성공하세요.',metric:'uniqueDroneMissions',target:3})]),
     high_bridge_builder:Object.freeze([
@@ -533,6 +559,7 @@
           type:item.type || 'challenge',
           hidden:Boolean(item.hidden),
           ...(item.metric ? {trigger:'metric',metric:item.metric,target:item.target} : {}),
+          ...(item.rule ? {rule:item.rule} : {}),
           enabled:true
         }));
       });
