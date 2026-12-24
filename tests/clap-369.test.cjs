@@ -1,0 +1,3 @@
+const test=require('node:test'),assert=require('node:assert/strict');const R=require('../games/clap-369/rules.js');
+test('all numbers through 9999 require exact input and clap count',()=>{for(let n=1;n<=9999;n++){const c=(String(n).match(/[369]/g)||[]).length;assert.equal(R.claps(n),c);assert.equal(R.correct(n,c?'':String(n),c),true);assert.equal(R.correct(n,String(n),c||1),false);assert.equal(R.correct(n,'',c+1),false)}});
+test('skip eliminated players',()=>{assert.equal(R.next(3,[true,false,true,true]),0);assert.equal(R.next(0,[true,false,true,false]),2);assert.equal(R.next(0,[true,false,false,false]),0)});

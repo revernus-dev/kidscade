@@ -229,7 +229,8 @@
     </div>
   </div>
 
-  <script type="module">
+  <script src="../../kidscade-game-sdk.js" data-game-id="job_steak_master" data-title="그릴 마스터 3D DX" data-shell="false"></script>
+<script type="module">
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
     const $ = (id) => document.getElementById(id);
@@ -1533,6 +1534,7 @@
       if(game.finalShown){ startGame('normal'); return; }
       if(game.mode !== 'practice' && game.round >= game.maxRounds){
         const final = Math.round(game.totalScore);
+        try{window.KidscadeGame?.result?.({scope:'shift',status:'completed',rounds:game.round,score:final,mode:game.mode});}catch(_){}
         ui.resultTitle.textContent = '영업 종료!';
         ui.rankText.textContent = final>=430 ? 'S' : final>=360 ? 'A' : final>=280 ? 'B' : final>=200 ? 'C' : 'D';
         ui.resultComment.textContent = `총점 ${final}점입니다. 소고기부터 생선까지 오늘의 그릴 코스를 마쳤습니다.`;

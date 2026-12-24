@@ -123,7 +123,7 @@ test('Word Siege word semantics and combos are internally consistent',()=>{
   assert.equal(d.signatures.SHOCKWAVE.element,'push');
 });
 
-function headlessGame(){
+function headlessGame(seed){
   const d=loadData(), elements=new Map();
   class Element{
     constructor(){
@@ -148,6 +148,15 @@ function headlessGame(){
   const patched=runtime.replace('resize();requestAnimationFrame(loop);',hooks);
   assert.notEqual(patched,runtime,'headless hooks are missing');
   const ctx={window,document,performance:{now:()=>0},setTimeout(){return 0},clearTimeout(){},requestAnimationFrame(){}};
+  // Keep the full-wave fixture replayable without changing game randomness.
+  if (seed !== undefined) {
+    let cursor = seed >>> 0;
+    ctx.Math = Object.create(Math);
+    ctx.Math.random = () => {
+      cursor = (Math.imul(cursor,1664525) + 1013904223) >>> 0;
+      return cursor / 4294967296;
+    };
+  }
   vm.runInNewContext(patched,ctx,{filename:'game.js',timeout:3000});
   window.__headless.restart();
   return {h:window.__headless,d,window};
@@ -219,8 +228,9 @@ test('Word Siege full-wave bot simulations terminate without runtime errors', {t
     {name:'hint-user',build:2,maxLen:7,hint:true}
   ];
   const results=[];
-  for(const style of styles){
-    const {h,d}=headlessGame();
+  for(const [index,style] of styles.entries()){
+    const seed = 79401 + index;
+    const {h,d}=headlessGame(seed);
     if(style.name!=='beginner')buildMatching(h,d,'MINER');
     // Bots must field one real attack tower before launching, just like players.
     assert.ok(buildMatching(h,d,'ARROW'),'starter must afford an ARROW after MINER');
@@ -241,7 +251,7 @@ test('Word Siege full-wave bot simulations terminate without runtime errors', {t
       h.startWave();
       let steps=0;
       while(h.state.inWave&&!h.state.ended&&steps++<2800)h.update(.04);
-      assert.ok(steps<2800,'stuck wave '+wave+' for '+style.name);
+      assert.ok(steps<2800,'stuck wave '+wave+' for '+style.name+' seed '+seed);
       rounds=h.state.wave;
     }
     assert.ok(h.state.ended,'simulation should reach victory or defeat: '+style.name);

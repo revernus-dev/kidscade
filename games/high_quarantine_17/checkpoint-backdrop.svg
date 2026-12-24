@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges">
+<defs>
+ <pattern id="concrete" width="64" height="48" patternUnits="userSpaceOnUse"><path fill="#62675b" d="M0 0h64v48H0z"/><path fill="#575d52" d="M0 12h19v2H0zm42 25h22v2H42zM24 3h2v18h-2zM51 12h3v7h-3z"/><path fill="#73766a" d="M5 39h22v1H5zm34-22h8v2h-8z"/></pattern>
+ <pattern id="mesh" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 6L6 0l6 6-6 6z" fill="none" stroke="#59665c" stroke-width="1"/></pattern>
+ <pattern id="floor" width="28" height="20" patternUnits="userSpaceOnUse"><path fill="#303a32" d="M0 0h28v20H0z"/><path fill="#3c453b" d="M0 0h28v1H0zM0 10h8v1H0z"/></pattern>
+ <pattern id="hazard" width="28" height="12" patternUnits="userSpaceOnUse" patternTransform="skewX(-30)"><path fill="#242c25" d="M0 0h28v12H0z"/><path fill="#a58e4c" d="M0 0h13v12H0z"/></pattern>
+</defs>
+<!-- back wall and recessed corridor -->
+<path fill="#252d28" d="M0 0h640v330H0z"/><path fill="url(#concrete)" d="M0 0h640v238H0z"/>
+<path fill="#464e43" d="M0 0h640v28H0zM0 212h640v10H0z"/>
+<path fill="#292f29" d="M162 24h316v220H162z"/><path fill="#444f46" d="M173 34h294v210H173z"/>
+<path fill="#232d27" d="M210 54h220v170H210z"/><path fill="#39483d" d="M219 62h202v162H219z"/>
+<path fill="#202923" d="M316 63h7v160h-7zM219 145h202v3H219z"/>
+<path fill="#4c5a49" d="M230 75h73v54h-73zm104 0h73v54h-73z"/><path fill="#313f34" d="M235 80h63v44h-63zm104 0h63v44h-63z"/>
+<path fill="url(#mesh)" d="M235 80h63v44h-63zm104 0h63v44h-63z"/>
+<path fill="#778271" d="M305 161h5v15h-5zm25 0h5v15h-5z"/><path fill="#151e19" d="M219 222h202v8H219z"/>
+<!-- wall fittings and fluorescent lamp -->
+<path fill="#20271f" d="M210 8h220v15H210z"/><path fill="#727867" d="M217 10h206v11H217z"/><path fill="#d8d9b0" d="M222 12h196v5H222z"/>
+<path fill="#8a9071" opacity=".16" d="M222 17h196l38 174H184z"/>
+<path fill="#222b25" d="M24 38h121v59H24z"/><path fill="#858574" d="M28 42h113v51H28z"/><path fill="#474e43" d="M32 46h105v43H32z"/>
+<path fill="#b8b18b" d="M39 54h32v4H39zm0 9h70v2H39zm0 7h60v2H39zm0 7h45v2H39z"/><path fill="#a48e55" d="M116 52h13v18h-13z"/><path fill="#333a31" d="M120 54h5v9h-5zm0 11h5v2h-5z"/>
+<path fill="#272e27" d="M507 38h101v85H507z"/><path fill="#4e574a" d="M511 42h93v77h-93z"/>
+<path fill="#202d24" d="M518 49h79v39h-79z"/><path fill="#738e63" d="M522 76h10v-6h8v-9h7v15h10v-5h9v-12h7v17h19v2h-22V63h-2v10h-9v5h-14V65h-3v7h-8v6h-12z"/>
+<path fill="#a39e6e" d="M519 99h11v8h-11zm20 0h11v8h-11z"/><path fill="#975b45" d="M581 99h11v8h-11z"/>
+<path fill="#28352b" d="M556 123h4v76h-4zM559 195h57v4h-57z"/>
+<!-- railing and foreground gate -->
+<path fill="url(#floor)" d="M0 222h640v108H0z"/>
+<path fill="#515b4b" d="M0 256h640v4H0zM0 300h640v3H0z"/>
+<path fill="#222c24" d="M0 130h146v89H0zm494 0h146v89H494z"/><path fill="url(#mesh)" d="M7 135h132v77H7zm494 0h132v77H501z"/>
+<path fill="#697264" d="M0 130h146v5H0zm494 0h146v5H494zM0 215h146v5H0zm494 0h146v5H494zM140 130h6v118h-6zm354 0h6v118h-6z"/>
+<path fill="#384638" d="M14 244h95v12H14zm517 0h95v12h-95z"/><path fill="url(#hazard)" d="M14 244h95v6H14zm517 0h95v6h-95z"/>
+<path fill="#1d251e" d="M0 0h11v330H0zm629 0h11v330h-11z"/>
+<path fill="#141d17" opacity=".30" d="M0 0h80v330H0zm560 0h80v330h-80zM0 300h640v30H0z"/>
+</svg>

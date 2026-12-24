@@ -3,7 +3,9 @@ on:
   pull_request:
     paths:
       - 'chibi/account-avatar-policy.mjs'
-      - 'chibi-account-entry.js'
+      - 'app/features/avatar/chibi-account-entry.js'
+      - 'avatar-integration.js'
+      - 'avatar-studio.html'
       - 'teacher/character-3d-studio.js'
       - 'teacher/character-3d-studio.html'
       - 'worker/accounts.mjs'
@@ -29,7 +31,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Shared server/browser account outfit policy
         run: node --test tests/chibi-account.test.mjs
-      - name: Real Chrome male/female clothing cannot be removed
+      - name: Real Chrome student access denied and teacher clothing protected
         run: node tests/chibi-visual-browser-audit.cjs
         env:
           KIDSCADE_CHIBI_ACCOUNT_QA: '1'

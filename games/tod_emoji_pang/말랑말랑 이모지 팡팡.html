@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>모바일 이모지 팡팡</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../../kidscade-game-sdk.js" data-game-id="tod_emoji_pang" data-title="말랑말랑 이모지 팡팡" data-shell="false"></script>
+<script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Jua&display=swap');
 
@@ -431,7 +432,7 @@ function startGame() {
     update();
 }
 
-function gameOver() {
+function gameOver() {if(score>=500){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
     gameState = 'GAMEOVER';
     stopBGM();
     playSound('gameover');

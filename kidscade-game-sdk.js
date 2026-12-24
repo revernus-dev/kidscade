@@ -408,6 +408,7 @@
       started:Boolean(startedAt),
       startedAt,
       paused,
+      pauseable:Boolean(pauseHandlers?.pause && pauseHandlers?.resume),
       ended,
       muted,
       embedded:embedded(),
@@ -420,20 +421,20 @@
     const style = root.document.createElement('style');
     style.id = STYLE_ID;
     style.textContent = `
-      #kidscade-game-shell{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2147483000;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
+      #kidscade-game-shell{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2147483000;--kcgs-font:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,"맑은 고딕",sans-serif;font-family:var(--kcgs-font)}
       #kidscade-game-shell *{box-sizing:border-box}
-      .kcgs-open{min-width:54px;height:42px;padding:0 13px;border:1px solid rgba(255,255,255,.28);border-radius:14px;background:rgba(15,23,42,.88);color:#fff;font:900 12px/1 system-ui;box-shadow:0 8px 22px rgba(0,0,0,.22);backdrop-filter:blur(12px);cursor:pointer}
+      .kcgs-open{min-width:54px;height:44px;padding:0 13px;border:1px solid rgba(255,255,255,.28);border-radius:14px;background:rgba(15,23,42,.88);color:#fff;font:900 12px/1 var(--kcgs-font);box-shadow:0 8px 22px rgba(0,0,0,.22);backdrop-filter:blur(12px);cursor:pointer}
       .kcgs-panel{position:absolute;right:0;bottom:50px;width:min(270px,calc(100vw - 20px));padding:12px;border:1px solid rgba(148,163,184,.3);border-radius:18px;background:rgba(15,23,42,.96);color:#fff;box-shadow:0 18px 50px rgba(0,0,0,.35);backdrop-filter:blur(16px)}
       .kcgs-panel[hidden]{display:none!important}
       .kcgs-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
       .kcgs-title{min-width:0;font-size:12px;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      .kcgs-close{width:30px;height:30px;border:0;border-radius:9px;background:rgba(255,255,255,.09);color:#fff;font-size:16px;cursor:pointer}
+      .kcgs-close{flex:none;width:44px;height:44px;border:0;border-radius:9px;background:rgba(255,255,255,.09);color:#fff;font-size:16px;cursor:pointer}
       .kcgs-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-      .kcgs-btn{min-height:42px;padding:8px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.08);color:#fff;font:850 12px/1.15 system-ui;cursor:pointer}
+      .kcgs-btn{min-height:44px;padding:8px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.08);color:#fff;font:850 12px/1.15 var(--kcgs-font);cursor:pointer}
       .kcgs-btn:hover{background:rgba(255,255,255,.14)}
       .kcgs-btn.danger{grid-column:1/-1;background:rgba(239,68,68,.18);border-color:rgba(248,113,113,.25)}
       .kcgs-btn[hidden]{display:none!important}
-      @media(max-width:560px){#kidscade-game-shell{right:max(7px,env(safe-area-inset-right));bottom:max(7px,env(safe-area-inset-bottom))}.kcgs-open{height:38px;padding:0 11px}.kcgs-panel{bottom:45px}}
+      @media(max-width:560px){#kidscade-game-shell{right:max(7px,env(safe-area-inset-right));bottom:max(7px,env(safe-area-inset-bottom))}.kcgs-open{padding:0 11px}}
     `;
     root.document.head?.appendChild(style);
   }
@@ -556,6 +557,52 @@
     });
   }
 
+  // Explicit game hooks: only completed runs, never local lifetime scores.
+  let seasonRun=null,seasonRevision=0,seasonListener=false,seasonNote=null;
+  function seasonAccount(){
+    try{const a=root?.parent?.KidscadeAccount?.account;return a?.role==='student'&&a.loginId?a.loginId:null;}catch(_){return null;}
+  }
+  function invalidateSeason(){
+    seasonRevision++;seasonRun=null;
+    try{seasonNote?.remove();}catch(_){}
+    seasonNote=null;
+  }
+  function beginSeasonRun(eligible=true){
+    invalidateSeason();
+    if(!seasonListener&&root){
+      try{
+        const doc=root.parent.document;
+        let last=seasonAccount();
+        const changed=()=>{const next=seasonAccount();if(next!==last){last=next;invalidateSeason();}};
+        doc.addEventListener('kidscade:account-changed',changed);
+        root.addEventListener('pagehide',()=>{doc.removeEventListener('kidscade:account-changed',changed);invalidateSeason();seasonListener=false;},{once:true});
+        seasonListener=true;
+      }catch(_){return;}
+    }
+    const owner=seasonAccount();
+    if(eligible&&owner&&options.id)seasonRun={owner,gameId:options.id,revision:seasonRevision};
+  }
+  async function finishSeasonRun(value,details,target){
+    const run=seasonRun;seasonRun=null;
+    if(!run||run.owner!==seasonAccount()||!Number.isSafeInteger(value)||value<0)return false;
+    const valid=()=>run.revision===seasonRevision&&run.owner===seasonAccount();
+    function message(text){
+      if(!valid()||!target?.isConnected)return;
+      try{
+        if(!seasonNote){seasonNote=root.document.createElement('p');seasonNote.setAttribute('role','status');seasonNote.style.cssText='font-size:0.85rem;margin:8px 0;line-height:1.45';target.after(seasonNote);}
+        seasonNote.textContent=text;
+      }catch(_){}
+    }
+    message('시즌 기록 저장 중…');
+    try{
+      const response=await root.fetch('/api/account/game-records/submit',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-kidscade-login':run.owner},body:JSON.stringify({gameId:run.gameId,metric:'performance',mode:'season_run_v1',loginId:run.owner,value,details})});
+      const data=await response.json();
+      const ok=response.ok&&data.ok;
+      message(ok?'시즌 기록 저장 완료':'시즌 기록을 저장하지 못했어요.');
+      return !!ok;
+    }catch(_){message('시즌 기록을 저장하지 못했어요.');return false;}
+  }
+
   const api = Object.freeze({
     VERSION,
     STORAGE_PREFIX,
@@ -586,6 +633,8 @@
     achievementProgress,
     achievementIncrement,
     bestRecord,
+    beginSeasonRun,
+    finishSeasonRun,
     restart,
     exit,
     state

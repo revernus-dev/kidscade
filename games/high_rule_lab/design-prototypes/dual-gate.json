@@ -162,19 +162,19 @@
       {
         "kind": "word",
         "token": "N:flag",
-        "x": 8,
+        "x": 6,
         "y": 0
       },
       {
         "kind": "word",
         "token": "EQ",
-        "x": 9,
+        "x": 7,
         "y": 0
       },
       {
         "kind": "word",
         "token": "P:WIN",
-        "x": 10,
+        "x": 8,
         "y": 0
       },
       {

@@ -1,9 +1,9 @@
-// Account-specific Chibi profile, sharing the existing 2D avatar atelier.
+// Teacher-only Chibi profile. Student personal Chibi avatars are retired.
 // The pixel avatar, save format and preview stay independent.
 import {sanitizeChibiAccountAvatar,isChibiAccountClothed} from '../../../chibi/account-avatar-policy.mjs';
 const PREVIEW='/teacher/character-3d-studio.html?mode=preview';
 let saving=false,previewRevision=0;
-const account=()=>window.KidscadeAccount?.account||null;
+const account=()=>{const a=window.KidscadeAccount?.account;return a?.role==='teacher'?a:null;};
 const store=()=>window.KidscadeStorage||null;
 const current=()=>sanitizeChibiAccountAvatar(store()?.getJson?.('chibiAvatar',null));
 const el=(tag,cls,text)=>{
@@ -29,7 +29,7 @@ function ensureStyle(){
   document.head.appendChild(style);
 }
 function open(){
-  if(!account())return window.KidscadeAccount?.login?.();
+  if(!account())return;
   window.KidscadeAvatarStudio?.open?.('3d');
 }
 function render(){
@@ -66,10 +66,12 @@ window.addEventListener('message',async event=>{
   const result=sanitizeChibiAccountAvatar(event.data.avatar);
   if(!isChibiAccountClothed(result))return;
   saving=true;
+  const owner=account()?.loginId;
   const previous=store()?.getJson?.('chibiAvatar',null);
   try{
     store()?.setJson?.('chibiAvatar',result);
     const synced=await window.KidscadeAccount?.sync?.();
+    if(!account()||account().loginId!==owner)return;
     if(!synced){
       if(previous===null||previous===undefined)store()?.remove?.('chibiAvatar');
       else store()?.setJson?.('chibiAvatar',previous);
@@ -82,6 +84,7 @@ window.addEventListener('message',async event=>{
     studio.close();
     render();
   }catch(error){
+    if(!account()||account().loginId!==owner)return;
     if(previous===null||previous===undefined)store()?.remove?.('chibiAvatar');
     else store()?.setJson?.('chibiAvatar',previous);
     studio.frame?.contentWindow?.postMessage({

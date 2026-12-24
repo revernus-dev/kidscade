@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>연구소 물 정렬 퍼즐</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../../kidscade-game-sdk.js" data-game-id="lab_water_sort" data-title="연구소 물 정렬 퍼즐" data-shell="false"></script>
+<script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap');
 
@@ -811,7 +812,7 @@
             return LabWaterSortCore.solved(beakers, maxCapacity);
         }
 
-        function handleWin() {
+        function handleWin() {try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}
             playSFX('win');
             shootBubbles();
             if (stage >= maxUnlockedStage && stage < LabWaterSortCore.LEVEL_COUNT) {

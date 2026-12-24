@@ -369,7 +369,9 @@ h1{font-size:clamp(23px,4vw,34px);margin:0;letter-spacing:-.05em}
     $("perfectText").textContent=perfects;
     $("timerFill").style.transform="scaleX("+Math.max(0,Math.min(1,ms/30000))+")";
   }
+  let seasonGeneration=0;
   function startGame(){
+    seasonGeneration++;window.KidscadeGame?.beginSeasonRun?.(mode==="normal"&&diff==="medium");
     selectPhrase();
     laps=0;perfects=0;currentPerfect=true;currentValue="";correctPrefix=0;
     running=true;phase="memory";showView(true);
@@ -402,11 +404,13 @@ h1{font-size:clamp(23px,4vw,34px);margin:0;letter-spacing:-.05em}
     running=false;phase="countdown";
     $("countdown").classList.add("show");
     var n=3;$("countdownText").textContent=n;sfxTick();
+    const generation=seasonGeneration;
     var timer=setInterval(function(){
+      if(generation!==seasonGeneration){clearInterval(timer);return;}
       n--;
       if(n>0){$("countdownText").textContent=n;sfxTick();return}
       clearInterval(timer);$("countdownText").textContent="GO!";sfxGo();
-      setTimeout(function(){$("countdown").classList.remove("show");startTyping()},350);
+      setTimeout(function(){if(generation!==seasonGeneration)return;$("countdown").classList.remove("show");startTyping()},350);
     },650);
   }
   function startTyping(){
@@ -486,6 +490,7 @@ h1{font-size:clamp(23px,4vw,34px);margin:0;letter-spacing:-.05em}
     var chars=totalCorrectChars(), extra=correctPrefix;
     $("resultLaps").textContent=laps;$("resultExtra").textContent=extra;
     $("resultChars").textContent=chars;$("resultPerfect").textContent=perfects;
+    window.KidscadeGame?.finishSeasonRun?.(chars,{completed:true,mode,difficulty:diff,seconds:30,laps,phraseLength:phrase.length,extra},$("resultChars"));
     $("resultMode").textContent=mode==="blind"?"블라인드":"일반";
     $("resultPhrase").innerHTML="<b>"+esc(labelDiff(diff))+"</b><br>"+esc(phrase);
     $("resultOverlay").classList.add("show");sfxFinish();
@@ -500,6 +505,7 @@ h1{font-size:clamp(23px,4vw,34px);margin:0;letter-spacing:-.05em}
     renderHome();
   }
   function goHome(){
+    seasonGeneration++;window.KidscadeGame?.beginSeasonRun?.(false);
     running=false;phase="home";cancelAnimationFrame(raf);
     $("resultOverlay").classList.remove("show");$("countdown").classList.remove("show");showView(false);renderHome();
   }
@@ -510,6 +516,7 @@ h1{font-size:clamp(23px,4vw,34px);margin:0;letter-spacing:-.05em}
   $("retryBtn").addEventListener("click",function(){$("resultOverlay").classList.remove("show");startGame()});
   $("homeBtn").addEventListener("click",goHome);$("backBtn").addEventListener("click",goHome);
   $("soundBtn").addEventListener("click",function(){audioOn=!audioOn;$("soundBtn").textContent=audioOn?"🔊":"🔇"});
+  for(const event of ["paste","drop"])$("typingInput").addEventListener(event,()=>window.KidscadeGame?.beginSeasonRun?.(false));
   $("typingInput").addEventListener("compositionstart",function(){composing=true});
   $("typingInput").addEventListener("compositionend",function(){composing=false;handleValue()});
   $("typingInput").addEventListener("input",handleValue);

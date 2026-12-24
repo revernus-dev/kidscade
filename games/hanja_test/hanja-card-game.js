@@ -77,6 +77,7 @@ function bind(){
 }
 
 function showSetup(){
+  window.KidscadeGame?.beginSeasonRun?.(false);
   state.started=false;state.locked=false;
   els.gameScreen.classList.add('hidden');els.resultScreen.classList.add('hidden');els.setupScreen.classList.remove('hidden');
   selectGrade(selectedGrade);
@@ -91,6 +92,7 @@ function startRound(){
   const pool=gradePool();
   questions=shuffle(pool).slice(0,ROUND_SIZE);
   if(questions.length<ROUND_SIZE){throw new Error('선택한 급수의 문제 수가 부족합니다.');}
+  window.KidscadeGame?.beginSeasonRun?.(true);
   state={idx:0,correct:0,wrong:0,skipped:0,points:0,combo:0,locked:false,started:true,writingScoreTotal:0,writingGraded:0,writingUnavailable:0};
   els.setupScreen.classList.add('hidden');els.resultScreen.classList.add('hidden');els.gameScreen.classList.remove('hidden');
   try{window.KidscadeGame?.start?.({mode:'hanja-card-grade-test',grade:selectedGrade,questions:ROUND_SIZE,poolSize:pool.length})}catch(_){}
@@ -227,6 +229,7 @@ function finishRound(){
   els.resultGrade.textContent=selectedGrade+'급 · 25장 완료';
   els.resultAccuracy.textContent=accuracy+'점';
   els.resultCorrect.textContent=state.correct+'개';
+  if(state.idx>=ROUND_SIZE)window.KidscadeGame?.finishSeasonRun?.(state.correct,{completed:true,stage:selectedGrade,total:ROUND_SIZE,correct:state.correct},els.resultCorrect);
   els.resultWrong.textContent=(state.wrong-state.skipped)+'개';
   els.resultSkipped.textContent=state.skipped+'개';
   const writingAvg=state.writingGraded?Math.round(state.writingScoreTotal/state.writingGraded):0;

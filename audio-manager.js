@@ -85,7 +85,7 @@
   }
 
   function catalogUrl() {
-    return new URL('assets/audio/audio-catalog.json?v=2', scriptBaseUrl()).href;
+    return new URL('assets/audio/audio-catalog.json?v=4', scriptBaseUrl()).href;
   }
 
   function normalizeCatalog(input) {

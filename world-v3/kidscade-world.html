@@ -57,7 +57,6 @@
 .loadingBar{height:14px;margin:8px 0 7px;border-radius:999px;background:#cbd6bf;border:2px solid #89977c;overflow:hidden}.loadingFill{height:100%;width:3%;border-radius:999px;background:linear-gradient(90deg,#78a85c,#d8b94d);transition:width .25s ease}
 .loadingDetail{min-height:18px;font-size:11px;color:#66705f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .loadingSteps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:15px}.loadingStep{min-height:54px;border:1px solid #b5bea7;border-radius:11px;background:#f1f1df;padding:7px 5px;text-align:center;font-size:10px;color:#6d7568;display:flex;flex-direction:column;justify-content:center;gap:3px}.loadingStepMark{font-size:16px}.loadingStep.active{border-color:#d1a83d;background:#fff5cb;color:#514a31;box-shadow:0 0 0 2px rgba(209,168,61,.13)}.loadingStep.done{border-color:#769265;background:#e5efd9;color:#35503a}.loadingStep.done .loadingStepMark::after{content:' ✓'}
-.avatar-runtime{position:fixed;left:-10000px;top:-10000px;width:2px;height:2px;border:0;opacity:0;pointer-events:none}
 @media(max-width:760px){
  .helpBtn{left:8px;top:8px;width:40px;height:40px}.audioBtn{right:8px;top:8px;width:40px;height:40px}.status{right:54px;top:8px;min-height:40px;padding:5px 7px;gap:5px}.statusPhase{display:none}.statusChip{padding:4px 6px}.zone{top:58px;max-width:72vw;overflow:hidden;text-overflow:ellipsis}
  .quickbar{bottom:7px;gap:3px;padding:4px}.quickSlot{width:min(17vw,58px);height:56px}.quickIcon{font-size:20px}.quickName{font-size:8px}.petPicker{bottom:70px}
@@ -68,6 +67,8 @@
  .loadingCard{padding:17px;border-radius:18px}.loadingTitle{font-size:18px}.loadingSteps{gap:4px}.loadingStep{min-height:48px;font-size:9px;padding:5px 3px}
 }
 </style>
+<script src="../app/features/avatar/avatar-v4-runtime.js?v=46"></script>
+<script src="../app/features/avatar/game-avatar-bridge.js?v=4"></script>
 <script type="importmap">{"imports":{"three":"../assets/vendor/three-r160/three.module.js","three/addons/":"../assets/vendor/three-r160/addons/"}}</script>
 </head>
 <body>
@@ -137,7 +138,6 @@
       </div>
     </div>
   </div>
-  <iframe id="avatarRuntime" class="avatar-runtime" src="about:blank" data-src="../avatar-studio.html" tabindex="-1" aria-hidden="true"></iframe>
 </div>
 <script src="../touch-interaction-guard.js?v=2"></script>
 <script src="../world-v2/kidscade-world-storage.js?v=9"></script>

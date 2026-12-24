@@ -107,7 +107,9 @@ export function sanitizePose(value) {
   const vy = Math.max(-1600, Math.min(1600, finite(pose.vy, 0)));
   const face = finite(pose.face, 1) < 0 ? -1 : 1;
   const skin = ALLOWED_DUEL_SKINS.has(String(pose.skin || '')) ? String(pose.skin) : 'blue';
-  return { x, y, vx, vy, face, skin, onGround: Boolean(pose.onGround) };
+  // Optional, bounded cosmetic code only; never affects positions or winner logic.
+  const outfit = typeof pose.outfit === 'string' && /^(?:[01]{4}|[01]{6}|[0-9a-f]{9}|x[0-9a-n]{10})$/.test(pose.outfit) ? pose.outfit : null;
+  return { x, y, vx, vy, face, skin, onGround: Boolean(pose.onGround), ...(outfit ? { outfit } : {}) };
 }
 
 function parseStoredPose(value) {

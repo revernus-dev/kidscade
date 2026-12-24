@@ -416,7 +416,7 @@ function syncHud(){
   ui.timeState.textContent=state.worldScale===0?'세계 정지':'몸이 움직이는 중';ui.timeState.parentElement.classList.toggle('moving',state.worldScale>0);
   syncArmLabels();syncButtons();updateFirstGuide();
 }
-function finishStage(won){
+function finishStage(won){if(won){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
   state.running=false;Object.keys(pressed).forEach(k=>pressed[k]=false);state.worldScale=0;syncButtons();
   ui.resultCard.classList.remove('hidden');
   if(won){

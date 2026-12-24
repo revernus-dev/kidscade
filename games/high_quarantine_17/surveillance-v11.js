@@ -230,7 +230,9 @@ function updateThreats(dt,ms){
   if(victim.distance<3.0)biteResident(t,victim.target);
  });
 }
+function inspectionPaused(){return document.hidden||!!document.querySelector('.modal.show')}
 function simulationStep(){
+ if(inspectionPaused())return;
  if(window.Q17Outbreak.isCombatActive&&window.Q17Outbreak.isCombatActive())return;
  const dt=SIM_MS/1000;campSeconds+=dt;
  updateResidents(dt,SIM_MS);updateThreats(dt,SIM_MS);
@@ -241,6 +243,7 @@ function simulationStep(){
  renderCamp();
 }
 function isolationTick(){
+ if(inspectionPaused())return;
  if(window.Q17Outbreak.isCombatActive&&window.Q17Outbreak.isCombatActive())return;
  if(window.Q17Outbreak.tickIsolation)window.Q17Outbreak.tickIsolation();
  renderDock();
@@ -324,6 +327,25 @@ function entityStatus(e,isThreat){
  if(e.status==='bitten')return '물림 · 변이 '+Math.max(0,Math.ceil(e.turnMs/1000))+'초';
  return e.status==='safe'?e.task:e.status;
 }
+// Use the pathfinding obstacles as the single source of truth for CCTV scenery.
+function campFloorArt(obstacles){
+ const shapes=obstacles.map(o=>{
+  const x=o.x*10,y=o.y*5,w=o.w*10,h=o.h*5;
+  const vehicle=/차|밴/.test(o.label),tent=/텐트|천막/.test(o.label);
+  const roof=vehicle?'#767c72':tent?'#77735a':'#596359';
+  const detail=vehicle?'<rect x="'+(x+w*.22)+'" y="'+(y+h*.16)+'" width="'+(w*.56)+'" height="'+(h*.25)+'" fill="#2d3b36"/>':tent?'<path d="M'+x+' '+(y+h/2)+'h'+w+'" stroke="#a29c77" stroke-width="3"/>':'<rect x="'+(x+4)+'" y="'+(y+4)+'" width="'+Math.max(0,w-8)+'" height="'+Math.max(0,h-8)+'" fill="url(#roofLines)"/>';
+  return '<g data-obstacle="'+esc(o.label)+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+roof+'" stroke="#202c23" stroke-width="3"/>'+detail+(w>60&&h>35?'<text x="'+(x+w/2)+'" y="'+(y+h/2+3)+'" text-anchor="middle" fill="#e1d9b9" font-size="10" font-family="monospace" paint-order="stroke" stroke="#29332b" stroke-width="3">'+esc(o.label)+'</text>':'')+'</g>';
+ }).join('');
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true"><defs><pattern id="groundGrid" width="25" height="25" patternUnits="userSpaceOnUse"><rect width="25" height="25" fill="#35443a"/><path d="M0 0H25V25" fill="none" stroke="#425044"/></pattern><pattern id="roofLines" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 0V10" stroke="#bec0a2" stroke-opacity=".18" stroke-width="2"/></pattern></defs><rect width="1000" height="500" fill="url(#groundGrid)"/><path d="M35 201H965V280H35Z" fill="#52584b"/><path d="M35 240H965" stroke="#a39a64" stroke-width="2" stroke-dasharray="18 12"/><path d="M35 40H965V460H35Z" fill="none" stroke="#858d78" stroke-width="5" stroke-dasharray="8 5"/><path d="M355 40V460M690 40V460" stroke="#929a83" stroke-dasharray="5 6"/>'+shapes+'</svg>';
+}
+function cctvMarker(sprite,phase){
+ const palette={player:['#a9ad91','#657c65'],female:['#c2b28e','#82705d'],adventurer:['#aa9b7f','#5f737b'],soldier:['#b1b99a','#78824f']};
+ const [head,coat]=palette[sprite]||palette.player;
+ const zombie=phase==='zombie',warning=phase==='infected'||phase==='bitten';
+ const fill=zombie?'#ae7359':coat,mark=zombie?'#e3a08b':warning?'#d8c47c':'#bbd0a3';
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 30" shape-rendering="crispEdges"><path fill="#151e18" d="M5 2h14v3h2v9h-3v3h3v9h-5v4H8v-4H3v-9h3v-3H3V5h2Z"/><path fill="'+head+'" d="M7 4h10v2h2v7H5V6h2Z"/><path fill="'+fill+'" d="M6 15h12v3h2v7h-5v3h-2v-8h-2v8H9v-3H4v-7h2Z"/><path fill="#384338" d="M6 5h12v4H6zm2 7h2v2H8zm6 0h2v2h-2z"/><path fill="'+mark+'" d="M10 17h4v4h-4z"/></svg>';
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
 function syncEntities(){
  const layer=document.getElementById('q17CampEntityLayer');if(!layer)return;
  const models=[];
@@ -340,13 +362,13 @@ function syncEntities(){
   const e=m.e,status=entityStatus(e,m.threat);
   node.className='q17-map-entity '+(m.threat?'threat '+e.phase:e.status)+(e.dir<0?' face-left':'');
   node.style.left=e.x+'%';node.style.top=e.y+'%';
-  const img=node.querySelector('img');img.src=spriteFor(m.threat&&e.phase==='zombie'?'zombie':e.sprite);
+  const img=node.querySelector('img'),phase=m.threat?e.phase:e.status,artKey=e.sprite+'|'+phase;if(img.dataset.artKey!==artKey){img.src=cctvMarker(e.sprite,phase);img.dataset.artKey=artKey}
   node.querySelector('b').textContent=e.name;
   node.querySelector('small').textContent=status;
   const bubble=node.querySelector('.q17-map-bubble');
   bubble.textContent=m.threat?(e.phase==='zombie'?'!':'?'):(e.status==='bitten'?'!':'');
   bubble.hidden=!m.threat&&e.status!=='bitten';
-  node.title=(m.threat?'위험 개체':e.role)+' · '+status;
+  node.title=(m.threat?'위험 개체':e.role)+' · '+status;node.setAttribute('aria-label',e.name+' · '+node.title);
  });
  const dangerZones=new Set();
  threats.filter(function(t){return t.phase==='zombie'}).forEach(function(t){dangerZones.add(zoneFromPos(t.x))});
@@ -369,12 +391,16 @@ function renderCamp(){
 function renderDock(){
  const iso=window.Q17Outbreak.getIsolationSnapshot?window.Q17Outbreak.getIsolationSnapshot():[];
  const isoDanger=iso.filter(function(x){return x.status==='positive'||x.status==='turning'||x.status==='zombie'||x.status==='exposed'}).length;
+ const isoReady=iso.filter(x=>x.status==='cleared'||x.status==='security').length;
+ const aFull=!!(window.Q17Outbreak.canRetest&&!window.Q17Outbreak.canRetest());
+ const isoOpen=document.getElementById('q17Isolation')?.classList.contains('show'),campOpen=document.getElementById('q17Camp')?.classList.contains('show');
+ currentView=isoOpen?'isolation':campOpen?'camp':'station';
  const campDanger=dangerCount();
  const ib=document.getElementById('q17ViewIsoBadge'),cb=document.getElementById('q17ViewCampBadge'),sb=document.getElementById('q17ViewStationBadge');
- if(ib){ib.textContent=isoDanger;ib.hidden=!isoDanger}
+ if(ib){ib.textContent=isoDanger?'위험 '+isoDanger:isoReady?'처리 '+isoReady:aFull?'만실':'';ib.hidden=!(isoDanger||isoReady||aFull);ib.classList.toggle('ready',!isoDanger&&!aFull&&isoReady>0)}
  if(cb){cb.textContent=campDanger;cb.hidden=!campDanger}
  if(sb){sb.textContent=globalIncident?'!':'';sb.hidden=!globalIncident}
- document.querySelectorAll('.q17-view-btn').forEach(function(b){b.classList.toggle('active',b.dataset.view===currentView)});
+ document.querySelectorAll('.q17-view-btn').forEach(function(b){b.classList.toggle('active',b.dataset.view===currentView);b.setAttribute('aria-pressed',String(b.dataset.view===currentView))});
  const alert=document.getElementById('q17GlobalAlert');
  if(alert){
   alert.classList.toggle('show',!!globalIncident);
@@ -435,6 +461,7 @@ function mount(){
  '@keyframes q17viewflash{50%{box-shadow:0 0 22px #d94e5688;border-color:#e45e65}}@keyframes q17live{50%{opacity:.25}}@keyframes q17walk{50%{translate:0 -2px}}',
  '@media(max-width:760px){#q17ViewDock{bottom:6px;width:calc(100% - 12px)}.q17-view-btn{flex:1;min-width:0;padding:8px 5px;font-size:9px}.q17-camp-card{max-height:94vh}.q17-camp-map-wrap{padding:6px}.q17-camp-bottom{grid-template-columns:1fr}.q17-camp-respond{width:100%}#q17GlobalAlert{bottom:59px;max-width:calc(100% - 18px)}}'
  ].join('\n');
+ css.textContent+="\n#q17Camp .q17-camp-card,#q17Isolation .q17-iso-card{background:#242e26;border:2px solid #737c68;color:#dfdfc4}\n#q17Camp .q17-camp-head,#q17Isolation .q17-iso-head{background:#3b473b;border-bottom:2px solid #7a816a;color:#e2dfc5}\n#q17Camp .q17-camp-stats{background:#303a30;border-color:#596250}\n#q17Camp .q17-camp-stat{background:#253329;border-color:#68765e;color:#c2cbb1}\n#q17Camp .q17-camp-stat b{color:#dbe3c1}\n#q17Camp .q17-camp-map{background:#35443a;border:4px solid #616e5c;min-width:680px;aspect-ratio:2/1;min-height:340px}\n#q17Camp .q17-cctv-floor{position:absolute;inset:0;pointer-events:none;z-index:0}\n#q17Camp .q17-cctv-floor svg{display:block;width:100%;height:100%}\n#q17Camp .q17-map-ground-road,#q17Camp .q17-tent,#q17Camp .q17-med,#q17Camp .q17-warehouse,#q17Camp .q17-water,#q17Camp .q17-crate,#q17Camp .q17-tower,#q17Camp .q17-gatehouse,#q17Camp .q17-fence{display:none}\n#q17Camp .q17-zone-mark{z-index:1;border-color:#c2c8a92a}\n#q17Camp .q17-zone-mark.danger{border:2px solid #c98771;box-shadow:inset 0 0 30px #98463355}\n#q17Camp .q17-zone-label{background:#243328e8;border-color:#78856e;color:#d6dfc2}\n#q17Camp .q17-map-entity{width:44px;height:54px;transform:translate(-50%,-73%);filter:drop-shadow(0 2px 1px #1119)}\n#q17Camp .q17-map-entity img{height:31px;width:25px;image-rendering:pixelated;animation:none}\n#q17Camp .q17-map-entity b,#q17Camp .q17-map-entity small{font-size:8px;line-height:11px;background:#18261fe6;color:#d9e1c7}\n#q17Camp .q17-map-entity small{display:none}\n#q17Camp .q17-map-entity.threat small,#q17Camp .q17-map-entity.bitten small,#q17Camp .q17-map-entity:focus-visible small{display:block}\n#q17Camp .q17-map-entity:focus-visible{outline:2px solid #ede3af;z-index:9}\n#q17Camp .q17-map-bubble{width:13px;height:13px;line-height:13px;font-size:9px;right:0;top:-2px;border-radius:0}\n#q17Camp .q17-camp-log,#q17Isolation .q17-iso-log{background:#19271f;border-color:#62715d;color:#c6d0b9}\n#q17Isolation .q17-iso-room{background:repeating-linear-gradient(0deg,#36443a 0 25px,#3f4c40 25px 26px);border-color:#697363}\n#q17Isolation .q17-room-zone{background:#28362c;border-color:#83937c}\n#q17Isolation .q17-room-zone[data-room=\"B\"]{background:#3f322b;border-color:#a47761}\n#q17Isolation .q17-detainee{background:#26352b;border:2px solid #647960;color:#dedfc6}\n#q17Isolation .q17-detainee.positive,#q17Isolation .q17-detainee.zombie{background:#49352e;border-color:#ad7664}\n#q17Isolation .q17-detainee img{height:96px;image-rendering:pixelated;filter:drop-shadow(0 3px 1px #141c16)}\n#q17Isolation .q17-detainee:after{background:repeating-linear-gradient(0deg,transparent 0 3px,#b2c2a50d 3px 4px)}\n#q17ViewDock{background:#28342be8;border-color:#737f69}\n#q17ViewDock .q17-view-btn{background:#344337;border-color:#687961;color:#e0e2c4}\n#q17ViewDock .q17-view-btn.active{background:#c6b981;color:#202a21;border-color:#e0d3a1}\n@media(prefers-reduced-motion:reduce){#q17Camp .q17-map-entity{transition:none}#q17Camp .q17-live:before{animation:none}}\n";
  document.head.appendChild(css);
 
  const dock=document.createElement('div');dock.id='q17ViewDock';
@@ -444,6 +471,7 @@ function mount(){
  const camp=document.createElement('div');camp.id='q17Camp';
  camp.innerHTML='<div class="q17-camp-card"><div class="q17-camp-head"><div><h2>CAMP-17 생존자 캠프</h2><span class="q17-live">LIVE CCTV · MAP VIEW</span></div><div><small id="q17CampClock" style="color:#829089;margin-right:12px">00:00</small><b id="q17CampState">정상 운영</b></div></div><div class="q17-camp-stats"><div class="q17-camp-stat">안전<b id="q17CampSafe">0</b></div><div class="q17-camp-stat">물림<b id="q17CampBitten">0</b></div><div class="q17-camp-stat">좀비<b id="q17CampZombie">0</b></div><div class="q17-camp-stat">CCTV<b>실시간 추적</b></div></div><div class="q17-camp-map-wrap"><div class="q17-camp-map" id="q17CampMap"><div class="q17-map-ground-road"></div><div class="q17-zone-mark residential" data-zone="residential"><div class="q17-zone-label">주거구역<small>숙소 · 의무막사</small></div></div><div class="q17-zone-mark supply" data-zone="supply"><div class="q17-zone-label">배급·작업구역<small>식량 · 식수 · 물자</small></div></div><div class="q17-zone-mark gate" data-zone="gate"><div class="q17-zone-label">경계구역<small>철책 · 초소 · 출입문</small></div></div><div class="q17-tent t1"></div><div class="q17-tent t2"></div><div class="q17-med"></div><div class="q17-warehouse"></div><div class="q17-water"></div><div class="q17-crate c1"></div><div class="q17-crate c2"></div><div class="q17-crate c3"></div><div class="q17-tower"></div><div class="q17-gatehouse"></div><div class="q17-fence"></div><div id="q17CampEntityLayer"></div><div class="q17-camp-focus" id="q17CampFocus"></div></div></div><div class="q17-camp-bottom"><div class="q17-camp-log" id="q17CampLog"></div><div class="q17-camp-actions"><button type="button" class="q17-camp-respond" id="q17CampRespond">현장 출동 · 위험 없음</button></div></div></div>';
  document.body.appendChild(camp);
+ const map=document.getElementById('q17CampMap');const scenery=document.createElement('div');scenery.className='q17-cctv-floor';scenery.setAttribute('aria-hidden','true');scenery.innerHTML=campFloorArt(CAMP_OBSTACLES);map.prepend(scenery);
 
  const alert=document.createElement('div');alert.id='q17GlobalAlert';
  alert.innerHTML='<span id="q17GlobalAlertText"></span><button type="button" id="q17GlobalRespond">외곽 출동</button>';

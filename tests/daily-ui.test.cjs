@@ -29,25 +29,9 @@ function dailyFixture() {
   };
 }
 
-test('daily reward marks the day only after the reward was really granted', () => {
-  const daily = dailyFixture();
-  const events = [];
-  const failed = ui.claimDailyReward(
-    { name:'씨앗 주머니', amount:30, rewardType:'seed' },
-    { daily, changeSeeds:() => false, showToast:message => events.push(message) }
-  );
-  assert.equal(failed.ok, false);
-  assert.equal(daily.isDailyRewardClaimed(), false);
+test('no daily shop claim remains',()=>assert.equal(ui.claimDailyReward,undefined));
 
-  const success = ui.claimDailyReward(
-    { name:'씨앗 주머니', amount:30, rewardType:'seed' },
-    { daily, changeSeeds:() => true, showToast:message => events.push(message) }
-  );
-  assert.equal(success.ok, true);
-  assert.equal(daily.isDailyRewardClaimed(), true);
-});
-
-test('mission completion grants seeds and sprout power once through the shared daily state', () => {
+test('mission completion grants only sprout power once through the shared daily state', () => {
   const daily = dailyFixture();
   const seeds = [];
   const power = [];
@@ -56,13 +40,13 @@ test('mission completion grants seeds and sprout power once through the shared d
     daily,
     categoryNames:{ math:'수학' },
     changeSeeds:amount => seeds.push(amount),
-    sproutPower:{ earn:(amount,reason) => power.push([amount,reason]) },
+    sproutPower:{ earn:(amount,reason) => { power.push([amount,reason]); return {ok:true}; } },
     activity:{ record:(type,payload) => activity.push([type,payload]) },
     showToast() {}
   });
   assert.equal(first.ok, true);
   assert.equal(first.completed.length, 1);
-  assert.deepEqual(seeds, [20]);
+  assert.deepEqual(seeds, []);
   assert.equal(power[0][0], 5);
   assert.equal(activity[0][0], 'mission');
 
@@ -70,11 +54,11 @@ test('mission completion grants seeds and sprout power once through the shared d
     daily,
     categoryNames:{ math:'수학' },
     changeSeeds:amount => seeds.push(amount),
-    sproutPower:{ earn:(amount,reason) => power.push([amount,reason]) },
+    sproutPower:{ earn:(amount,reason) => { power.push([amount,reason]); return {ok:true}; } },
     showToast() {}
   });
   assert.equal(second.completed.length, 0);
-  assert.deepEqual(seeds, [20]);
+  assert.deepEqual(seeds, []);
 });
 
 test('attendance cannot award twice after the shared daily state is marked', () => {
@@ -93,8 +77,8 @@ test('attendance cannot award twice after the shared daily state is marked', () 
   });
   assert.equal(first.ok, true);
   assert.equal(second.reason, 'already-claimed');
-  assert.equal(seeds, 30);
-  assert.equal(affection, 20);
+  assert.equal(seeds, 0);
+  assert.equal(affection, 0);
 });
 
 test('daily mission renderer owns mission cards and sidebar progress', () => {

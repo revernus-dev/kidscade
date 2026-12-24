@@ -32,7 +32,7 @@ button{font:inherit;color:inherit}
   display:flex;align-items:center;justify-content:center;overflow:hidden;background:#19afe2
 }
 #game{
-  display:block;max-width:100%;max-height:100%;touch-action:none;cursor:crosshair;background:#1db8ea
+  display:block;flex:none;max-width:none;max-height:none;touch-action:none;cursor:crosshair;background:#1db8ea
 }
 
 .hint{
@@ -49,6 +49,21 @@ button{font:inherit;color:inherit}
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
+.assist-controls{
+  position:absolute;left:12px;bottom:12px;display:flex;align-items:center;
+  flex-wrap:wrap;gap:8px;max-width:72%;z-index:4
+}
+.assist-controls button{
+  min-height:46px;padding:0 14px;border:1px solid rgba(255,255,255,.36);
+  border-radius:14px;background:rgba(11,32,59,.94);color:#fff;
+  font-weight:900;font-size:13px;cursor:pointer;touch-action:manipulation;
+  box-shadow:0 3px 0 rgba(0,0,0,.26)
+}
+.assist-controls button:disabled{opacity:.45;cursor:default}
+.assist-controls #goBtn{background:#13794d;border-color:#8bf5bd}
+.assist-controls button:focus-visible,.icon-btn:focus-visible,.reset-floating:focus-visible{
+  outline:3px solid #fff;outline-offset:2px
+}
 .reset-floating{
   position:absolute;right:12px;top:12px;z-index:4;
   min-height:42px;padding:0 14px;border-radius:13px;
@@ -95,11 +110,13 @@ button{font:inherit;color:inherit}
   .stage{gap:5px}.stage b{font-size:11px}.stage small{display:none}
   .icon-btn{width:35px;height:35px}
   .layout{padding:4px}
-  .board{height:auto}
-  .canvas-wrap{width:100%;aspect-ratio:12/7;height:auto}
-  .canvas-wrap #game{width:100%!important;height:100%!important;max-width:none;max-height:none;object-fit:contain}
+  .board{height:100%;min-height:0}
+  .canvas-wrap{width:100%;height:100%;aspect-ratio:auto}
+  .canvas-wrap #game{max-width:none;max-height:none;object-fit:fill}
   .hint{top:8px;max-width:62%;font-size:9px;padding:7px 9px}
-  .reset-floating{right:8px;top:8px;min-height:38px;padding:0 10px;font-size:10px}
+  .reset-floating{right:8px;top:8px;min-height:44px;padding:0 10px;font-size:11px}
+  .assist-controls{left:8px;bottom:8px;max-width:85%;gap:5px}
+  .assist-controls button{min-height:44px;padding:0 9px;font-size:11px}
 }
 @media(max-width:460px){
   .brand b{display:none}
@@ -108,3 +125,38 @@ button{font:inherit;color:inherit}
   .dialog{padding:19px}
   .dialog h1{font-size:22px}
 }
+/* Scenic route: road-sign chrome, the scene stays the focus. */
+:root{--bg:#172a35;--text:#f8f4e6;--muted:#bbc9cb}
+#app{background:var(--bg)}
+.topbar{background:#1c333e;border-bottom:2px solid #42585c}
+.brand span{display:grid;place-items:center;width:30px;height:30px;border:2px solid #f5d27e;border-radius:8px;font-size:17px}
+.brand b{letter-spacing:-.03em}
+.stage b{font-size:15px}
+.stage small{font-size:11px;line-height:1.3}
+.icon-btn{border-radius:7px;background:#304a55}
+.layout{padding:5px}
+.board{background:#243d48;border-radius:10px;border-color:#4a6269}
+.canvas-wrap,#game{background:#243d48}
+.hint{background:rgba(25,45,54,.94);border:1px solid #a6bdc4;border-radius:8px;max-width:calc(100% - 250px);font-size:12px;line-height:1.3}
+.hint.fade{opacity:.55}
+.toast{border-radius:8px;background:#80382e;border:1px solid #ffcf9b;font-size:12px;max-width:80%;text-align:center}
+.assist-controls button,.reset-floating{border-radius:8px;background:#243d48;border-color:#779397;box-shadow:0 2px 0 #142730}
+.assist-controls #goBtn{background:#28664d;border-color:#a9d6b6}
+@media(max-width:760px),(max-height:460px){
+  .hint{font-size:10px;max-width:calc(100% - 190px);left:8px;transform:none;text-align:left;top:8px}
+  .stage b{font-size:12px}
+  .stage small{font-size:10px}
+  .assist-controls button{font-size:11px;padding:0 10px}
+}
+@media(max-width:460px){.hint{max-width:calc(100% - 120px)}.stage small{display:none}}
+
+/* Direct stage navigation: native select works with touch and keyboard. */
+.sr-stage{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.stage{width:100%;max-width:550px;justify-content:center}
+.stage>div{flex:1;max-width:370px}
+#stageSelect{display:block;margin:auto;width:100%;max-width:280px;min-height:28px;font:700 14px system-ui,sans-serif;color:#f8f4e6;background:#304a55;border:1px solid #779397;border-radius:6px;padding:2px 8px;cursor:pointer}
+#stageSelect:focus-visible{outline:2px solid #f5d27e;outline-offset:2px}
+#stageSelect:disabled,.icon-btn:disabled{opacity:.55;cursor:default}
+#stageSelect option,#stageSelect optgroup{color:#f8f4e6;background:#243d48}
+@media(max-width:760px),(max-height:460px){#stageSelect{font-size:12px;min-height:28px;padding:2px 4px}}
+@media(max-width:460px){.stage>div{min-width:0}#stageSelect{font-size:11px}}

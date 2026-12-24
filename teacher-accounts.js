@@ -87,6 +87,7 @@
       }
       authMode = 'global';
       saveKey(adminKey);
+      invitesEnabled=response.headers?.get?.('x-kidscade-invites')==='1';
       overviewData = body;
       showManagement(true);
       setStatus('auth-status', '전역 관리자 모드로 열렸습니다.', 'success');
@@ -303,7 +304,7 @@
     return `
       <section class="seed-rank-board" aria-label="우리 반 새싹력 랭킹">
         <div class="seed-rank-head">
-          <div><b>🌟 우리 반 새싹력 랭킹</b><span>씨앗 소비와 무관한 게임 활동·미션·성취 성장 기록입니다.</span></div>
+          <div><b>🌟 우리 반 새싹력 랭킹</b><span>게임 활동·미션·성취 성장 기록입니다.</span></div>
           <div class="seed-rank-totals"><span>반 누적 🌟 ${totalPower.toLocaleString('ko-KR')}</span><span>이번 주 +${weeklyPower.toLocaleString('ko-KR')}</span></div>
         </div>
         <div class="seed-rank-columns">
@@ -353,7 +354,6 @@
       const onlineCount = allMembers.filter(student => Number(student.active_sessions || 0) > 0).length;
       const disabledCount = allMembers.filter(student => Number(student.disabled)).length;
       const totalPlays = allMembers.reduce((sum, student) => sum + Number(student.summary?.plays || 0), 0);
-      const totalSeeds = allMembers.filter(student => !Number(student.disabled)).reduce((sum, student) => sum + Number(student.summary?.seeds || 0), 0);
       const totalSproutPower = allMembers.filter(student => !Number(student.disabled)).reduce((sum, student) => sum + Number(student.summary?.sproutPower || 0), 0);
       const sproutRankingHtml = renderSproutRanking(allMembers);
       const teacherCredential = (overviewData.teacherCredentials || []).find(item => item.classId === classroom.id);
@@ -376,7 +376,7 @@
           <tr>
             <td data-label="계정"><span class="idline">${escapeHtml(student.login_id)}</span>${pinLine}<span class="tiny">${statusBadge(student)} ${online}</span></td>
             <td data-label="닉네임"><b>${escapeHtml(student.nickname || '새싹 게이머')}</b></td>
-            <td data-label="기록"><b>🌟 ${Number(summary.sproutPower || 0).toLocaleString('ko-KR')} 새싹력</b><span class="tiny">이번 주 +${Number(student.weekly_sprout_power || 0).toLocaleString('ko-KR')} · 🌱 씨앗 ${Number(summary.seeds || 0).toLocaleString('ko-KR')} · ${Number(summary.plays || 0)}회 · ${Number(summary.gameCount || 0)}게임 · ${escapeHtml(formatDuration(summary.seconds))}</span></td>
+            <td data-label="기록"><b>🌟 ${Number(summary.sproutPower || 0).toLocaleString('ko-KR')} 새싹력</b><span class="tiny">이번 주 +${Number(student.weekly_sprout_power || 0).toLocaleString('ko-KR')} · ${Number(summary.plays || 0)}회 · ${Number(summary.gameCount || 0)}게임 · ${escapeHtml(formatDuration(summary.seconds))}</span></td>
             <td data-label="클라우드">${student.state_revision > 0 ? `저장 ${Number(student.state_revision)}회` : '첫 저장 전'}<span class="tiny">${escapeHtml(formatDate(student.updated_at))}</span></td>
             <td data-label="마지막 로그인">${escapeHtml(formatDate(student.last_login_at))}</td>
             <td data-label="관리"><div class="student-actions">
@@ -397,14 +397,15 @@
             <div>
               <h3>${escapeHtml(classroom.name)}</h3>
               <div class="muted">학급 코드 ${escapeHtml(classroom.class_code)}</div>
-              <div class="class-summary"><span>학생 ${allMembers.length}명</span><span>현재 로그인 ${onlineCount}명</span><span>사용 중지 ${disabledCount}명</span><span>반 새싹력 🌟 ${totalSproutPower.toLocaleString('ko-KR')}</span><span>반 씨앗 🌱 ${totalSeeds.toLocaleString('ko-KR')}</span><span>누적 플레이 ${totalPlays}회</span></div>
+              <div class="class-summary"><span>학생 ${allMembers.length}명</span><span>현재 로그인 ${onlineCount}명</span><span>사용 중지 ${disabledCount}명</span><span>반 새싹력 🌟 ${totalSproutPower.toLocaleString('ko-KR')}</span><span>누적 플레이 ${totalPlays}회</span></div>
               ${teacherCredentialHtml}
             </div>
             <div class="class-actions">
               <button type="button" data-action="qr-class" data-class-id="${escapeHtml(classroom.id)}" data-class-name="${escapeHtml(classroom.name)}">📷 QR 전체 인쇄</button>
               <button type="button" data-action="economy" data-class-id="${escapeHtml(classroom.id)}" data-class-name="${escapeHtml(classroom.name)}">💰 학급경제</button>
               <button class="secondary" type="button" data-action="rename-class" data-class-id="${escapeHtml(classroom.id)}" data-class-name="${escapeHtml(classroom.name)}">이름 변경</button>
-              <button type="button" data-action="add-students" data-class-id="${escapeHtml(classroom.id)}" data-class-name="${escapeHtml(classroom.name)}">학생 추가</button>
+              ${invitesEnabled ? `<button type="button" data-action="invite" data-class-id="${escapeHtml(classroom.id)}" data-class-name="${escapeHtml(classroom.name)}">참여 코드 · QR</button>` : ''}
+              <button type="button" data-action="add-students"  data-class-id="${escapeHtml(classroom.id)}" data-class-name="${escapeHtml(classroom.name)}">학생 추가</button>
               <button class="secondary" type="button" data-action="logout-class" data-class-id="${escapeHtml(classroom.id)}" data-class-name="${escapeHtml(classroom.name)}">전체 로그아웃</button>
               <button class="danger" type="button" data-action="delete-class" data-class-id="${escapeHtml(classroom.id)}" data-class-name="${escapeHtml(classroom.name)}">학급 삭제</button>
             </div>
@@ -417,6 +418,45 @@
     host.innerHTML = blocks || '<div class="empty">검색 조건에 맞는 학생이 없습니다.</div>';
   }
 
+  let invitesEnabled=false;
+  function manageInvite(classId,className) {
+    const dialog=document.createElement('dialog');
+    dialog.style.cssText='width:min(420px,90vw);border:0;border-radius:18px;padding:22px;color:#253957';
+    dialog.innerHTML=`<form><h2></h2>
+      <p>참여 코드를 가진 학생은 바로 가입할 수 있어요. 새 코드를 만들면 이전 코드는 만료돼요.</p>
+      <label>신규 가입 인원 (학급 전체 최대 50명)<input name="capacity" type="number" min="1" max="50" value="30" required></label>
+      <label>유효기간<select name="hours"><option value="1">1시간</option><option value="24">하루</option><option value="168">7일</option></select></label>
+      <label><input type="checkbox" required style="width:auto"> 학교의 개인정보 처리 및 필요한 동의 절차를 확인했습니다.</label>
+      <div role="status" style="white-space:pre-line;overflow-wrap:anywhere"></div><div data-code style="max-width:210px"></div>
+      <button>코드 발급</button> <button type="button" class="secondary" data-stop>가입 중지</button>
+      <button type="button" class="secondary" data-close>닫기</button></form>`;
+    const form=dialog.querySelector('form'),status=form.querySelector('[role=status]'),qr=form.querySelector('[data-code]');
+    form.querySelector('h2').textContent=className+' 참여 코드';
+    async function change(action){
+      if(form.dataset.pending)return;
+      if(!confirm(action==='issue'?'기존 코드를 만료하고 발급할까요?':'이 학급의 코드 가입을 중지할까요?'))return;
+      form.dataset.pending='1';
+      qr.replaceChildren();
+      status.textContent='처리 중…';
+      try{
+        const {body}=await api('/api/class-invites/manage',{method:'POST',body:JSON.stringify({
+          classId,action,capacity:Number(form.elements.capacity.value),hours:Number(form.elements.hours.value)
+        })});
+        if(!body.ok){status.textContent='설정과 학급 권한을 확인해 주세요.';return;}
+        if(action==='revoke'){status.textContent='가입을 중지했어요.';return;}
+        status.textContent=body.code+'\n'+new Date(body.expiresAt).toLocaleString('ko-KR')+'까지 · 최대 '+body.capacity+'명\n코드는 이 창에서만 확인할 수 있어요.';
+        try{qr.innerHTML=window.KidscadeQrRenderer.svg(location.origin+'/#join='+body.code);}catch(_){}
+      }catch(_){status.textContent='연결을 확인해 주세요.';}
+      finally{delete form.dataset.pending;}
+    }
+    form.onsubmit=e=>{e.preventDefault();change('issue');};
+    form.querySelector('[data-stop]').onclick=()=>change('revoke');
+    form.querySelector('[data-close]').onclick=()=>dialog.close();
+    dialog.onclose=()=>dialog.remove();
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
   async function refreshOverview() {
     if (!adminKey && authMode !== 'class') return;
     try {
@@ -426,6 +466,7 @@
         else alert(errorText(body));
         return;
       }
+      invitesEnabled=response.headers?.get?.('x-kidscade-invites')==='1';
       overviewData = body;
       renderOverview();
     } catch (_) {
@@ -542,7 +583,7 @@
   }
 
   async function resetProgress(loginId, button) {
-    const typed = prompt(`정말 ${loginId}의 닉네임·씨앗·새싹력·아바타·플레이 기록을 초기화할까요?\n되돌릴 수 없습니다. 계속하려면 학생 ID를 정확히 입력하세요.`, '');
+    const typed = prompt(`정말 ${loginId}의 닉네임·새싹력·아바타·플레이 기록을 초기화할까요?\n되돌릴 수 없습니다. 계속하려면 학생 ID를 정확히 입력하세요.`, '');
     if (typed === null) return;
     await withButton(button, '초기화 중', async () => {
       const { response, body } = await api('/api/teacher/reset-progress', {
@@ -655,14 +696,14 @@
 
   function exportOverview() {
     const classes = new Map((overviewData.classes || []).map(item => [item.id, item]));
-    const rows = [['학급','학급코드','ID','닉네임','상태','현재로그인','새싹력','이번주새싹력','씨앗','플레이횟수','플레이시간(초)','플레이게임수','클라우드저장횟수','마지막로그인']];
+    const rows = [['학급','학급코드','ID','닉네임','상태','현재로그인','새싹력','이번주새싹력','플레이횟수','플레이시간(초)','플레이게임수','클라우드저장횟수','마지막로그인']];
     (overviewData.students || []).forEach(student => {
       const classroom = classes.get(student.class_id) || {};
       rows.push([
         classroom.name || student.class_name || '', classroom.class_code || student.class_code || '', student.login_id,
         student.nickname || '', Number(student.disabled) ? '사용 중지' : (isLocked(student) ? 'PIN 잠김' : '사용 가능'),
         Number(student.active_sessions || 0), Number(student.summary?.sproutPower || 0), Number(student.weekly_sprout_power || 0),
-        Number(student.summary?.seeds || 0), Number(student.summary?.plays || 0), Number(student.summary?.seconds || 0),
+        Number(student.summary?.plays || 0), Number(student.summary?.seconds || 0),
         Number(student.summary?.gameCount || 0), Number(student.state_revision || 0), student.last_login_at || ''
       ]);
     });
@@ -676,7 +717,8 @@
     const loginId = button.dataset.login;
     const classId = button.dataset.classId;
     const className = button.dataset.className;
-    if (action === 'qr-class') printClassQr(classId, className, button);
+    if (action === 'invite') manageInvite(classId,className);
+    else if (action === 'qr-class') printClassQr(classId, className, button);
     else if (action === 'economy') location.href = '/teacher/economy.html?classId=' + encodeURIComponent(classId || '') + '&className=' + encodeURIComponent(className || '');
     else if (action === 'reset-teacher') resetTeacherCredential(classId, className, button);
     else if (action === 'copy-teacher') copyTeacherCredential(classId || '');

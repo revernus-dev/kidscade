@@ -189,6 +189,7 @@
   </aside>
 </div>
 
+<script src="kidscade-game-sdk.js" data-game-id="jineung_bird" data-title="지능=새" data-shell="false"></script>
 <script>
 (() => {
   const canvas = document.getElementById('game');
@@ -434,7 +435,7 @@
       }
       if(!p.passed && p.x+p.w<playerX-hitRadius){
         if(satisfies(currentValue,p)){
-          p.passed=true; score++; combo++; bestCombo=Math.max(bestCombo,combo); scoreText.textContent=score; comboText.textContent=combo;
+          p.passed=true; score++;if(score===5){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}} combo++; bestCombo=Math.max(bestCombo,combo); scoreText.textContent=score; comboText.textContent=combo;
           sound('pass'); flash('good'); burst(playerX,y); showToast(combo>=3?`${combo}콤보! 좋아요!`:'통과!');
         }else{endGame(`현재 값 ${currentValue}은 조건 ${ruleText(p)}에 맞지 않았어요.`);return;}
       }

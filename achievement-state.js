@@ -17,7 +17,16 @@
     { id:'kidscade.first_result', gameId:'kidscade', icon:'🏁', type:'normal', title:'첫 기록', description:'게임 하나에서 실제 플레이 결과나 주요 목표를 남겨 보세요.' },
     { id:'kidscade.explorer_5', gameId:'kidscade', icon:'🧭', type:'challenge', target:5, title:'게임 탐험가', description:'서로 다른 게임 5개에서 실제 플레이 기록을 남겨 보세요.' },
     { id:'kidscade.collector_25', gameId:'kidscade', icon:'🏆', type:'challenge', target:25, title:'업적 수집가', description:'업적 25개를 달성해 보세요.' },
-
+    ...[15,30,60,100,150].map((target,i)=>({
+      id:'kidscade.explorer_'+target,gameId:'kidscade',type:'challenge',icon:['🗺️','⛵','⛰️','🌍','🚀'][i],
+      target,title:['동네 탐험가','바다 건너','정상 정복','세계 일주','우주 탐험가'][i],
+      description:'서로 다른 게임 '+target+'개에서 결과나 주요 목표를 기록하세요.'
+    })),
+    ...[2,4,6,8].map((target,i)=>({
+      id:'kidscade.winner_'+target,gameId:'kidscade',type:'challenge',icon:['🥉','🥈','🥇','👑'][i],
+      target,title:['두 종목 우승','승부사','대회 챔피언','전설의 도전자'][i],
+      description:'승리 기록을 지원하는 서로 다른 게임 '+target+'개에서 이기세요.'
+    })),
     { id:'cube3d.first_blueprint', gameId:'cube3d', icon:'🏗️', type:'normal', title:'첫 설계 복원', description:'설계도 챌린지를 처음 성공하세요.' },
     { id:'cube3d.perfect_blueprint', gameId:'cube3d', icon:'💯', type:'secret', hidden:true, title:'오차 없는 설계', description:'설계도 챌린지를 100점으로 완성하세요.' },
     { id:'cube3d.first_net', gameId:'cube3d', icon:'📦', type:'normal', title:'접으면 딱!', description:'전개도 문제를 처음 해결하세요.' },
@@ -191,7 +200,17 @@
     return state;
   }
 
+  function studentKey() {
+    const a=typeof window!=='undefined' && window.KidscadeAccount?.account;
+    return a?.role==='student' ? PROGRESS_KEY+':student:'+JSON.stringify([a.classCode,a.loginId]) : '';
+  }
+
   function loadAchievementState() {
+    const key=studentKey();
+    if(key){
+      try{return normalizeAchievementState(JSON.parse(browserStorage()?.getItem(key)||'null'));}
+      catch{return defaultAchievementState();}
+    }
     const shared = storageApi();
     if (shared?.getJson) return normalizeAchievementState(shared.getJson('achievements', defaultAchievementState()));
     const storage = browserStorage();
@@ -201,6 +220,12 @@
   }
 
   function saveAchievementState(input) {
+    const key=studentKey();
+    if(key){
+      const state=normalizeAchievementState(input);
+      try{browserStorage()?.setItem(key,JSON.stringify(state));}catch{}
+      return state;
+    }
     const state = normalizeAchievementState(input);
     const shared = storageApi();
     if (shared?.setJson) {
@@ -282,7 +307,9 @@
   function syncMetaInState(state, unlockedIds) {
     const trackedGames = Object.values(state.gameStats || {}).filter(statsHaveMeaning).length;
     if (trackedGames > 0) unlockInState(state, 'kidscade.first_result', unlockedIds);
-    setProgressInState(state, 'kidscade.explorer_5', trackedGames, unlockedIds);
+    for (const n of [5,15,30,60,100,150]) setProgressInState(state,'kidscade.explorer_'+n,trackedGames,unlockedIds);
+    const won = Object.values(state.gameStats || {}).filter(stats=>stats.wins>0).length;
+    for (const n of [2,4,6,8]) setProgressInState(state,'kidscade.winner_'+n,won,unlockedIds);
     const collectorCount = Object.keys(state.unlocked).filter(id => id !== 'kidscade.collector_25').length;
     setProgressInState(state, 'kidscade.collector_25', collectorCount, unlockedIds);
   }
@@ -368,6 +395,9 @@
     const key = String(metric || '').trim();
     if (!stats || !key) return 0;
     if (key === 'uniqueMilestones') return Object.keys(stats.uniqueMilestones || {}).length;
+    if (key === 'uniquePatrolMissions') return Object.keys(stats.uniqueMilestones || {}).filter(id=>/^patrol_success:(pursuit|accident|crosswalk|traffic|obstacle)$/.test(id)).length;
+    if (key === 'uniqueDroneMissions') return Object.keys(stats.uniqueMilestones || {}).filter(id=>/^drone_success:(photo|inspect|delivery|search|course)$/.test(id)).length;
+    if (key === 'uniqueBridgeCrossings') return Object.keys(stats.uniqueMilestones || {}).filter(id=>/^bridge_crossing:(?:[1-9]|[1-3][0-9]|40)$/.test(id)).length;
     return Math.max(0, Number(stats[key]) || 0);
   }
 
@@ -548,10 +578,10 @@
     return normalizeGameStatsEntry(state.gameStats[id]);
   }
 
-  function getGameProgress(gameId) {
+  function getGameProgress(gameId, snapshot) {
     const id = String(gameId || '').trim();
     const defs = Array.from(definitionMap.values()).filter(def => def.gameId === id && def.enabled !== false);
-    const state = loadAchievementState();
+    const state = snapshot || loadAchievementState();
     const items = defs.map(def => ({
       ...def,
       unlocked:Boolean(state.unlocked[def.id]),
@@ -569,6 +599,8 @@
 
   function ruleMatches(rule, detail = {}) {
     if (!rule || typeof rule !== 'object') return false;
+    // Optional exact context guards keep completion rewards separate from abandonment.
+    if (rule.where && Object.entries(rule.where).some(([key,value]) => detail[key] !== value)) return false;
     const field = String(rule.field || '').trim();
     if (!field) return false;
     const actual = detail[field];

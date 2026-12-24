@@ -13,9 +13,9 @@ test('game-specific integrations live in source files instead of deployment muta
   const patience = read('인내의 탑.html');
   const dog = read('games/low_math_dog_runner/멍멍 곱셈 러너.html');
 
-  assert.match(classroom, /classroom-war-records\.js\?v=20260916-1/);
+  assert.match(classroom, /classroom-war-records\.js\?v=20261216-1/);
   assert.match(classroom, /classroom-war-records-observer\.js\?v=20260916-1/);
-  assert.match(timing, /timing-exact10-records\.js\?v=20260916-1/);
+  assert.match(timing, /timing-exact10-records\.js\?v=20261215-1/);
   assert.match(rhythm, /rhythm-dash-v11\.js\?v=20260916-1/);
   assert.equal((patience.match(/patience-tower-rework\.js/g) || []).length, 1);
   assert.equal((patience.match(/patience-tower-duel-entry\.js/g) || []).length, 1);
@@ -50,5 +50,5 @@ test('source catalog owns the cache-bumped game hrefs', () => {
   const byId = new Map(catalog.games.map(game => [game.id, game]));
   assert.equal(byId.get('patience_tower')?.href, '인내의 탑.html?v=6');
   assert.equal(byId.get('low_math_dog_runner')?.href, 'games/low_math_dog_runner/멍멍 곱셈 러너.html?v=5');
-  assert.equal(byId.get('alien_sandwich')?.href, 'games/alien_sandwich/우주 샌드위치 가게.html?v=4');
+  assert.equal(byId.get('alien_sandwich')?.href, 'games/alien_sandwich/우주 샌드위치 가게.html?v=5');
 });

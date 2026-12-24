@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#cdece6">
   <title>못 찾겠다 꾀꼬리 | 키즈케이드</title>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=5">
   <script type="importmap">{"imports":{"three":"../../assets/vendor/three-r160/three.module.js","three/addons/":"../../assets/vendor/three-r160/addons/"}}</script>
 </head>
 <body>
@@ -13,11 +13,11 @@
   <canvas id="town" aria-label="주민들이 산책하는 3차원 마을. 손가락이나 마우스로 움직이고 찾는 친구를 누르세요."></canvas>
   <header class="topbar glass">
     <div class="brand"><span class="bird" aria-hidden="true">🐤</span><div><b>못 찾겠다 꾀꼬리</b><small id="districtLabel">와글와글 마을</small></div></div>
-    <div class="headRight"><span id="progress" class="progress" aria-live="polite">찾은 친구 0 / 1</span><button id="menuBtn" class="circleButton" type="button" aria-label="마을 선택">☰</button></div>
+    <div class="headRight"><span id="challengeHud" class="challengeHud hidden" aria-label="연속 찾기 기록"><span id="challengeStage">1단계</span><strong id="challengeTimer" role="timer" aria-live="off">20초</strong><small id="challengeBest">최고 0단계</small></span><span id="progress" class="progress" aria-live="polite">찾은 친구 0 / 1</span><button id="menuBtn" class="circleButton" type="button" aria-label="마을 선택">☰</button></div>
   </header>
 
   <section class="mission glass" aria-label="찾을 사람">
-    <div class="missionTop"><div><small>오늘의 찾기</small><strong id="clueTitle">어떤 친구일까?</strong></div><button id="speakBtn" class="circleButton speak" type="button" aria-label="찾을 사람 안내 듣기">🔊</button></div>
+    <div class="missionTop"><div><small>오늘의 찾기</small><strong id="clueTitle">어떤 친구일까?</strong></div><div class="missionButtons"><button id="speakBtn" class="circleButton speak" type="button" aria-label="찾을 사람 안내 듣기">🔊</button><button id="compactMission" type="button" class="compactMission" aria-pressed="false" aria-label="찾기 카드 작게 보기">작게</button></div></div>
     <canvas id="targetPreview" aria-label="찾을 친구의 실제 모습과 동작" role="img"></canvas>
     <small class="previewCaption">이 모습 그대로 찾아봐! · 끌어서 돌려 보기</small>
     <p id="clueText">사람들을 자세히 살펴봐요!</p>
@@ -35,8 +35,10 @@
       <span class="giantBird">🐤</span>
       <p class="eyebrow">와글와글 숨은 친구 찾기</p>
       <h1 id="startTitle">못 찾겠다 꾀꼬리!</h1>
-      <p class="intro">빵집에서, 공원에서, 정류장에서!<br>그림 속 친구를 찾아볼까요?</p>
-      <button id="quickStart" class="quickStart" type="button">🐤 바로 찾기</button>
+      <p class="intro">빵집에서 공원으로, 집에서 이웃집으로!<br>마을을 오가는 그림 속 친구를 찾아볼까요?</p>
+      <button id="quickStart" class="quickStart" type="button">🐤 천천히 찾기</button>
+      <button id="challengeStart" class="challengeStart" type="button">⏱️ 20초 연속 찾기 도전</button>
+      <p class="challengeExplanation">정답을 하나씩 찾아 다음 단계로! 다른 친구를 누르면 2초가 줄어요. 일반 마을 찾기에는 시간제한이 없어요.</p>
       <details class="playOptions"><summary>마을 크기와 찾기 방법 고르기</summary>
       <label class="difficultyLabel" for="difficulty">찾기 방법</label>
       <select id="difficulty"><option value="easy">똑같은 친구 · 그림 보고 찾기</option><option value="normal">자세히 보기 · 하는 일도 비교</option><option value="hard">꼼꼼히 찾기 · 물건까지 비교</option></select>
@@ -57,6 +59,6 @@
 </main>
 <script src="../../kidscade-storage.js"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="tod_mot_chatgetda_kkwaekkori" data-title="못 찾겠다 꾀꼬리" data-shell="true" data-pauseable="true" data-orientation="landscape"></script>
-<script type="module" src="game.js?v=3"></script>
+<script type="module" src="game.js?v=14"></script>
 </body>
 </html>

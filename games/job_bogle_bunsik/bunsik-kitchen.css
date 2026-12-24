@@ -249,3 +249,102 @@ button{font:inherit;color:inherit}.hidden{display:none!important}
  .shop-tabs button{padding:6px 8px;font-size:7px}
  .growth-shop .shop-item{min-height:78px}
 }
+
+/* v36 — readable order tickets and reachable touch controls. */
+.corner-panel-title span{font-size:14px}
+.corner-panel-title small,.task-title small{font-size:10px}
+.ticket-brand,.ticket-no,.ticket-customer small,.ticket-assignment,.ticket-wait{font-size:10px}
+.ticket-customer strong{font-size:13px;max-width:none;white-space:normal;line-height:1.2}
+.ticket-row,.ticket-row b,.ticket-route b{font-size:11px}
+.ticket-route small{font-size:10px}
+.ticket-item i{font-size:14px;width:18px}
+.task-list li{font-size:12px;line-height:1.4}
+.task-list li:before{font-size:10px}
+.station-hint,.held-status small,.held-status b,.tutorial-banner small,.tutorial-banner b,.context-panel>b,.action-wait{font-size:12px;line-height:1.4}
+.action-dock button{min-height:44px;height:auto;font-size:12px;padding:6px 8px}
+.action-dock button b{font-size:12px}
+.discard-btn{min-height:40px;font-size:11px}
+.toast{font-size:13px;white-space:normal;text-align:center;line-height:1.4}
+@media (max-width:820px), (pointer:coarse){
+ .order-corner-panel{top:8px;bottom:auto;left:8px;right:auto;width:min(435px,calc(100% - 16px));max-height:32%;padding:7px;border-radius:12px}
+ .corner-panel-title{margin-bottom:4px}
+ .customer-orders{display:flex;flex-direction:row;align-items:flex-start;justify-content:flex-start;gap:8px;max-height:calc(32vh - 42px);overflow-x:auto;overflow-y:auto;padding:3px 3px 5px}
+ .order-ticket{flex:0 0 150px;width:150px;min-height:0;padding:7px 8px;transform-origin:center top}
+ .ticket-customer .customer-face{font-size:20px}
+ .ticket-row{min-height:16px}
+ .ticket-route,.ticket-head,.ticket-rule{display:none}
+ .ticket-wait{margin-top:3px}
+ .task-panel{left:auto;right:8px;bottom:8px;width:min(280px,calc(100% - 164px));max-height:46%;padding:8px;border-radius:12px}
+ .task-list li:not(.current):not(.urgent){display:none}
+ .tutorial-mode .task-list,.tutorial-mode .station-hint,.tutorial-mode .context-panel>b{display:none}
+ .station-hint,.held-status,.tutorial-banner{margin:0 0 5px;padding:5px 7px}
+ .context-panel{position:sticky;bottom:0;padding:6px}
+ .action-dock button{flex:1 1 45%;min-width:0;min-height:44px;font-size:12px}
+ .action-dock button b{font-size:12px}
+ .move-controls{display:block;left:8px;bottom:55px;width:140px;height:140px;transform:none}
+ .move-controls button{width:44px;height:44px;font-size:16px}
+ .move-controls [data-move="ArrowUp"]{left:48px;top:0}
+ .move-controls [data-move="ArrowLeft"]{left:0;top:48px}
+ .move-controls [data-move="ArrowDown"]{left:48px;top:48px}
+ .move-controls [data-move="ArrowRight"]{left:96px;top:48px}
+ .move-controls [data-interact]{left:96px;top:96px}
+ .discard-btn{left:8px;right:auto;bottom:8px;transform:none;width:140px;justify-content:center;min-height:40px}
+ .layout-mode .order-corner-panel{display:none}
+ .toast{top:36%;max-width:84vw}
+}
+@media(max-width:560px){
+ .hud{height:auto;min-height:48px;flex-wrap:wrap;gap:4px}
+ .brand{width:100%}
+ .hud-stats{width:100%;margin:0;flex-wrap:wrap;gap:4px}
+ .hud-stats>span,.hud-stats>button{height:27px;padding:0 5px;font-size:10px}
+ .hud-stats b{font-size:11px}
+ .dish-stat small{font-size:8px!important}
+ .order-corner-panel{max-height:33%}
+ .customer-orders{max-height:calc(33vh - 55px)}
+ .task-panel{max-height:52%}
+ .action-dock button{flex-basis:100%}
+}
+@media (max-height:500px) and (pointer:coarse), (max-height:500px) and (max-width:820px){
+ .order-corner-panel{width:min(330px,calc(100% - 16px));max-height:45%}
+ .customer-orders{max-height:calc(45vh - 50px)}
+ .task-panel{max-height:70%}
+ .order-corner-panel .corner-panel-title{display:none}
+}
+
+/* v37 — the actual day's demand and menu forecast stay with the order receipts. */
+.order-corner-panel{display:flex;flex-direction:column}
+.customer-orders{flex:1 1 auto;min-height:0;max-height:none}
+.shift-plan{flex:none;display:grid;gap:4px;border:1px solid #d9c8ab;background:#fff9ea;padding:7px 8px;margin:0 0 7px;border-radius:10px;color:#4c3b2c;font-size:11px;line-height:1.3}
+.shift-plan-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.shift-plan-top b{font-size:11px;white-space:nowrap}
+.shift-plan-top strong{font-size:11px;text-align:right;color:#835726}
+.shift-plan-featured{display:grid;gap:2px}
+.shift-plan-featured span{font-weight:750;color:#725522}
+.shift-plan-featured small{font-size:10px;color:#5e594d}
+.shift-plan[data-period="rush"]{border-color:#cf7c40;background:#fff0d7}
+.shift-plan[data-period="rush"] .shift-plan-top strong{color:#993d13}
+.shift-plan[data-period="closing"]{border-color:#adb9c0;background:#f1f5f5}
+.ticket-special,.ticket-rush{font-size:10px;font-weight:850;line-height:1.25;padding:3px 5px;border-radius:5px;margin:3px 0}
+.ticket-special{color:#6c4916;background:#f7e8b0}
+.ticket-rush{color:#923b18;background:#fbe3d2}
+.featured-ticket{border-color:#d9ab42}
+.shift-summary{margin:6px 0 12px!important;padding:9px 10px;color:#4b5545!important;background:#ecf3e5;border-radius:10px;line-height:1.5;font-size:12px!important}
+.prep-bar #prepDay{font-size:13px;line-height:1.3}
+.prep-bar #prepForecast{font-size:11px;line-height:1.35;white-space:normal}
+@media(max-width:820px),(pointer:coarse){
+ .order-corner-panel{max-height:36%}
+ .order-corner-panel .corner-panel-title{flex:none}
+ .shift-plan{padding:5px 6px;margin-bottom:5px}
+ .shift-plan-featured{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px}
+}
+@media(max-width:560px){
+ .prep-bar{flex-wrap:wrap}
+ .prep-bar>span{flex:1 1 100%}
+ .prep-bar #prepForecast{display:block}
+ .prep-bar button{flex:1 1 70px;min-width:0}
+ .prep-bar .filter-btn{min-width:0}
+}
+@media(max-height:500px) and (pointer:coarse),(max-height:500px) and (max-width:820px){
+ .order-corner-panel{max-height:45%}
+ .shift-plan{gap:2px;margin-bottom:4px}
+}

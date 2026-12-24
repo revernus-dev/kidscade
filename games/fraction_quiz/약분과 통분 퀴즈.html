@@ -500,6 +500,7 @@
             }
         }
     </style>
+<link rel="stylesheet" href="../../app/platform/game-result.css?v=7">
 </head>
 <body>
 
@@ -575,6 +576,7 @@
             <button class="btn" style="background-color: #2ecc71; flex: 1; font-size:14px;" onclick="startGame(false, 'normal')">연습 (1판)</button>
             <button class="btn" id="rank-btn" style="flex: 2; font-size:15px;" onclick="startGame(false, 'rank')">배치고사 시작 (5판)</button>
         </div>
+        <p style="font-size:13px;line-height:1.5;text-align:center;margin:8px 0">시즌 경쟁: 30초 · 문제 보고 답 찾기 · 승급전 20문제 정답 수, 동점 시 풀이 시간</p>
     </div>
 
     <!-- 게임 화면 -->
@@ -599,9 +601,9 @@
     </div>
 
     <!-- 결과 화면 -->
-    <div id="result-screen" class="hidden">
-        <h2 id="result-title">게임 종료!</h2>
-        <div class="result-box">
+    <div id="result-screen" class="hidden kc-result kc-result-academic">
+        <h2 id="result-title" class="kr-title">게임 종료!</h2>
+        <div class="result-box kr-hero">
             <p id="result-subtitle" style="margin: 0;">당신의 최종 점수</p>
             <div id="final-score" class="score-display">0점</div>
             <div id="rank-result-display" class="rank-result hidden">다이아몬드</div>
@@ -649,6 +651,8 @@
     </div>
 </div>
 
+<script src="../../app/platform/game-result-season.js?v=1"></script>
+<script src="../../kidscade-game-sdk.js" data-game-id="fraction_quiz" data-title="약분과 통분 퀴즈" data-shell="false"></script>
 <script>
     // 약분과 통분 문제 자동 생성기 (500문제)
     const wordDictionary = [];
@@ -776,7 +780,44 @@
     function closeHint() { document.getElementById('hint-modal').classList.remove('show'); }
 
     // 게임 상태 변수
-    const TOTAL_QUESTIONS = 20; 
+    const TOTAL_QUESTIONS = 20;
+    // Separate fixed-condition seasonal record from configurable local ranks.
+    let seasonRoundOwner=null, seasonRoundEpoch=0, seasonRoundAnswers=[], seasonQuestionSettled=false, seasonElapsed=0, seasonQuestionStart=0;
+    function seasonAccount(){
+        try { const a=window.parent.KidscadeAccount?.account; return a?.role==='student'&&a.loginId?a.loginId:null; } catch(_){return null;}
+    }
+    let seasonAccountRevision=0, seasonLastAccount=seasonAccount();
+    function seasonAccountChanged(){
+        const next=seasonAccount();
+        if(next===seasonLastAccount)return;
+        seasonLastAccount=next;seasonAccountRevision++;seasonRoundOwner=null;
+        const note=document.getElementById('season-record-note');if(note)note.textContent='';
+    }
+    try {
+        const parentDoc=window.parent.document;
+        parentDoc.addEventListener('kidscade:account-changed',seasonAccountChanged);
+        window.addEventListener('pagehide',()=>parentDoc.removeEventListener('kidscade:account-changed',seasonAccountChanged),{once:true});
+    } catch(_){}
+    function seasonResultNote(message){
+        let note=document.getElementById('season-record-note');
+        if(!note){note=document.createElement('p');note.id='season-record-note';note.className='kr-season-receipt';note.setAttribute('role','status');document.getElementById('result-subtitle').after(note);}
+        note.textContent=message;
+    }
+    function submitSeasonRound(){
+        const owner=seasonRoundOwner,epoch=seasonRoundEpoch,accountRevision=seasonAccountRevision;
+        if(currentMode!=='rank')return;
+        if(timeLimit!==30||quizType!=='word'){seasonResultNote('시즌 순위는 문제 보고 답 맞히기 · 30초 승급전에서만 기록돼요.');return;}
+        if(!owner||seasonAccount()!==owner){seasonResultNote('시즌 기록은 로그인 후 시작한 경기만 저장돼요.');return;}
+        if(seasonRoundAnswers.length!==TOTAL_QUESTIONS||currentIndex!==TOTAL_QUESTIONS)return;
+        seasonRoundOwner=null;
+        const correct=seasonRoundAnswers.filter(Boolean).length;
+        const ticks=Math.max(1,Math.min(6000,Math.ceil(seasonElapsed/100)));
+        const score=correct*36001+36000-ticks;
+        seasonResultNote('시즌 기록 저장 중…');
+        fetch('/api/account/game-records/submit',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-kidscade-login':owner},body:JSON.stringify({gameId:'fraction_quiz',metric:'performance',mode:'rank_accuracy_time_v2',loginId:owner,value:score,resultReceipt:true,details:{mode:'rank',total:20,timeLimit:30,quizType:'word',correct,ticks}})})
+          .then(async response=>{const data=await response.json();if(epoch===seasonRoundEpoch&&accountRevision===seasonAccountRevision&&seasonAccount()===owner)seasonResultNote(response.ok&&data.ok?('이번 라운드 '+correct+'/20 · '+(ticks/10).toFixed(1)+'초 · 저장 완료'+(window.KidscadeSeasonResult?.text(data)?' / '+window.KidscadeSeasonResult.text(data):'')):'시즌 기록을 저장하지 못했어요.');})
+          .catch(()=>{if(epoch===seasonRoundEpoch&&accountRevision===seasonAccountRevision&&seasonAccount()===owner)seasonResultNote('시즌 기록을 저장하지 못했어요.');});
+    } 
     const TOTAL_ROUNDS = 5;
     let currentMode = 'normal'; // 'normal' | 'rank'
     let currentRound = 1;
@@ -1018,6 +1059,9 @@
     }
 
     function startRound() {
+        seasonRoundEpoch++; seasonRoundAnswers=[]; seasonQuestionSettled=false; seasonElapsed=0;
+        seasonRoundOwner=currentMode==='rank'&&timeLimit===30&&quizType==='word'?seasonAccount():null;
+        const note=document.getElementById('season-record-note');if(note)note.textContent='';
         const shuffledWords = shuffleArray([...wordDictionary]);
         currentQuestions = shuffledWords.slice(0, TOTAL_QUESTIONS);
         
@@ -1052,6 +1096,7 @@
     }
 
     function loadQuestion() {
+        seasonQuestionSettled=false;
         clearInterval(timerInterval);
         const currentQ = currentQuestions[currentIndex];
         multiFound = 0; // 다중 선택 카운트 초기화
@@ -1079,6 +1124,7 @@
 
         setupChoiceMode(currentQ);
 
+        seasonQuestionStart=performance.now();
         timeLeft = timeLimit;
         ui.timer.textContent = `${timeLeft}초`;
         timerInterval = setInterval(updateTimer, 1000);
@@ -1148,6 +1194,7 @@
     }
 
     function submitAnswer(userAnswer, btnElement = null) {
+        if(seasonQuestionSettled||currentIndex>=TOTAL_QUESTIONS||btnElement?.disabled)return;
         clearInterval(timerInterval);
         const currentQ = currentQuestions[currentIndex];
         
@@ -1185,6 +1232,10 @@
     }
 
     function finishQuestion(isSuccess, btnElement) {
+        if(seasonQuestionSettled)return;
+        seasonQuestionSettled=true;
+        seasonRoundAnswers.push(isSuccess);
+        seasonElapsed+=Math.min(30000,Math.max(0,performance.now()-seasonQuestionStart));
         const currentQ = currentQuestions[currentIndex];
         const choiceButtons = document.querySelectorAll('.choice-btn');
         choiceButtons.forEach(b => b.disabled = true);
@@ -1259,7 +1310,7 @@
             });
         }
 
-        totalScore += scoreEarned;
+        totalScore += scoreEarned;if(currentMode==='rank'&&totalScore>=50&&totalScore-scoreEarned<50){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
         
         if (currentMode === 'rank') {
             ui.currentScore.textContent = `[승급전 ${currentRound}/5라] 점수: ${totalScore}점`;
@@ -1267,7 +1318,9 @@
             ui.currentScore.textContent = `[연습모드] 점수: ${totalScore}점`;
         }
 
+        const roundEpoch=seasonRoundEpoch;
         setTimeout(() => {
+            if(roundEpoch!==seasonRoundEpoch)return;
             currentIndex++;
             if (currentIndex < TOTAL_QUESTIONS) {
                 loadQuestion();
@@ -1290,6 +1343,7 @@
     }
 
     function endGame() {
+        submitSeasonRound();
         bgmController.stop(); 
         stopDistractions(); 
 
@@ -1378,6 +1432,8 @@
     }
 
     function goHome() {
+        seasonRoundEpoch++;seasonRoundOwner=null;seasonQuestionSettled=true;
+        clearInterval(timerInterval);
         bgmController.stop(); 
         stopDistractions();
         showScreen('start');

@@ -1,46 +1,16 @@
-/* Pixel-avatar billboard adapter for Cube Architect.
-   Uses the same Kidscade Pixel Avatar v1 state and renderPreviewFrame API as the main site. */
+/* V4 animated billboard for Cube Architect. */
 (()=>{
 'use strict';
 
-const STATE_KEY='kidscade-pixel-avatar-v1';
+const STATE_KEY='kidscade_avatar_v4';
 const PREVIEW_KEY='kidscade-avatar-studio-preview';
-const DEFAULTS={
-  hairId:'male-short-01',upper:1,lower:1,
-  eyes:1,eyebrows:1,noses:1,mouths:1,blush:0
-};
-
+const DEFAULTS={code:'000000000'};
 function host(){
-  try{if(parent&&parent!==window&&parent.location.origin===location.origin)return parent}catch(_){}
-  return window;
+ try{if(parent&&parent.location.origin===location.origin)return parent}catch{}
+ return window;
 }
-function safeJson(raw){
-  try{return raw?JSON.parse(raw):null}catch(_){return null}
-}
-function readEquipment(){
-  const h=host();
-  let saved=null;
-  try{saved=safeJson(h.localStorage?.getItem(STATE_KEY))}catch(_){}
-  if(!saved)try{saved=safeJson(localStorage.getItem(STATE_KEY))}catch(_){}
-  saved=saved&&typeof saved==='object'?saved:{};
-  return {
-    ...DEFAULTS,
-    ...saved,
-    hairId:typeof saved.hairId==='string'&&saved.hairId?saved.hairId:DEFAULTS.hairId,
-    upper:saved.upper==null?DEFAULTS.upper:(saved.upper?1:0),
-    lower:saved.lower==null?DEFAULTS.lower:(saved.lower?1:0),
-    eyes:Math.max(1,Math.min(8,parseInt(saved.eyes,10)||DEFAULTS.eyes)),
-    eyebrows:Math.max(1,Math.min(6,parseInt(saved.eyebrows,10)||DEFAULTS.eyebrows)),
-    noses:Math.max(1,Math.min(4,parseInt(saved.noses,10)||DEFAULTS.noses)),
-    mouths:Math.max(1,Math.min(8,parseInt(saved.mouths,10)||DEFAULTS.mouths)),
-    blush:Math.max(0,Math.min(4,parseInt(saved.blush,10)||0))
-  };
-}
-function signature(e=readEquipment()){
-  return [
-    e.hairId,e.upper,e.lower,e.eyes,e.eyebrows,e.noses,e.mouths,e.blush
-  ].join('|');
-}
+function readEquipment(){return {code:window.KidscadeGameAvatar?.code||DEFAULTS.code}}
+function signature(e=readEquipment()){return e.code||DEFAULTS.code}
 function avatarApi(){
   const h=host();
   const candidates=[];
@@ -52,18 +22,7 @@ function avatarApi(){
   }catch(_){}
   return candidates.find(v=>v&&typeof v.renderPreviewFrame==='function')||null;
 }
-function storedPreview(){
-  const h=host();
-  try{
-    const s=h.localStorage?.getItem(PREVIEW_KEY)||'';
-    if(s.startsWith('data:image/'))return s;
-  }catch(_){}
-  try{
-    const s=localStorage.getItem(PREVIEW_KEY)||'';
-    if(s.startsWith('data:image/'))return s;
-  }catch(_){}
-  return '';
-}
+function storedPreview(){return window.KidscadeGameAvatar?.preview()||''}
 function setSource(rig,src){
   if(!src||src===rig.source)return false;
   rig.source=src;
@@ -133,7 +92,7 @@ function animate(root,time,moving,onGround=true,motion='ground',action=null,comb
     rig.lastMode=mode;
     const api=avatarApi();
     let src='';
-    try{src=api?.renderPreviewFrame?.(mode,frameTime,{combatGear:combatGear||null})||''}catch(_){}
+    try{src=api?.renderPreviewFrame?.(mode,frameTime,{combatGear:combatGear||null,elapsed:!!actionMode})||''}catch(_){}
     if(!src)src=storedPreview();
     setSource(rig,src);
   }

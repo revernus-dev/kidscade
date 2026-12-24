@@ -31,6 +31,7 @@ body{background:radial-gradient(circle at 15% 8%,#fff8 0 2px,transparent 3px),ra
 </div>
 <div class="overlay" id="intro"><div class="card"><h2>미지의 무게 연구소</h2><p>처음에는 숫자가 보이는 저울로 연습하고, 곧 <b>???g인 신비한 물건</b>을 직접 측정합니다. 뒤로 갈수록 합계 숫자도 사라져 저울의 기울기를 더 잘 봐야 해요.</p><div class="rules"><div class="rule"><span class="big">☝️</span>추를 끌거나 톡 눌러<br>오른쪽에 올리기</div><div class="rule"><span class="big">⚖️</span>기울기를 보고<br>무거운 쪽 찾기</div><div class="rule"><span class="big">🔮</span>수평이 되면<br>미지의 무게 추리</div></div><p class="small">왼쪽 접시는 연구 대상이라 물건을 추가할 수 없어요.</p><button class="action primary" id="go">연구 시작</button></div></div>
 <div class="overlay hide" id="result"><div class="card"><h2>연구 완료!</h2><p id="resultText"></p><div class="discoveries" id="resultDiscoveries"></div><button class="action primary" id="again">다시 연구하기</button></div></div>
+<script src="../../kidscade-game-sdk.js" data-game-id="magic_scale" data-title="신비한 양팔저울" data-shell="false"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),BEST='mathMobileHighScore';
@@ -70,7 +71,7 @@ function done(reveal){let r=R[idx],gain=100+Math.max(0,(r.ideal+2-right.length)*
 $('check').onclick=()=>{let a=sum(left),b=sum(right),r=R[idx];if(a===b&&b>0)r.ask?ask():done(0);else{score=Math.max(0,score-5);$('score').textContent=score;$('feedback').className='feedback bad';$('feedback').textContent=b<a?'아직 왼쪽이 더 무거워요. 오른쪽에 추를 더 올려 보세요.':'아직 오른쪽이 더 무거워요. 오른쪽 추를 조금 빼 보세요.';tone(150,.1)}};
 $('reset').onclick=()=>{if(awaiting)return;right=[];shelf();render();tone(250,.05)};
 $('hint').onclick=()=>{if(awaiting)return;$('feedback').className='feedback';$('feedback').textContent='💡 '+R[idx].h;tone(610,.06)};
-function finish(){let best=Math.max(score,Number(localStorage.getItem(BEST)||0));localStorage.setItem(BEST,String(best));$('resultText').innerHTML='8개의 연구를 모두 해결했어요.<br>점수 <b>'+score+'</b> · 최고 '+best+'<br><br>마지막에는 합계 숫자 없이 저울의 기울기와 추의 관계만으로 미지의 무게를 밝혀냈어요.';let root=$('resultDiscoveries');root.innerHTML='';found.forEach(id=>{let v=get(id),d=document.createElement('span');d.className='discovery-chip';d.textContent=v.e+' '+v.n+' '+v.w+'g';root.append(d)});$('result').classList.remove('hide');tone(760,.2)}
+function finish(){let best=Math.max(score,Number(localStorage.getItem(BEST)||0));try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}localStorage.setItem(BEST,String(best));$('resultText').innerHTML='8개의 연구를 모두 해결했어요.<br>점수 <b>'+score+'</b> · 최고 '+best+'<br><br>마지막에는 합계 숫자 없이 저울의 기울기와 추의 관계만으로 미지의 무게를 밝혀냈어요.';let root=$('resultDiscoveries');root.innerHTML='';found.forEach(id=>{let v=get(id),d=document.createElement('span');d.className='discovery-chip';d.textContent=v.e+' '+v.n+' '+v.w+'g';root.append(d)});$('result').classList.remove('hide');tone(760,.2)}
 $('go').onclick=()=>{$('intro').classList.add('hide');load()};
 $('again').onclick=()=>{idx=0;score=0;found=[];$('result').classList.add('hide');load()};
 load();

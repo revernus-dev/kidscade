@@ -3,10 +3,6 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.join(__dirname,'..');
-const html=fs.readFileSync(path.join(root,'avatar-studio.html'),'utf8');
-const js=fs.readFileSync(path.join(root,'avatar-pixel-studio.js'),'utf8');
-const integration=fs.readFileSync(path.join(root,'avatar-integration.js'),'utf8');
-const css=fs.readFileSync(path.join(root,'avatar-pixel-studio.css'),'utf8');
 const starterDir=path.join(root,'assets/game/characters/kidscade-avatar-v3/school-starter');
 const manifest=JSON.parse(fs.readFileSync(path.join(starterDir,'manifest.json'),'utf8'));
 const eyeCatalog=JSON.parse(fs.readFileSync(path.join(starterDir,'eyes/catalog.json'),'utf8'));
@@ -19,227 +15,6 @@ const effectCatalog=JSON.parse(fs.readFileSync(path.join(starterDir,'effect/cata
 const earringCatalog=JSON.parse(fs.readFileSync(path.join(starterDir,'earring/catalog.json'),'utf8'));
 const toolCatalog=JSON.parse(fs.readFileSync(path.join(starterDir,'tool/catalog.json'),'utf8'));
 const teachingAidCatalog=JSON.parse(fs.readFileSync(path.join(starterDir,'teaching-aid/catalog.json'),'utf8'));
-
-test('public v3 avatar controller parses cleanly',()=>{
-  assert.doesNotThrow(()=>new Function(js));
-  assert.match(html,/avatar-pixel-studio\.js\?v=74/);
-  assert.doesNotMatch(html,/pixel-avatar-renderer\.js/);
-});
-
-test('category tabs expose previous and next scroll buttons and keep active tabs visible',()=>{
-  assert.match(html,/id="tabPrevBtn"[^>]*aria-label="이전 카테고리"/);
-  assert.match(html,/id="tabNextBtn"[^>]*aria-label="다음 카테고리"/);
-  assert.match(css,/\.category-nav\{/);
-  assert.match(css,/\.tab-scroll-btn\{/);
-  assert.match(js,/function updateTabScrollButtons\(\)/);
-  assert.match(js,/function scrollCategoryTabs\(direction\)/);
-  assert.match(js,/function revealActiveTab\(button,behavior='smooth'\)/);
-  assert.match(js,/tabPrevBtn\?\.addEventListener\('click'/);
-  assert.match(js,/tabNextBtn\?\.addEventListener\('click'/);
-  assert.match(js,/tabs\?\.addEventListener\('scroll',updateTabScrollButtons/);
-  assert.match(js,/window\.addEventListener\('resize',updateTabScrollButtons\)/);
-});
-
-test('public studio uses school starter v3 assets instead of legacy v2 parts',()=>{
-  assert.match(js,/kidscade-avatar-v3\/school-starter/);
-  assert.match(js,/school-starter-sheet\.png/);
-  assert.match(js,/kidscade-avatar-v3/);
-  assert.match(js,/pixel-v3-school-starter-29/);
-  assert.doesNotMatch(js,/male-short-01|blue-star-zip-hoodie|denim-cuffed-jeans/);
-  assert.doesNotMatch(html,/v2 RIG|파란 후드|데님 팬츠/);
-});
-
-test('school starter exposes all eight completed motion groups',()=>{
-  const expected={stand:2,walk:4,jump:1,attack:5,hurt:2,dead:4,sit:2,pickup:3};
-  for(const [kind,count] of Object.entries(expected)){
-    assert.equal(manifest.animations[kind].length,count,kind);
-    assert.match(html,new RegExp('data-motion="'+kind+'"'));
-  }
-  assert.equal(manifest.frameOrder.length,23);
-  assert.match(js,/function frameAt\(mode,timeSec=0\)/);
-  assert.match(js,/durationMs/);
-});
-
-test('public studio lists only registered v3 starter parts and exposes no JSON tools',()=>{
-  for(const tab of ['skin','hair','hairColor','eyes','mouth','earring','upper','lower','shoes','effect','weapon','shield']){
-    assert.match(html,new RegExp('data-tab="'+tab+'"'));
-  }
-  for(const id of ['basic-tousled-hair-01','basic-eyes-01','basic-flat-mouth-01','basic-school-uniform-upper-01','basic-school-uniform-lower-01','basic-sneakers-01','school-ruler-01','school-textbook-01']){
-    assert.ok(Object.values(manifest.assetIds).includes(id),id);
-  }
-  assert.doesNotMatch(html,/type="file"|application\/json|JSON 적용|JSON 가져오기|JSON 내보내기/);
-  assert.doesNotMatch(js,/FileReader|showOpenFilePicker|importFullAdjustment|applyAdjustmentJsonFile/);
-});
-
-test('hat slot is presented to children as head accessories while keeping the internal hat key',()=>{
-  assert.match(html,/data-tab="hat"[^>]*>머리 장식</);
-  assert.match(js,/hat:\{label:'머리 장식',name:'착용 안 함',assetKey:'hat'\}/);
-  assert.match(js,/ensureAssetAccess\(key,id,group\.defaultId,item\.label\)/);
-});
-
-test('back accessories render behind the body and use the wardrobe shop flow',()=>{
-  assert.match(html,/data-tab="back"[^>]*>등 장식</);
-  assert.match(js,/back:\{label:'등 장식',name:'착용 안 함',assetKey:'back'\}/);
-  assert.match(js,/wardrobe\.draw\(target,frameId,'back',wardrobeIds\)/);
-  const backDraw=js.indexOf("wardrobe.draw(target,frameId,'back',wardrobeIds)");
-  const bodyDraw=js.indexOf("target.drawImage(base,0,0)",backDraw);
-  assert.ok(backDraw>=0&&bodyDraw>backDraw);
-  assert.match(js,/back:\[20,28,88,92\]/);
-});
-test('face accessory labels stay child-friendly while mask ids remain internal',()=>{
-  assert.match(html,/data-tab="mask"[^>]*>얼굴 장식</);
-  assert.match(js,/mask:\{label:'얼굴 장식'/);
-  assert.doesNotMatch(js,/round-glasses-01<\/small>/);
-  assert.doesNotMatch(js,/cheek-bandage-01<\/small>/);
-});
-
-test('avatar option cards show friendly labels without internal asset ids',()=>{
-  assert.doesNotMatch(js,/part-name[^\n]*<small>\$\{item\.id\}<\/small>/);
-  assert.doesNotMatch(js,/part-name[^\n]*<small>'\+item\.id\+'<\/small>/);
-  assert.doesNotMatch(js,/part-name[^\n]*<small>\$\{id\}<\/small>/);
-  assert.match(js,/data-weapon-id/);
-  assert.match(js,/data-shield-id/);
-  assert.match(js,/data-hair-id/);
-  assert.match(js,/data-eye-id/);
-});
-
-
-test('public v3 studio stays compatible with lobby integration API',()=>{
-  for(const token of ['window.KidscadeAvatarShop','getPreviewDataURL','renderPreviewFrame','setPreviewMode','setSeeds','kidscade-avatar-change']){
-    assert.ok(js.includes(token),token);
-  }
-  assert.match(integration,/PREVIEW_VERSION = 'pixel-v3-school-starter-29'/);
-  assert.match(integration,/PIXEL_STATE_KEY = 'kidscade-avatar-v3'/);
-  assert.match(integration,/SCHOOL_DEFAULT_IMAGE/);
-  assert.doesNotMatch(integration,/pixel-avatar-renderer\.js\?v=27|GUEST_DEFAULT_CONFIG|guestConfigFromPixelState/);
-});
-
-test('avatar shop uses one global purchase sequence across every cosmetic category',()=>{
-  assert.deepEqual(manifest.economy.steps,[100,200,300,500,800,1300]);
-  assert.equal(manifest.economy.cap,1300);
-  assert.equal(manifest.economy.pricing,'global-purchase-sequence');
-  assert.equal(manifest.economy.defaultAssetsFree,true);
-  assert.equal(manifest.economy.skinColorFree,true);
-  assert.equal(manifest.economy.raritySystem,false);
-  assert.match(html,/app\/features\/avatar\/avatar-economy\.js\?v=1/);
-  assert.ok(html.indexOf('app/features/avatar/avatar-economy.js')<html.indexOf('avatar-pixel-studio.js'));
-  assert.match(js,/const economy=window\.KidscadeAvatarEconomy/);
-  assert.match(js,/avatarPurchaseCount:economy\?\.normalizePurchaseCount\(state\.avatarPurchaseCount\)\|\|0/);
-  assert.match(js,/economy\.quote\(state\.ownedAssets,state\.avatarPurchaseCount,category,id,defaultId\)/);
-  assert.match(js,/state\.avatarPurchaseCount=economy\.normalizePurchaseCount\(state\.avatarPurchaseCount\)\+1/);
-  assert.match(js,/function migrateAvatarEconomy\(\)/);
-  assert.match(js,/function ensureAssetAccess\(category,id,defaultId,label\)/);
-  assert.match(js,/className='shop-badge '/);
-  assert.match(css,/\.option \.shop-badge\.locked/);
-  assert.match(css,/\.option\.locked-shop/);
-});
-
-test('avatar purchases spend the shared seed wallet through the parent integration',()=>{
-  assert.match(js,/kidscade-avatar-purchase-request/);
-  assert.match(js,/kidscade-avatar-purchase-result/);
-  assert.match(integration,/function spendAvatarSeeds\(amount, reason = '아바타 꾸미기 구매'\)/);
-  assert.match(integration,/KidscadeSeedWallet/);
-  assert.match(integration,/wallet\.spend\(price, \{ reason, source: 'avatar-studio' \}\)/);
-  assert.match(integration,/\[100, 200, 300, 500, 800, 1300\]\.includes\(price\)/);
-  assert.match(integration,/kidscade-avatar-purchase-request/);
-  assert.match(integration,/kidscade-avatar-purchase-result/);
-});
-
-test('all non-default avatar asset selectors are purchase-gated while skin stays free',()=>{
-  for(const category of ['hair','hairColor','eyes','upper','lower','earring','shoes','weapon','shield']){
-    assert.ok(js.includes("ensureAssetAccess('"+category+"'"),category);
-  }
-  assert.match(js,/ensureAssetAccess\(key,id,group\.defaultId,item\.label\)/);
-  assert.ok(js.includes("back:{label:'등 장식',name:'착용 안 함',assetKey:'back'}"));
-  assert.doesNotMatch(js,/ensureAssetAccess\('skin'/);
-  assert.match(js,/quote\.free\?'기본':quote\.owned\?'보유':'🌱 '/);
-  assert.match(js,/기본 세트로 돌아왔어요\. 구매한 파츠는 그대로 보유해요!/);
-});
-
-
-test('legacy avatar data is not reused as v3 appearance',()=>{
-  assert.doesNotMatch(js,/kidscade-pixel-avatar-v1|kidscade_avatar_equipped|migrated-from-legacy/);
-  assert.match(js,/const STATE_KEY='kidscade-avatar-v3'/);
-});
-
-test('pixel canvas keeps crisp scaling and responsive controls',()=>{
-  assert.match(css,/image-rendering:pixelated/);
-  assert.match(css,/@media\(max-width:720px\)/);
-});
-
-test('mobile avatar studio stays inside the viewport and uses compact two-column motion controls',()=>{
-  assert.match(css,/\/\* v3 mobile atelier compact layout \*\//);
-  assert.match(css,/html,body\{max-width:100%;overflow-x:hidden\}/);
-  assert.match(css,/\.motion-controls\{grid-column:2;grid-row:2;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(css,/\.preview-actions\{grid-column:1\/-1;grid-row:3/);
-  assert.match(css,/\.skin-presets\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
-  assert.match(css,/\.seed-badge\{display:inline-flex!important/);
-  assert.match(html,/avatar-pixel-studio\.css\?v=[a-zA-Z0-9-]+/);
-});
-
-
-test('public studio supports free skin color without exposing JSON editing',()=>{
-  assert.match(html,/data-tab="skin"/);
-  assert.match(js,/const SKIN_PRESETS=/);
-  assert.match(js,/function loadSkinPalette\(\)/);
-  assert.match(js,/function recolorSkin\(target,frameId='stand-01'\)/);
-  assert.match(js,/function setSkinColor\(/);
-  assert.match(js,/skinColorPicker/);
-  assert.match(js,/type="color"/);
-  assert.match(js,/skinColor:normalizeHexColor\(state\.skinColor\)/);
-  assert.match(js,/recolorSkin\((?:target|baseCtx),frameId\)/);
-  assert.match(css,/\.skin-picker-card/);
-  assert.match(css,/input\[type=color\]/);
-  assert.equal(manifest.customization.skinColor.freeColor,true);
-  assert.equal(manifest.customization.skinColor.preserveShading,true);
-  assert.equal(manifest.customization.skinColor.scope,'body-skin-only');
-});
-
-test('skin recoloring uses the registered exact BODY palette instead of color guessing',()=>{
-  const skin=manifest.customization.skinColor;
-  assert.equal(skin.mode,'body-frame-palette-remap-v4');
-  assert.equal(skin.paletteSource,'body-first-frame');
-  assert.equal(skin.defaultColor,'#fce2d2');
-  assert.equal(skin.sourcePalette.length,8);
-  assert.deepEqual(skin.sourcePalette.map(item=>item.source),['#fce2d2','#fac8b7','#d1b0ac','#cb9790','#9e7270','#9d8185','#805e61','#7b5053']);
-  assert.deepEqual(skin.sourcePalette.map(item=>item.shade),[1,.94,.85,.79,.68,.71,.62,.58]);
-  assert.match(js,/function loadSkinPalette\(\)/);
-  assert.match(js,/config\.sourcePalette/);
-  assert.match(js,/targetRgb\.map\(value=>Math\.max\(0,Math\.min\(255,Math\.round\(value\*src\.shade\)\)\)\)/);
-  assert.match(js,/remap\.get\(colorKey\(data\[i\],data\[i\+1\],data\[i\+2\]\)\)/);
-  assert.doesNotMatch(js,/isLikelySkin|getImageData\(40,22,50,52\)|rgbToHsl|hslToRgb/);
-});
-
-test('skin recoloring covers every source and derived animation frame',()=>{
-  const skin=manifest.customization.skinColor;
-  assert.deepEqual(skin.sourceFrames,['stand-01','stand-02','walk-01','walk-02','walk-03','walk-04','jump-01']);
-  assert.equal(Object.keys(skin.frameSources).length,23);
-  assert.deepEqual(Object.keys(skin.frameSources),manifest.frameOrder);
-  for(const frameId of manifest.frameOrder){
-    assert.ok(Array.isArray(skin.frameSources[frameId])&&skin.frameSources[frameId].length>0,frameId);
-  }
-  assert.deepEqual(skin.frameSources['attack-03'],['stand-01','jump-01']);
-  assert.deepEqual(skin.frameSources['attack-04'],['stand-01','jump-01']);
-  assert.deepEqual(skin.frameSources['sit-01'],['stand-01','jump-01']);
-  assert.deepEqual(skin.frameSources['sit-02'],['stand-02','jump-01']);
-  assert.match(js,/function discoverSourceFrameSkinPalette\(frameId\)/);
-  assert.match(js,/function frameImageData\(frameId\)\{\s*const body=bodyFrameCanvas\(frameId\)/);
-  assert.match(js,/if\(body\)\{\s*const c=body\.getContext\('2d',\{alpha:true\}\)/);
-  assert.match(js,/function loadFrameSkinPalettes\(\)/);
-  assert.match(js,/function skinPaletteForFrame\(frameId\)/);
-  assert.match(js,/recolorSkin\((?:target|baseCtx),frameId\)/);
-  assert.match(js,/loadFrameSkinPalettes\(\);/);
-  assert.doesNotMatch(js,/recolorSkin\(target\);/);
-});
-
-test('skin color persists in the v3 avatar state and reset returns to original tone',()=>{
-  assert.match(js,/let state=\{version:3,setId:'school-starter-01',skinColor:null,hairColorId:'brown',economyVersion:0,avatarPurchaseCount:0,ownedAssets:\{\}\}/);
-  assert.match(js,/skinColor:normalizeHexColor\(saved\.skinColor\)/);
-  assert.match(js,/state\.skinColor=normalizeHexColor\(value\)/);
-  assert.match(js,/state=\{version:3,setId:manifest\?\.id\|\|'school-starter-01',skinColor:null,hairColorId:hairColorCatalog\?\.defaultId\|\|'brown',\.\.\.shopState\}/);
-  assert.match(js,/localStorage\.setItem\(STATE_KEY,JSON\.stringify\(payload\)\)/);
-});
-
 
 test('v3 eye catalog adds ten JSON eye assets and keeps the builtin default',()=>{
   assert.equal(manifest.partCatalogs.eyes,'eyes/catalog.json');
@@ -265,20 +40,6 @@ test('v3 eye catalog adds ten JSON eye assets and keeps the builtin default',()=
     }
   }
 });
-
-test('public renderer composes selected JSON eyes across the 23-frame v3 motion set',()=>{
-  assert.match(js,/async function loadEyeCatalog\(\)/);
-  assert.match(js,/function transformEyeCanvas\(source,frameId\)/);
-  assert.match(js,/function applyEyePart\(target,frameId,eyeId=selectedEyeId\(\)\)/);
-  assert.match(js,/data-eye-id/);
-  assert.match(js,/frameTransforms/);
-  assert.match(js,/sampledEyeSkin\(image,frameId\)/);
-  assert.equal(Object.keys(eyeCatalog.frameTransforms).length,16);
-  assert.equal(eyeCatalog.sourceFrames.length,7);
-  assert.equal(eyeCatalog.sourceFrames.length+Object.keys(eyeCatalog.frameTransforms).length,23);
-  assert.equal(eyeCatalog.baseClearPixels.length,98);
-});
-
 
 test('v3 hair catalog contains style choices only and keeps the builtin tousled style',()=>{
   assert.equal(manifest.partCatalogs.hair,'hair/catalog.json');
@@ -341,93 +102,7 @@ test('shared hair-color catalog dyes every hairstyle without duplicating style J
   assert.equal(manifest.customization.hairColor.mode,'shared-palette-remap-v1');
   assert.equal(manifest.customization.hairColor.separateFromStyle,true);
   assert.equal(manifest.customization.hairColor.preserveOutline,true);
-  assert.match(js,/function loadHairColorCatalog\(\)/);
-  assert.match(js,/function recolorHairPixels\(pixels,colorId=selectedHairColorId\(\)\)/);
-  assert.match(js,/function renderHairColorOptions\(\)/);
-  assert.match(js,/data-hair-color-id/);
-  assert.match(js,/recolorHairPixels\(packLayerPixels\(frameId,'hair'\),hairColorId\)/);
-  assert.match(js,/hairLayerCanvas\(hairId,frameId,hairColorId\)/);
-  assert.match(js,/hairColorId:selectedHairColorId\(\)/);
 });
-
-test('legacy duplicated dye ids migrate to style plus shared hair color',()=>{
-  assert.match(js,/const LEGACY_DYED_HAIR=/);
-  assert.match(js,/'neat-short-hair-mint-01':\['neat-short-hair-01','mint'\]/);
-  assert.match(js,/'school-ponytail-hair-lavender-01':\['school-ponytail-hair-02','lavender'\]/);
-  assert.match(js,/function migrateLegacyHairSelection\(\)/);
-  assert.match(js,/state\.hairColorId=mapped\[1\]/);
-});
-
-test('custom hair renders from clean BODY frames instead of the baked default-hair sheet',()=>{
-  const bodyFiles=[
-    'ChatGPT 이미지 2026년 10월 3일 오후 08_59_08-1.png',
-    'ChatGPT 이미지 2026년 10월 3일 오후 08_59_09-2.png',
-    'ChatGPT 이미지 2026년 10월 3일 오후 08_59_10-3.png',
-    'ChatGPT 이미지 2026년 10월 3일 오후 08_59_11-4.png',
-    'ChatGPT 이미지 2026년 10월 3일 오후 08_59_12-5.png',
-    'ChatGPT 이미지 2026년 10월 3일 오후 08_59_13-6.png',
-    'ChatGPT 이미지 2026년 10월 3일 오후 08_59_14-7.png'
-  ];
-  assert.equal(manifest.bodyRender.mode,'body-first');
-  assert.deepEqual(manifest.bodyRender.sourceFrames,['stand-01','stand-02','walk-01','walk-02','walk-03','walk-04','jump-01']);
-  assert.equal(manifest.bodyRender.derivedFrames,16);
-  for(const file of bodyFiles)assert.equal(fs.existsSync(path.join(root,'assets/game/characters',file)),true,file);
-  assert.match(js,/const BODY_SOURCE_FILES=\[/);
-  assert.match(js,/const BODY_SOURCE_FRAME_IDS=\['stand-01','stand-02','walk-01','walk-02','walk-03','walk-04','jump-01'\]/);
-  assert.match(js,/const BODY_SOURCE_RESOLUTION=64/);
-  assert.match(js,/const BODY_SOURCE_PALETTE=12/);
-  assert.match(js,/function rasterBodySource\(img\)/);
-  assert.match(js,/function deriveBodyFrame\(frameId\)/);
-  assert.match(js,/function loadBodyFrames\(\)/);
-  assert.match(js,/spec\.type==='attackMix'/);
-  assert.match(js,/spec\.type==='sitMix'/);
-
-  const drawStart=js.indexOf('function drawFrame(target,index,');
-  const drawEnd=js.indexOf('\nfunction drawStatic(){',drawStart);
-  assert.ok(drawStart>=0&&drawEnd>drawStart);
-  const draw=js.slice(drawStart,drawEnd);
-  const cleanStart=draw.indexOf('if(cleanBody){');
-  const fallbackStart=draw.indexOf('}else{',cleanStart);
-  assert.ok(cleanStart>=0&&fallbackStart>cleanStart);
-  const clean=draw.slice(cleanStart,fallbackStart);
-  const fallback=draw.slice(fallbackStart);
-  assert.match(clean,/baseCtx\.drawImage\(cleanBody,0,0\)/);
-  assert.match(clean,/if\(customHair\)paintHairLayer\(baseCtx,hairLayerCanvas\(hairId,frameId,hairColorId\)\)/);
-  assert.match(clean,/else drawPixelTuples\(baseCtx,recolorHairPixels\(packLayerPixels\(frameId,'hair'\),hairColorId\)\)/);
-  assert.doesNotMatch(clean,/clearBaseHair/);
-  assert.doesNotMatch(clean,/drawImage\(sheet/);
-  assert.match(fallback,/baseCtx\.drawImage\(sheet,index\*SIZE/);
-  assert.match(fallback,/if\(customHair\|\|coloredHair\)clearBaseHair\(baseCtx,frameId\)/);
-});
-
-test('public renderer keeps legacy hair clearing only as fallback across all 23 motion frames',()=>{
-  const countRuns=runs=>runs.reduce((sum,row)=>sum+(row[1]||[]).reduce((n,run)=>n+run[1]-run[0],0),0);
-  assert.match(js,/async function loadHairCatalog\(\)/);
-  assert.match(js,/function transformHairCanvas\(source,frameId\)/);
-  assert.match(js,/function clearBaseHair\(target,frameId\)/);
-  assert.match(js,/function paintHairLayer\(target,layer\)/);
-  assert.match(js,/data-hair-id/);
-  assert.match(js,/hairProtectedKeys/);
-  assert.equal(hairCatalog.sourceFrames.length,7);
-  assert.equal(Object.keys(hairCatalog.frameTransforms).length,16);
-  assert.equal(hairCatalog.sourceFrames.length+Object.keys(hairCatalog.frameTransforms).length,23);
-  assert.equal(countRuns(hairCatalog.clear.skinRuns),656);
-  assert.equal(countRuns(hairCatalog.clear.outlineRuns),79);
-  assert.equal(countRuns(hairCatalog.clear.transparentRuns),166);
-  assert.equal(countRuns(hairCatalog.clear.skinRuns)+countRuns(hairCatalog.clear.outlineRuns)+countRuns(hairCatalog.clear.transparentRuns),901);
-  assert.equal(hairCatalog.clear.outlineSource,'#7b5053');
-  assert.ok(hairCatalog.protectedColors.length>=10);
-});
-
-test('hair style and dye persist independently beside eye choice in the v3 public avatar state',()=>{
-  assert.match(js,/state\.assetIds=\{\.\.\.\(manifest\?\.assetIds\|\|\{\}\),\.\.\.\(state\.assetIds\|\|\{\}\),hair:id\}/);
-  assert.match(js,/state\.assetIds\.hair/);
-  assert.match(js,/await loadHairPart\(state\.assetIds\.hair\)/);
-  assert.match(js,/state\.hairColorId=id/);
-  assert.match(js,/hairColorId:selectedHairColorId\(\)/);
-  assert.match(js,/헤어 '\+\(hairCatalog\?\.items\?\.length\|\|0\)\+'종 · 염색 '\+\(hairColorCatalog\?\.items\?\.length\|\|0\)\+'종/);
-});
-
 
 test('v3 upper catalog adds ten JSON tops and keeps the builtin school uniform',()=>{
   assert.equal(manifest.partCatalogs.upper,'upper/catalog.json');
@@ -466,18 +141,6 @@ test('roleplay upper pack adds fourteen distinct 23-frame tops',()=>{
   }
 });
 
-test('public renderer applies selected tops to all 23 exact upper frame bounds',()=>{
-  assert.match(js,/async function loadUpperCatalog\(\)/);
-  assert.match(js,/function applyUpperPart\(target,frameId,upperId=selectedUpperId\(\)\)/);
-  assert.match(js,/data-upper-id/);
-  assert.deepEqual(Object.keys(upperCatalog.frameBounds),manifest.frameOrder);
-});
-test('upper choice persists in public v3 state',()=>{
-  assert.match(js,/state\.assetIds\.upper/);
-  assert.match(js,/await loadUpperPart\(state\.assetIds\.upper\)/);
-});
-
-
 test('v3 lower catalog adds ten JSON pants and keeps the builtin school uniform lower',()=>{
   assert.equal(manifest.partCatalogs.lower,'lower/catalog.json');
   assert.equal(lowerCatalog.type,'kidscade-avatar-lower-catalog');
@@ -506,24 +169,6 @@ test('v3 lower catalog adds ten JSON pants and keeps the builtin school uniform 
     }
   }
 });
-
-test('public renderer applies selected JSON lower parts to all 23 frame bounds',()=>{
-  assert.match(js,/async function loadLowerCatalog\(\)/);
-  assert.match(js,/async function loadLowerPart\(id\)/);
-  assert.match(js,/function applyLowerPart\(target,frameId,lowerId=selectedLowerId\(\)\)/);
-  assert.match(js,/data-lower-id/);
-  assert.match(js,/renderLowerOptions/);
-  assert.match(js,/drawLowerThumbnail/);
-  assert.match(js,/applyLowerPart\((?:target|baseCtx),frameId,lowerId\)/);
-  assert.deepEqual(Object.keys(lowerCatalog.frameBounds),manifest.frameOrder);
-});
-
-test('lower choice persists in public v3 state',()=>{
-  assert.match(js,/state\.assetIds\.lower/);
-  assert.match(js,/await loadLowerPart\(state\.assetIds\.lower\)/);
-  assert.match(js,/lower:id/);
-});
-
 
 test('hair visual regression keeps repaired partings solid and rebuilt ponytail sealed and off the eye',()=>{
   const loadHair=name=>JSON.parse(fs.readFileSync(path.join(starterDir,'hair',name),'utf8'));
@@ -602,9 +247,6 @@ test('school accessory catalogs expose 20 shoes, 10 earrings, 32 tools and 6 tea
     '슬리퍼':'slipper','샌들':'sandal','롤러스케이트':'roller-skate','인라인스케이트':'inline-skate','캐릭터 슬리퍼':'character-slipper'
   };
   for(const [label,shape] of Object.entries(silhouetteShoes)){const item=shoeCatalog.items.find(candidate=>candidate.label===label);assert.ok(item,label);assert.equal(item.shape,shape,label)}
-  assert.match(js,/function splitShoeComponents\(pixels\)/);
-  assert.match(js,/function shoeSilhouettePixels\(def,frameId\)/);
-  for(const shape of Object.values(silhouetteShoes))assert.match(js,new RegExp("def\\.shape==='"+shape+"'"),shape);
   assert.equal(new Set(shoeCatalog.items.map(item=>item.id)).size,21);
   assert.equal(new Set(earringCatalog.items.map(item=>item.id)).size,11);
   assert.equal(new Set(toolCatalog.items.map(item=>item.id)).size,33);
@@ -614,7 +256,7 @@ test('school accessory catalogs expose 20 shoes, 10 earrings, 32 tools and 6 tea
     '게임기':'handheld-game','카메라':'camera','돋보기':'magnifier','망원경':'telescope','마이크':'microphone','기타':'guitar','우쿨렐레':'ukulele','낚싯대':'fishing-rod','잠자리채':'bug-net',
     '물총':'water-gun','풍선':'balloon','꽃다발':'bouquet','아이스크림':'ice-cream','솜사탕':'cotton-candy','햄버거':'hamburger','음료수':'drink','랜턴':'lantern','보물지도':'treasure-map'
   };
-  for(const [label,kind] of Object.entries(hobbyTools)){const item=toolCatalog.items.find(candidate=>candidate.label===label);assert.ok(item,label);assert.equal(item.kind,kind,label);assert.match(js,new RegExp("def\\.kind==='"+kind+"'"),kind)}
+  for(const [label,kind] of Object.entries(hobbyTools)){const item=toolCatalog.items.find(candidate=>candidate.label===label);assert.ok(item,label);assert.equal(item.kind,kind,label);}
   assert.equal(toolCatalog.items.find(item=>item.label==='축구공').kind,'soccer-ball');
   assert.equal(toolCatalog.items.find(item=>item.label==='농구공').kind,'basketball');
   assert.equal(toolCatalog.items.find(item=>item.label==='배구공').kind,'volleyball');
@@ -632,57 +274,5 @@ test('special effect catalog exposes ten purchasable pixel effects plus a free n
   for(const [label,kind] of Object.entries(expected)){const item=effectCatalog.items.find(candidate=>candidate.label===label);assert.ok(item,label);assert.equal(item.kind,kind,label)}
   assert.equal(effectCatalog.items.find(item=>item.id==='cloud-effect-01').pass,'back');
   assert.equal(effectCatalog.items.find(item=>item.id==='rainbow-effect-01').pass,'back');
-  assert.match(html,/data-tab="effect" type="button">이펙트<\/button>/);
-  assert.match(js,/function loadEffectCatalog\(\)/);
-  assert.match(js,/function selectedEffectId\(\)/);
-  assert.match(js,/function effectPixels\(def,frameId,pass\)/);
-  assert.match(js,/function drawEffectPass\(target,frameId,id=selectedEffectId\(\),pass='front'\)/);
-  assert.match(js,/drawEffectPass\(target,frameId,effectId,'back'\)/);
-  assert.match(js,/drawEffectPass\(target,frameId,effectId,'front'\)/);
-  assert.match(js,/data-effect-id/);
-  assert.match(js,/function setEffectAsset\(id\)/);
-  assert.match(js,/effect:id/);
 });
 
-test('public avatar renders school accessories on all motion frames with correct hand and depth rules',()=>{
-  assert.match(js,/const SCHOOL_PACK_URL=ROOT\+'\/school-starter\.json'/);
-  assert.match(js,/function stripDefaultEquipment\(target,frameId\)/);
-  assert.match(js,/function drawEquipmentPass\(target,frameId,slot,id,pass\)/);
-  assert.match(js,/const ACCESSORY_OUTLINE=\[24,20,23,255\]/);
-  assert.match(js,/function accessoryOutlinePixels\(pixels,color=ACCESSORY_OUTLINE\)/);
-  assert.match(js,/function drawPixelTuples\(target,pixels,withOutline=false\)/);
-  assert.match(js,/drawPixelTuples\(target,equipmentPassPixels\(def,frameId,slot,pass\),true\)/);
-  assert.match(js,/drawPixelTuples\(target,earringShapePixels\(def,frameId\),true\)/);
-  assert.match(js,/accessoryOutlinePixels\(packLayerPixels\(frameId,'earring'\)\)/);
-  assert.match(js,/accessoryOutlinePixels\(pixels\)/);
-  assert.match(js,/function drawSoccerBall\(/);
-  assert.match(js,/function drawBasketball\(/);
-  assert.match(js,/function drawVolleyball\(/);
-  assert.match(js,/def\.kind==='soccer-ball'/);
-  assert.match(js,/def\.kind==='basketball'/);
-  assert.match(js,/def\.kind==='volleyball'/);
-  assert.doesNotMatch(js,/def\.kind\.endsWith\('-ball'\)/);
-  assert.deepEqual(toolCatalog.attackBackFrames,['attack-02']);
-  assert.equal(toolCatalog.hand,'left');
-  assert.equal(teachingAidCatalog.hand,'right');
-  assert.equal(toolCatalog.frameCount,23);
-  assert.equal(teachingAidCatalog.frameCount,23);
-  assert.equal(manifest.frameOrder.length,23);
-  assert.match(js,/drawEquipmentPass\(target,frameId,'weapon',toolId,'back'\)/);
-  assert.match(js,/target\.drawImage\(base,0,0\)/);
-  assert.match(js,/drawEquipmentPass\(target,frameId,'shield',aidId,'front'\)/);
-  assert.match(js,/drawEquipmentPass\(target,frameId,'weapon',toolId,'front'\)/);
-});
-
-test('public accessory selection persists paired equipment slots and renames book tab to teaching aids',()=>{
-  assert.match(html,/data-tab="shield" type="button">교구<\/button>/);
-  assert.doesNotMatch(html,/data-tab="shield" type="button">책<\/button>/);
-  assert.match(js,/function setShoeAsset\(id\)/);
-  assert.match(js,/function setEarringAsset\(id\)/);
-  assert.match(js,/function setToolAsset\(id\)/);
-  assert.match(js,/function setTeachingAidAsset\(id\)/);
-  assert.match(js,/weaponFront:id,weaponBack:id/);
-  assert.match(js,/shieldFront:id,shieldBack:id/);
-  assert.match(js,/data-weapon-id/);
-  assert.match(js,/data-shield-id/);
-});

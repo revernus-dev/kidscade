@@ -46,13 +46,38 @@ test('every catalog game link and cover points to an existing repository file', 
   }
 });
 
-test('all legacy game cards are represented in the static catalog', () => {
-  const legacy = migration.extractLegacyGames(read('index_base.html'));
-  const catalogIds = new Set(catalog.games.map(game => game.id));
-  assert.ok(legacy.length >= 50, `unexpectedly small legacy inventory: ${legacy.length}`);
-  for (const game of legacy) {
-    assert.ok(catalogIds.has(game.id), `legacy game missing from data/games.json: ${game.id}`);
-  }
+// Inventory recovered from the last hand-authored template (90f4a86).
+const retiredTemplateIds = [
+  'job_nail_artist', 'job_police_car', 'job_takoyaki_simulator', 'job_scuba_diver',
+  'math_timing_lcd', 'job_steak_master', 'low_one_stroke', 'low_math_dog_runner',
+  'music_neon_rift', 'low_sand_art_studio', 'high_melody_workshop', 'high_top_king',
+  'high_kite_wind_rider', 'job_bogle_bunsik', 'trivia_school_survival', 'trivia_zoolympic',
+  'math_icecream_division', 'sim_mosquito', 'kor_handwriting_party', 'tod_shape_color',
+  'kor_sentence_train', 'trivia_blockraft', 'trivia_drift_survival', 'math_stationery_boss',
+  'tod_hidden_emoji', 'tod_heaven_stairs', 'chosung_bomb', 'low_order_pang',
+  'infinite_gugudan', 'low_big_puzzle_time', 'hero_english', 'tod_chick_shell',
+  'tod_symbol_duel', 'tod_antarctic_exploration', 'tod_emoji_minesweeper', 'low_nyam_universe',
+  'low_juice_maker', 'triangle_compare', 'lab_water_sort', 'low_rubiks_cube',
+  'high_3d_block_painter', 'job_maratang_simulator', 'high_little_sculptor', 'geo_exorcist',
+  'math_base10_blocks', 'high_outbreak_korea', 'high_history_match', 'alien_pizza',
+  'magic_scale', 'hanja_survivors_8', 'high_rhythm_dash', 'korea_puzzle',
+  'laser_angle', 'kor_typing_tadak', 'math_quiz', 'fraction_quiz',
+  'snake_math', 'threes', 'math_tower_defense', 'high_gugudan_stairs',
+  'joseon_janggu', 'alien_sandwich', 'trash_runner', 'korea_marble',
+  'code_breaker', 'world_boardgames', 'alkkagi_janggi', 'burger_master',
+  'word_snake', 'sudoku', 'polygon_area', 'patience_tower',
+  'math_corner_clash', 'cube3d', 'world_flag_master', 'jineung_bird',
+  'triangle_situation', 'korean_vocab', 'swipe_spelling', 'language_arcade',
+  'math_rune_forest', 'spelling_frog', 'tod_puzzle_time', 'hanja_test',
+  'piano_studio', 'school_tower', 'pixel_editor', 'tod_emoji_pang',
+  'tod_puzzle_bobble',
+];
+test('retired template inventory survives in the catalog without duplicate markup', () => {
+  const html=read('index_base.html');
+  assert.deepEqual(migration.extractLegacyGames(html), []);
+  assert.equal(retiredTemplateIds.length, 89);
+  const ids=new Set(catalog.games.map(g=>g.id));
+  for(const id of retiredTemplateIds) assert.ok(ids.has(id), id);
 });
 
 test('catalog migration preserves safe custom SVG card icons', () => {
@@ -74,7 +99,8 @@ test('catalog migration preserves safe custom SVG card icons', () => {
 
 test('catalog migration is idempotent and keeps JSON-only games before legacy order', () => {
   const html = read('index_base.html');
-  const legacy = migration.extractLegacyGames(html);
+  assert.deepEqual(migration.mergeCatalog(catalog,migration.extractLegacyGames(html)),catalog);
+  const legacy = retiredTemplateIds.map(id=>({id}));
   const once = migration.mergeCatalog(catalog, legacy);
   const twice = migration.mergeCatalog(once, legacy);
   assert.deepEqual(twice, once);
@@ -83,7 +109,7 @@ test('catalog migration is idempotent and keeps JSON-only games before legacy or
 test('bootstrap replaces legacy game cards with catalog-rendered cards before page execution', () => {
   const source = read('main-bootstrap.js');
   assert.match(source, /function\s+replaceGameCardsFromCatalog\s*\(/);
-  assert.match(source, /remainingMarkup\s*=\s*scope\.replace\(cardPattern,\s*''\)/);
+  assert.ok(source.includes('<!-- KC_CATALOG_CARDS -->'));
   assert.match(source, /getManagedGames\(catalog\)\.map\(renderManagedCard\)/);
   assert.match(source, /replaceGameCardsFromCatalog\(html,\s*catalog\)/);
   assert.match(source, /function\s+renderIcon\s*\(/);
@@ -172,8 +198,7 @@ test('pet recommendation scoring is catalog/state driven and source-owned', () =
   assert.match(recommendation, /function\s+scoreCurrent\s*\(/);
   assert.match(recommendation, /KidscadeDashboard/);
   assert.doesNotMatch(recommendation, /querySelector|getAttribute|\.game-card/);
-  assert.equal(index.includes('window.KidscadeRecommendations?.scoreCurrent?.(game'), true);
-  assert.equal(index.includes('window.KidscadeGames?.get?.(gameId)'), true);
+  assert.doesNotMatch(index + bootstrap,/KidscadeRecommendations|game-recommendations\.js/);
   assert.equal(bootstrap.includes('const petScoreStart ='), false);
 });
 
@@ -187,7 +212,7 @@ test('game launcher owns modal lifecycle and the lobby source owns its bridge', 
   assert.match(launcher, /function\s+close\s*\(/);
   assert.match(launcher, /bridge\.remember/);
   assert.match(launcher, /bridge\.checkpointPlayTime/);
-  assert.match(launcher, /bridge\.recordGardenSession/);
+  assert.doesNotMatch(launcher, /bridge\.(?:recordGardenSession|updateMission)/);
   assert.match(index, /const\s+gameLauncherBridge\s*=/);
   assert.match(index, /KidscadeGameLauncher\.open/);
   assert.match(index, /KidscadeGameLauncher\.close/);
@@ -236,7 +261,9 @@ test('composed page has exactly one card per catalog entry, including injected l
       write(value) { gardenWrites.push(String(value)); }
     }
   }));
-  assert.equal(gardenWrites.length, 4);
+  assert.equal(gardenWrites.length, 3);
+  assert.match(gardenWrites[0], /app\/features\/avatar\/avatar-v4-runtime\.js/);
+  assert.match(gardenWrites[1], /avatar-integration\.js/);
   for (const markup of gardenWrites) {
     assert.match(markup, /^<script src="[^"]+\?v=test-build"><\/script>$/);
     assert.doesNotMatch(markup, /<\\\/script>/);
@@ -322,4 +349,23 @@ test('index owns filter delegation without bootstrap source surgery', () => {
   assert.equal(index.includes('window.KidscadeFilter?.apply?.({'), true);
   assert.equal(bootstrap.includes('const filterStart ='), false);
   assert.equal(bootstrap.includes('filterReplacement'), false);
+});
+
+
+test('lobby information architecture completes sync when retired growth area is absent',()=>{
+  const vm=require('node:vm');
+  let init,tick,frame;
+  const document={
+    readyState:'loading',
+    addEventListener(name,fn){if(name==='DOMContentLoaded')init=fn;},
+    getElementById(id){return id==='kidscade-information-architecture-style'?{}:null;},
+    querySelector(){return null;}
+  };
+  const window={setInterval(fn){tick=fn;return 1;},clearInterval(){},
+    requestAnimationFrame(fn){frame=fn;},addEventListener(name,fn){if(name==='resize')window.resize=fn;}};
+  vm.runInNewContext(read('ui-information-architecture.js'),{document,window});
+  init();
+  assert.doesNotThrow(()=>tick());
+  window.resize();
+  assert.doesNotThrow(()=>frame());
 });

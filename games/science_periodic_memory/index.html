@@ -20,6 +20,7 @@ button,input,select{font:inherit}button{cursor:pointer}.top{display:flex;align-i
 @media(max-width:430px){.app{padding-left:9px;padding-right:9px}.top p{display:none}.hero{padding:19px}.side{grid-template-columns:1fr 1fr;padding:13px}.rain-field{min-height:430px}.fall-card{width:92px;min-height:75px}.fall-card b{font-size:19px}}
 [hidden]{display:none!important}
 </style>
+<link rel="stylesheet" href="../../app/platform/game-result.css?v=7">
 </head>
 <body>
 <div class="app">
@@ -30,7 +31,7 @@ button,input,select{font:inherit}button{cursor:pointer}.top{display:flex;align-i
     <h2>떨어지는 원소를<br>기호로 잡아라!</h2>
     <p>‘철’이 내려오면 <b>Fe</b>, ‘수소’가 내려오면 <b>H</b>. 바닥에 닿기 전에 원소 기호를 입력하세요.</p>
     <div class="hero-example"><div class="drop-demo"><small>26번</small><b>철</b><small>?</small></div><span class="arrow">→</span><div class="symbol-demo">Fe</div><span>입력하면 <b>펑!</b></span></div>
-    <div class="controls"><label>등장 범위<select id="range"><option value="10">첫걸음 · 1~10번</option><option value="20" selected>기본 · 1~20번</option><option value="36">확장 · 1~36번</option><option value="54">도전 · 1~54번</option><option value="118">전체 · 1~118번</option></select></label></div>
+    <div class="controls"><label>등장 범위<select id="range"><option value="10">첫걸음 · 1~10번</option><option value="20" selected>기본 · 1~20번 (표 채우기 시즌 경쟁)</option><option value="36">확장 · 1~36번</option><option value="54">도전 · 1~54번</option><option value="118">전체 · 1~118번</option></select></label></div>
     <div class="start-row"><button id="rainStart" class="primary">🌧️ 원소비 시작</button><button id="studyStart" class="secondary">👀 먼저 외우기</button></div>
   </div>
   <aside class="panel side">
@@ -60,9 +61,11 @@ button,input,select{font:inherit}button{cursor:pointer}.top{display:flex;align-i
 </section>
 <section id="study" class="view panel study"><div class="game-head"><button class="back">← 처음 화면</button><strong>원소 카드</strong></div><p>카드를 눌러 기호를 가린 뒤 기억해 보세요.</p><div id="cards" class="cards"></div></section>
 <section id="puzzleView" class="view panel table-panel"><div class="game-head"><button class="back">← 처음 화면</button><div class="hud"><span class="chip" id="puzzleHud"></span></div></div><div id="puzzlePrompt" class="puzzle-prompt"></div><div class="scroll"><div id="puzzleTable" class="table"></div></div><div id="puzzleFeedback" class="puzzle-prompt"></div></section>
-<section id="result" class="view panel result"><h2 id="resultTitle">원소비 종료!</h2><div class="result-score" id="resultScore">0점</div><p id="resultNote"></p><div class="result-actions"><button id="retry" class="primary">다시 도전</button><button id="resultReview" class="ghost">틀린 원소 복습</button><button class="back ghost">처음 화면</button></div></section>
+<section id="result" class="view panel result kc-result kc-result-periodic"><h2 id="resultTitle" class="kr-title">원소비 종료!</h2><div class="result-score" id="resultScore">0점</div><p id="resultNote"></p><div id="periodicSeasonReceipt" class="kr-season-receipt" role="status"></div><div id="periodicAwards" class="kr-summary"></div><div class="result-actions"><button id="retry" class="primary">다시 도전</button><button id="resultReview" class="ghost">틀린 원소 복습</button><button class="back ghost">처음 화면</button></div></section>
 </div>
 <script src="elements.js"></script>
-<script src="game.js"></script>
+<script src="../../app/platform/game-result-season.js?v=1"></script>
+<script src="../../app/platform/game-result-awards.js?v=2"></script>
+<script src="game.js?v=2"></script>
 </body>
 </html>

@@ -1,32 +1,37 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const economy=require('../app/features/avatar/avatar-economy.js');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 
-test('global avatar price sequence is capped at 1300 regardless of category',()=>{
-  assert.deepEqual([...economy.PRICE_STEPS],[100,200,300,500,800,1300]);
-  assert.equal(economy.PRICE_CAP,1300);
-  assert.deepEqual([0,1,2,3,4,5,6,20].map(economy.priceForPurchaseCount),[100,200,300,500,800,1300,1300,1300]);
+test('old avatar keys are removed on boot, without resetting game rewards or V4',()=>{
+ const obsolete=['kidscade_coins','kidscade_inventory','kidscade_equipped','kidscade-avatar-v3','kidscade-pixel-avatar-v1','kidscade-avatar-shop-v2','kidscade-avatar-v2','kidscade_avatar_inventory','kidscade_avatar_equipped'];
+ const keep={kidscade_sprout_power:'987',kidscade_avatar_v4:'111111111',kidscade_play_history_v1:'{"version":1}'};
+ const db=new Map(Object.entries(keep));
+ for(const key of obsolete)db.set(key,'old');
+ const localStorage={getItem:key=>db.get(key)??null,removeItem:key=>db.delete(key),setItem:(key,value)=>db.set(key,String(value))};
+ for(let i=0;i<2;i++)vm.runInNewContext(read('kidscade-storage.js'),{localStorage,module:{exports:{}}});
+ for(const key of obsolete)assert.equal(db.has(key),false,key);
+ for(const [key,value] of Object.entries(keep))assert.equal(db.get(key),value);
 });
 
-test('default assets are free and any locked category shares the same next global price',()=>{
-  let owned={};
-  assert.deepEqual(economy.quote(owned,0,'hair','basic','basic'),{category:'hair',id:'basic',defaultId:'basic',free:true,owned:true,price:0});
-  assert.equal(economy.quote(owned,0,'hair','short','basic').price,100);
-  assert.equal(economy.quote(owned,0,'eyes','anime','basic-eyes').price,100);
-  owned=economy.addOwned(owned,'hair','short','basic');
-  assert.equal(economy.isOwned(owned,'hair','short','basic'),true);
-  assert.equal(economy.quote(owned,1,'eyes','anime','basic-eyes').price,200);
-  owned=economy.addOwned(owned,'eyes','anime','basic-eyes');
-  assert.equal(economy.quote(owned,2,'upper','hoodie','uniform').price,300);
-  assert.equal(economy.quote(owned,5,'hairColor','mint','brown').price,1300);
-  assert.equal(economy.quote(owned,99,'hat','santa','no-hat').price,1300);
+test('student entry points have no purchase handler or old wardrobe',()=>{
+ const shell=read('index_base.html')+read('avatar-integration.js')+read('avatar-studio.html')+read('avatar-pixel-studio.js');
+ assert.doesNotMatch(shell,/kidscade-avatar-purchase-request|spendAvatarSeeds|loadAvatarData|avatarDB|data-kc-avatar-mode="2d"/);
+ assert.match(shell,/avatar-v4\.html\?mode=account/);
+ assert.match(shell,/kidscade:avatar-v4-save/);
 });
 
-test('grandfathered ownership can exist without advancing the purchase counter',()=>{
-  let owned=economy.addOwned({},'hair','short','basic');
-  owned=economy.addOwned(owned,'upper','hoodie','uniform');
-  assert.equal(economy.isOwned(owned,'hair','short','basic'),true);
-  assert.equal(economy.isOwned(owned,'upper','hoodie','uniform'),true);
-  assert.equal(economy.nextPrice(0),100);
-  assert.equal(economy.normalizePurchaseCount(-8),0);
+test('game bridge uses current outfit, clears stale tiles, and defaults when storage is blocked',async()=>{
+ const window={},events={},document={addEventListener(){},createElement(){return {getContext:()=>({translate(){},scale(){}})}}};
+ let code='111111111';
+ window.addEventListener=(k,f)=>events[k]=f;
+ window.KidscadeAvatarV4={CODE_KEY:'kidscade_avatar_v4',ready:true,init:async()=>true,decode:x=>x,frame:x=>x,render(){},motionPose(){}};
+ vm.runInNewContext(read('app/features/avatar/game-avatar-bridge.js'),{window,document,localStorage:{getItem(){if(!code)throw Error('blocked');return code}}});
+ const api=window.KidscadeGameAvatar;
+ await api.ready;
+ assert.equal(api.preview(),code);
+ const first=api.tile();assert.equal(first,api.tile());
+ code='222222222';events.storage({key:'kidscade_avatar_v4'});
+ assert.equal(api.preview(),code);assert.notEqual(first,api.tile());
+ code=null;api.clear();assert.equal(api.preview(),'000000000');
 });

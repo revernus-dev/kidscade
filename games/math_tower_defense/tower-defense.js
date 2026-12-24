@@ -616,7 +616,7 @@ function startWave(){
   if(state.waveActive||state.gameOver)return;const cfg=waveConfig();state.waveActive=true;state.spawnQueue=[];for(let i=0;i<cfg.count;i++)state.spawnQueue.push(cfg.nums[i%cfg.nums.length]);state.spawnTimer=.35;document.body.classList.add('wave-live');sfx.click();$('startWaveBtn').disabled=true;syncHUD()
 }
 function waveClear(){
-  state.waveActive=false;document.body.classList.remove('wave-live');const bonus=70+state.wave*18;state.money+=bonus;state.wave++;if(state.wave>state.best){state.best=state.wave;try{localStorage.setItem('numTD_best',String(state.best))}catch(_){}}
+  state.waveActive=false;document.body.classList.remove('wave-live');const bonus=70+state.wave*18;state.money+=bonus;state.wave++;if(state.wave===4){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}if(state.wave>state.best){state.best=state.wave;try{localStorage.setItem('numTD_best',String(state.best))}catch(_){}}
   const unlocked=Object.values(TOWERS).filter(d=>d.unlock===state.wave).map(d=>d.name);sfx.clear();toast('감염 웨이브 정화! +'+bonus+' 자원'+(unlocked.length?' · 신규 '+unlocked.join(' / '):''));syncHUD();syncDeck();$('startWaveBtn').disabled=false
 }
 function loseCore(e){

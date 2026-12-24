@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>장기 알까기 대전 - 마스터 에디션</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../../kidscade-game-sdk.js" data-game-id="alkkagi_janggi" data-title="장기 알까기 대전" data-shell="false"></script>
+<script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Jua&display=swap');
 
@@ -466,7 +467,7 @@
             }
         }
 
-        function endGame(winner) {
+        function endGame(winner) {if(winner===1){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
             state.phase = 'GAMEOVER';
             AudioSys.win();
             const resMenu = document.getElementById('game-over-menu');

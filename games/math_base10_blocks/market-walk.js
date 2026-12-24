@@ -983,6 +983,7 @@ async function finishCheckout(){
 function weekBalanceLabel(){const s=state.weekStats;if(!s.meals)return'기록 없음';const score=s.veg*2+s.protein*.18-s.sugar*.08-s.sodium*.5;return score>24?'다양하게 먹음':score>8?'무난함':'조금 치우침'}
 function showWeekReport(){
  state.running=false;state.phase='week';const s=state.weekStats;let notes=[];
+ try{window.KidscadeGame?.result?.({scope:'campaign',status:'completed',outcome:'clear',cooked:s.cooked,remainingMoney:state.money});}catch(_){}
  if(s.veg<10)notes.push('채소·과일이 조금 적었어요.');else notes.push('채소·과일을 여러 번 먹었어요.');
  if(s.sugar>95)notes.push('단 음식과 음료가 자주 있었어요.');if(s.sodium>55)notes.push('짠 간편식이 조금 많았어요.');
  if(s.cooked>=3)notes.push('직접 요리한 끼니가 꽤 있었어요.');

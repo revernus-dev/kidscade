@@ -1,3 +1,4 @@
+import {isPersonalClass} from './personal-accounts.mjs';
 import { sanitizeChibiAccountAvatar } from '../chibi/account-avatar-policy.mjs';
 const SESSION_COOKIE = 'kc_teacher_session';
 const SESSION_MAX_AGE_SEC = 12 * 60 * 60;
@@ -159,14 +160,12 @@ function sanitizeTeacherState(input){
       createdAt:typeof profile.createdAt==='string'?profile.createdAt.slice(0,40):'',
       updatedAt:typeof profile.updatedAt==='string'?profile.updatedAt.slice(0,40):''
     },
-    seeds:clampInt(state.seeds,0,1_000_000_000),
     sproutPower:clampInt(state.sproutPower,0,1_000_000_000),
     avatarInventory:cleanStringArray(state.avatarInventory,500),
     avatarEquipped:cleanStringMap(state.avatarEquipped,40),
     chibiAvatar:sanitizeChibiAccountAvatar(state.chibiAvatar),
+    avatarV4:typeof state.avatarV4==='string'&&/^[0-9a-f]{9}$/.test(state.avatarV4)?state.avatarV4:null,
     playHistory:boundedJsonObject(state.playHistory,56*1024),
-    inventory:boundedJsonObject(state.inventory,16*1024),
-    equipped:cleanStringMap(state.equipped,80)
   };
   if(new TextEncoder().encode(JSON.stringify(out)).byteLength>96*1024)throw new Error('state-too-large');
   return out;
@@ -176,6 +175,11 @@ function parseTeacherState(value){
 }
 function teacherAccountPayload(row){
   const state=parseTeacherState(row?.state_json);
+  if(state && typeof state==='object'){
+    delete state.seeds;
+    delete state.inventory;
+    delete state.equipped;
+  }
   return {
     account:{
       role:'teacher',
@@ -238,6 +242,7 @@ export async function authorizeTeacherAccess(request,env){
 export async function authorizeTeacherForClass(request,env,classId){
   const auth=await authorizeTeacherAccess(request,env);
   if(auth.response)return auth;
+  if(isPersonalClass(classId))return {response:json({ok:false,error:'forbidden_class'},403)};
   if(auth.global)return auth;
   if(!classId||String(auth.classId)!==String(classId)){
     return {response:json({ok:false,error:'forbidden_class'},403)};
@@ -246,6 +251,7 @@ export async function authorizeTeacherForClass(request,env,classId){
 }
 
 export async function ensureTeacherCredential(env,classId,classCode){
+  if(isPersonalClass(classId))throw new Error('class_not_found');
   const existing=await env.DB.prepare(
     'SELECT class_id,login_id,password_ciphertext,password_iv FROM class_teacher_accounts WHERE class_id=?'
   ).bind(classId).first();
@@ -269,6 +275,7 @@ export async function ensureTeacherCredential(env,classId,classCode){
 }
 
 export async function resetTeacherCredential(env,classId){
+  if(isPersonalClass(classId))throw new Error('class_not_found');
   const classroom=await env.DB.prepare('SELECT id,class_code FROM kidscade_classes WHERE id=?').bind(classId).first();
   if(!classroom)throw new Error('class_not_found');
   const loginId='KT-'+String(classroom.class_code||'').toUpperCase();

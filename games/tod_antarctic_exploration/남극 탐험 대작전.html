@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>남극 탐험 대작전</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../../kidscade-game-sdk.js" data-game-id="tod_antarctic_exploration" data-title="남극 탐험 대작전" data-shell="false"></script>
+<script src="https://cdn.tailwindcss.com"></script>
     <style>
         body {
             margin: 0;
@@ -402,7 +403,7 @@
             if(obj.active && Math.abs(obj.z - player.z) < 20) {
                 if(Math.abs(obj.x - player.x) < (player.size + obj.size) * 0.8) {
                     if(obj.type === 'fish') {
-                        score += 500;
+                        score += 500;try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}
                         Sound.coin();
                         obj.active = false; 
                     } else {

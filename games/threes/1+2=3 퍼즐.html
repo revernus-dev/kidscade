@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Threes! 스타일: 1+2=3</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../../kidscade-game-sdk.js" data-game-id="threes" data-title="1+2=3 퍼즐" data-shell="false"></script>
+<script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;800;900&display=swap');
         
@@ -608,7 +609,7 @@
                 }
             }
 
-            if (!canMove) {
+            if (!canMove) {if(score>=100){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
                 isGameOver = true;
                 playSound('gameover');
                 document.getElementById('finalRankDisplay').innerHTML = `최종 티어: <span class="${rankNameDisplay.className}">${rankNameDisplay.innerText}</span>`;

@@ -4,16 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>다리야 버텨줘!</title>
-<link rel="stylesheet" href="bridge-builder.css?v=13">
+<link rel="stylesheet" href="bridge-builder.css?v=17">
+<link rel="stylesheet" href="../../app/platform/game-result.css?v=6">
 </head>
 <body>
 <div id="app">
   <header class="topbar">
-    <div class="brand"><span>✏️</span><b>다리야 버텨줘!</b></div>
+    <div class="brand"><span aria-hidden="true">↗</span><b>다리야 버텨줘!</b></div>
     <div class="stage">
       <button id="prevLevel" class="icon-btn" type="button" aria-label="이전 단계">‹</button>
       <div>
-        <b id="stageTitle">1. 작은 개울</b>
+        <b id="stageTitle" class="sr-stage">1. 작은 개울</b>
+        <select id="stageSelect" aria-label="단계 선택">
+<optgroup label="초록 들판"><option value="0">1. 작은 개울</option><option value="1">2. 바위 기둥</option><option value="2">3. 낮은 터널</option><option value="3">4. 위로, 아래로!</option><option value="4">5. 첫 번째 관문</option><option value="5">6. 지그재그 협곡</option><option value="6">7. 두 개의 관문</option><option value="7">8. 네 번 꺾기</option></optgroup>
+<optgroup label="공사 현장"><option value="8">9. 구급차 출동</option><option value="9">10. 소방차 관문</option><option value="10">11. 긴 협곡</option><option value="11">12. 화물차 우회로</option><option value="12">13. 관문 뒤의 바위</option><option value="13">14. 파도 협곡</option><option value="14">15. 세 개의 관문</option><option value="15">16. 첫 번째 대교</option></optgroup>
+<optgroup label="도시 외곽"><option value="16">17. 도심 진입로</option><option value="17">18. 낮은 굴다리</option><option value="18">19. 공사장 통로</option><option value="19">20. 왕복 고가도로</option></optgroup>
+<optgroup label="높은 산맥"><option value="20">21. 산길의 첫 고개</option><option value="21">22. 산속 터널</option><option value="22">23. 굽이치는 계곡</option><option value="23">24. 구름 다리</option></optgroup>
+<optgroup label="푸른 해안"><option value="24">25. 해안 동굴</option><option value="25">26. 파도 암초</option><option value="26">27. 좁아진 해협</option><option value="27">28. 항구의 관문</option></optgroup>
+<optgroup label="붉은 사막"><option value="28">29. 사막의 거대한 바위</option><option value="29">30. 사막 협곡</option><option value="30">31. 바위 사이 길</option><option value="31">32. 노을빛 대협곡</option></optgroup>
+<optgroup label="폭풍의 협곡"><option value="32">33. 빗속의 고가</option><option value="33">34. 안개 속 관문</option><option value="34">35. 번개 협곡</option><option value="35">36. 비바람 대교</option><option value="36">37. 마지막 연습</option><option value="37">38. 교차 관문</option><option value="38">39. 최후의 굽잇길</option><option value="39">40. 무지개 대교</option></optgroup>
+        </select>
         <small id="stageGoal">차 앞에서 반대쪽 벽까지 길을 그려 주세요</small>
       </div>
       <button id="nextLevel" class="icon-btn" type="button" aria-label="다음 단계">›</button>
@@ -28,12 +38,19 @@
         <div id="hint" class="hint">차 앞에서 반대쪽 벽까지 선을 그리면 자동으로 출발해요.</div>
         <div id="toast" class="toast" aria-live="polite"></div>
         <button id="resetBtn" class="reset-floating" type="button">↻ 다시 그리기</button>
+        <div class="assist-controls" aria-label="다리 그리기 조작">
+          <button id="modeBtn" type="button" aria-pressed="false">모드: 손가락 그리기</button>
+          <button id="undoBtn" class="hidden" type="button">↶ 점 취소</button>
+          <button id="goBtn" class="hidden" type="button">출발!</button>
+        </div>
 
-        <div id="resultCard" class="result-card hidden">
-          <div id="resultIcon" class="result-icon">🏁</div>
-          <h2 id="resultTitle">건넜다!</h2>
-          <p id="resultText"></p>
+        <div id="resultCard" class="result-card kc-result kc-result-stage hidden" role="region" aria-labelledby="resultTitle">
+          <div id="resultStage" class="kr-kicker">다리야 버텨줘! · 단계 결과</div>
+          <div id="resultIcon" class="kr-emblem" aria-hidden="true">✓</div>
+          <h2 id="resultTitle" class="kr-title" aria-live="polite">건넜다!</h2>
+          <div id="resultText" class="kr-summary"></div>
           <div id="stars" class="stars">★★★</div>
+          <div id="resultRating" class="kr-rating"></div>
           <div class="result-actions">
             <button id="retryBtn" class="soft" type="button">다시 그리기</button>
             <button id="continueBtn" class="primary" type="button">다음 단계</button>
@@ -53,14 +70,17 @@
       <b>①</b> 왼쪽에 기다리는 자동차 앞에서 시작해요.<br>
       <b>②</b> 반대쪽 벽까지 손을 떼지 않고 길을 그어요.<br>
       <b>③</b> 손을 떼면 자동차가 <strong>자동으로 출발</strong>해요.<br>
-      <b>④</b> 2단계부터는 바위·천장·관문을 <strong>위아래로 피해</strong> 길을 그려야 해요.<br>\n      <b>⑤</b> 모두 <strong>16단계</strong>예요. 뒤로 갈수록 더 긴 다리와 여러 관문이 나와요.<br><br>
-      자동차가 달릴 때는 엔진 소리도 나요. 다시 하고 싶으면 오른쪽 위의 <b>다시 그리기</b>를 누르면 돼요.
+      <b>④</b> 2단계부터는 바위·천장·관문을 <strong>위아래로 피해</strong> 길을 그려야 해요.<br>
+      <b>⑤</b> 모두 <strong>40단계</strong>예요. 뒤로 갈수록 다양한 길과 관문이 나와요.<br><br>
+      손가락으로 그리기 어렵다면 왼쪽 아래 <b>모드: 점 찍기</b>를 선택하세요. 원하는 길에 점을 왼쪽부터 차례로 찍고 <b>출발!</b>을 누르면 돼요. <b>점 취소</b>로 마지막 점만 지울 수 있어요. 다시 하고 싶으면 오른쪽 위 <b>다시 그리기</b>를 누르세요.
     </p>
     <button id="tutorialClose" class="primary wide" type="button">알겠어요!</button>
   </div>
 </div>
 
 <script src="../../kidscade-game-sdk.js" data-game-id="high_bridge_builder" data-title="다리야 버텨줘!" data-shell="true" data-mute="false" data-orientation="landscape"></script>
-<script src="bridge-builder.js?v=13"></script>
+<script src="../../app/platform/game-result-awards.js?v=2"></script>
+<script src="../../app/platform/personal-rank.js?v=5" data-rank-game="high_bridge_builder"></script>
+<script src="bridge-builder.js?v=20"></script>
 </body>
 </html>

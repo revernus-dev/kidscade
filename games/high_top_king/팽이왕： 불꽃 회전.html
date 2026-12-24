@@ -175,6 +175,7 @@ button{font:inherit}
   </div>
 </div>
 
+<script src="../../kidscade-game-sdk.js" data-game-id="high_top_king" data-title="팽이왕: 불꽃 회전" data-shell="false"></script>
 <script>
 (() => {
 'use strict';
@@ -572,7 +573,7 @@ function resumeGame(){
 }
 function endGame(reason='stop'){
   if(state!=='playing')return;
-  state='result';
+  state='result';if(reason==='champion'){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
   if(reason==='champion')sfxVictory();else sfxGameOver();
   UI.resultEyebrow.textContent=reason==='champion'?'150초 생존 성공':'회전 종료';
   const isRecord=elapsed>bestTime+.05;

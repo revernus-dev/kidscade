@@ -10,9 +10,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 test('blank cloud state resets Kidscade shared progress without deleting the account', () => {
   const state = blankStudentState();
   assert.equal(state.profile.nickname, '새싹 게이머');
-  assert.equal(state.seeds, 0);
+  assert.equal(state.seeds, undefined);
   assert.equal(state.sproutPower, 0);
-  assert.deepEqual(state.avatarInventory, []);
+  assert.equal(state.avatarV4, null);
+  assert.equal('avatarInventory' in state,false);
   assert.deepEqual(state.playHistory.games, {});
   assert.equal(Object.hasOwn(state, 'gardenState'), false);
   assert.equal(Object.hasOwn(state, 'pet'), false);
@@ -31,7 +32,6 @@ test('teacher overview summary stays compact while preserving useful play totals
     }
   });
   assert.deepEqual(summary, {
-    seeds: 1450,
     sproutPower: 380,
     plays: 5,
     seconds: 335,

@@ -8,7 +8,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const main=read('games/cube3d/cube-architect.js');
 const world=read('games/cube3d/cube-architect-world.js');
 const adapter=read('games/cube3d/cube-architect-avatar.js');
-const avatar=read('avatar-pixel-studio.js');
+const avatar=read('app/features/avatar/avatar-v4-runtime.js');
 const html=read('games/cube3d/index.html');
 const avatarHtml=read('avatar-studio.html');
 
@@ -30,7 +30,7 @@ test('armor and shields equip, save, load and reduce real survival damage',()=>{
   assert.match(main,/function survivalProtection/);
   assert.match(main,/Math\.min\(\.65/);
   assert.match(main,/survivalDamageCarry\+=rawAmount\*\(1-protection\)/);
-  assert.match(main,/version:13/);
+  assert.match(main,/version:15/);
   assert.match(main,/equipment:\{\.\.\.survivalEquipment\}/);
   assert.match(main,/damageCarry:survivalDamageCarry/);
   assert.match(main,/savedEquipment=data\.equipment/);
@@ -47,35 +47,24 @@ test('survival equipment UI has five explicit slots and armor HUD',()=>{
 test('Cube Architect passes temporary combat gear to the public Kidscade avatar renderer',()=>{
   assert.doesNotThrow(()=>new Function(adapter));
   assert.match(adapter,/combatGear=null/);
-  assert.match(adapter,/renderPreviewFrame\?\.\(mode,frameTime,\{combatGear:combatGear\|\|null\}\)/);
+  assert.match(adapter,/renderPreviewFrame\?\.\(mode,frameTime,\{combatGear:combatGear\|\|null,elapsed:!!actionMode\}\)/);
   assert.match(main,/survivalCombatAppearance\(\)/);
   assert.match(main,/api\.animate\(freeAvatarRoot,now,moving,onGround\|\|freeFlying,motion,freeAvatarActionAt\(now\),survivalCombatAppearance\(\)\)/);
 });
 
-test('avatar combat overlay follows existing 23-frame body and hand anchors without mutating avatar state',()=>{
+test('V4 renderer accepts temporary combat gear without permanent wardrobe writes',()=>{
   assert.doesNotThrow(()=>new Function(avatar));
-  assert.match(avatar,/function renderPreviewFrame\(mode='stand',time=0,options=\{\}\)/);
   assert.match(avatar,/options\?\.combatGear/);
-  assert.match(avatar,/packLayerPixels\(frameId,'upper'\)/);
-  assert.match(avatar,/packLayerPixels\(frameId,'lower'\)/);
-  assert.match(avatar,/packLayerPixels\(frameId,'shoes'\)/);
-  assert.match(avatar,/packLayerPixels\(frameId,'hair'\)/);
-  assert.match(avatar,/FRAME_HAND_ANCHORS/);
-  assert.match(avatar,/equipmentAnchorAndDirection\(frameId,'weapon'\)/);
-  assert.match(avatar,/equipmentAnchorAndDirection\(frameId,'shield'\)/);
-  assert.match(avatar,/combatEquipmentDepthParts/);
-  assert.match(avatar,/globalCompositeOperation='destination-over'/);
-  assert.match(avatar,/handsVisible=!String\(frameId\|\|''\)\.startsWith\('dead-'\)/);
-  assert.match(avatar,/toolId!=='__none__'/);
-  assert.match(avatar,/aidId!=='__none__'/);
+  assert.match(avatar,/props\?\.weapon/);
+  assert.match(avatar,/props\?\.shield/);
+  assert.doesNotMatch(avatar,/localStorage\.setItem/);
   assert.doesNotMatch(main,/KidscadeAvatarShop\.setState/);
 });
 
 test('avatar schema stays compatible while renderer cache is refreshed',()=>{
-  assert.match(avatar,/const PREVIEW_VERSION='pixel-v3-school-starter-29'/);
-  assert.match(avatar,/version:'pixel-v3-school-starter-29'/);
-  assert.match(avatarHtml,/avatar-pixel-studio\.js\?v=74/);
-  assert.match(html,/cube-architect-world\.js\?v=20261006-armor1/);
+  assert.match(avatar,/kidscade_avatar_v4/);
+  assert.match(avatarHtml,/avatar-v4\.html/);
+  assert.match(html,/cube-architect-world\.js\?v=20261007-homestead2/);
   assert.match(html,/cube-architect-avatar\.js\?v=20261006-armor1/);
-  assert.match(html,/cube-architect\.js\?v=20261006-armor1/);
+  assert.match(html,/cube-architect\.js\?v=20261007-homestead4/);
 });

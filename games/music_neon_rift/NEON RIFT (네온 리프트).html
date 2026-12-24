@@ -101,6 +101,7 @@
     <div id="stageGrid"></div>
   </div>
 </div>
+<script src="../../kidscade-game-sdk.js" data-game-id="music_neon_rift" data-title="NEON RIFT (네온 리프트)" data-shell="false"></script>
 <script>
 (()=>{
 'use strict';
@@ -478,6 +479,7 @@ function reset(){
 let loopRunning=false;
 function ensureLoop(){if(loopRunning)return;loopRunning=true;requestAnimationFrame(loop)}
 function startStage(i=currentStage){
+  window.KidscadeGame?.beginSeasonRun?.();
   initAudio();currentStage=i;menuReturnState=null;stageMenu.classList.add('hidden');reset();centerMsg.classList.add('hidden');S.state='playing';S.lastTime=performance.now();
   const begin=()=>{RhythmClock.start(0);AudioScheduler.reset(0);ensureLoop()};
   if(audio&&audio.state==='suspended')audio.resume().then(begin).catch(begin);else begin();
@@ -486,6 +488,7 @@ function die(){
   if(S.state!=='playing')return;S.state='dead';RhythmClock.pause();S.shake=1.4;S.flash=1;S.glitch=1;sfxCrash();mathPrompt.classList.remove('show');
   const st=stage(),pct=Math.floor(Math.min(100,S.beat/st.length*100));
   centerMsg.classList.remove('hidden');centerMsg.innerHTML='<h1>CRASH!</h1><p>'+st.name+' · 진행도 <b>'+pct+'%</b> · FLOW <b>x'+S.best+'</b> · 점수 <b>'+S.score.toLocaleString()+'</b></p><button id="restartBtn" class="mainBtn">RETRY</button><button id="stageBtn" class="subBtn">STAGES</button>';
+  const rankedProgress=Math.min(99,Math.max(0,pct));window.KidscadeGame?.finishSeasonRun?.(rankedProgress,{completed:true,practice:false,stage:st.id,progress:rankedProgress},centerMsg.querySelector('p'));
   document.getElementById('restartBtn').onclick=()=>startStage(currentStage);document.getElementById('stageBtn').onclick=openStages;
 }
 function resultGrade(){
@@ -502,12 +505,13 @@ function saveResult(){
   localStorage.setItem('neonRiftV2',JSON.stringify(saveV2));return grade;
 }
 function clearLevel(){
-  if(S.state!=='playing')return;S.state='clear';RhythmClock.pause();S.flash=.8;S.shake=.35;sfxClear();mathPrompt.classList.remove('show');cleared.add(stage().id);
+  if(S.state!=='playing')return;S.state='clear';RhythmClock.pause();S.flash=.8;S.shake=.35;sfxClear();mathPrompt.classList.remove('show');cleared.add(stage().id);try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}
   if(stage().id===unlocked&&unlocked<STAGES.length){unlocked++;localStorage.setItem('neonRiftUnlocked',String(unlocked))}
   localStorage.setItem('neonRiftCleared',JSON.stringify([...cleared]));
   const last=currentStage>=STAGES.length-1,grade=saveResult();
   centerMsg.classList.remove('hidden');
   centerMsg.innerHTML='<h2><span class="accent">RIFT CLEARED · '+grade+'</span></h2><p>점수 <b>'+S.score.toLocaleString()+'</b> · 최고 FLOW <b>x'+S.best+'</b><br>SYNC '+S.sync+' · GOOD '+S.good+' · SHARDS '+S.stageShards+'/'+S.totalShards+'</p>'+(last?'':'<button id="nextBtn" class="mainBtn">NEXT STAGE</button>')+'<button id="stageBtn" class="subBtn">STAGES</button>';
+  window.KidscadeGame?.finishSeasonRun?.(100,{completed:true,practice:false,stage:stage().id,progress:100},centerMsg.querySelector('p'));
   if(!last)document.getElementById('nextBtn').onclick=()=>startStage(currentStage+1);document.getElementById('stageBtn').onclick=openStages;
 }
 function performJump(){

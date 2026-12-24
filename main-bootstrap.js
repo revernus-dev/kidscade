@@ -70,23 +70,15 @@
   }
 
   function replaceGameCardsFromCatalog(html, catalog) {
-    const marker = '<div class="game-container" id="game-list">';
-    const markerPos = html.indexOf(marker);
-    if (markerPos < 0) throw new Error('게임 목록 영역을 찾지 못했습니다.');
-
-    const contentStart = markerPos + marker.length;
-    const scriptIndex = html.indexOf('<script', contentStart);
-    const contentEnd = scriptIndex > contentStart ? scriptIndex : html.length;
-    const scope = html.slice(contentStart, contentEnd);
-    const cardPattern = /<a\b(?=[^>]*\bclass\s*=\s*["'][^"']*\bgame-card\b[^"']*["'])[^>]*>[\s\S]*?<\/a>/gi;
-    const legacyCards = scope.match(cardPattern) || [];
-    const remainingMarkup = scope.replace(cardPattern, '');
+    const marker = '<!-- KC_CATALOG_CARDS -->';
+    const list = '<div class="game-container" id="game-list">';
+    const start = html.indexOf(list);
+    const parts = html.split(marker);
+    if (parts.length !== 2 || start < 0 || start >= parts[0].length || html.lastIndexOf(list) !== start) throw new Error('게임 목록 삽입 위치는 하나여야 합니다.');
     const cards = getManagedGames(catalog).map(renderManagedCard).join('');
-
     if (!cards) throw new Error('게임 카탈로그가 비어 있습니다.');
-    if (!legacyCards.length) console.warn('[Kidscade] 레거시 카드가 없는 템플릿을 사용 중입니다. 카탈로그 카드만 렌더링합니다.');
-
-    return html.slice(0, contentStart) + cards + remainingMarkup + html.slice(contentEnd);
+    // The entire slot is catalog-owned. Never retain hand-inserted entries.
+    return html.slice(0, start + list.length) + cards + parts[1];
   }
 
   function applyCompatibilityFixes(html) {
@@ -95,13 +87,10 @@
     html = html.replace('href="age-gate.css"', 'href="' + withVersion('age-gate.css') + '"');
     html = html.replace('src="touch-interaction-guard.js"', 'src="' + withVersion('touch-interaction-guard.js') + '"');
     html = html.replace('src="playtime-state.js"', 'src="' + withVersion('playtime-state.js') + '"');
-    html = html.replace('src="seed-wallet.js"', 'src="' + withVersion('seed-wallet.js') + '"');
     html = html.replace('src="sprout-power.js"', 'src="' + withVersion('sprout-power.js') + '"');
     html = html.replace('src="daily-progress.js"', 'src="' + withVersion('daily-progress.js') + '"');
     html = html.replace('src="daily-ui.js"', 'src="' + withVersion('daily-ui.js') + '"');
     html = html.replace('src="achievement-state.js"', 'src="' + withVersion('achievement-state.js') + '"');
-    html = html.replace('src="shop-state.js"', 'src="' + withVersion('shop-state.js') + '"');
-    html = html.replace('src="shop-ui.js"', 'src="' + withVersion('shop-ui.js') + '"');
     html = html.replace('src="theme-ui.js"', 'src="' + withVersion('theme-ui.js') + '"');
     html = html.replace('src="age-navigation.js"', 'src="' + withVersion('age-navigation.js') + '"');
     const gardenScript = '<scr' + 'ipt src="garden.js"></scr' + 'ipt>';
@@ -133,9 +122,12 @@
   function injectBootPayload(html, catalog) {
     // index.html is replaced with index_base.html, so preserve the deployment
     // build id in the final document for auto-update and diagnostics.
-    if (!/<meta\\s+name=["']kidscade-build["']/i.test(html)) {
+    if (!/<meta\s+name=["']kidscade-build["']/i.test(html)) {
       html = html.replace('</head>', '<meta name="kidscade-build" content="' + escapeHtml(RUNTIME_VERSION) + '"></head>');
     }
+    // Start fetching early; home-v2.js still applies the sheet after the shell styles.
+    const preload = '<link rel="preload" as="style" href="' + escapeHtml(withVersion('home-v2.css')) + '">';
+    html = html.replace('</head>', preload + '</head>');
     const payload = '<scr' + 'ipt>' +
       'window.KidscadeCatalog=' + serializeForInlineScript(catalog) + ';' +
       'window.KidscadeBoot={version:' + JSON.stringify(RUNTIME_VERSION) + ',catalogUrl:' + JSON.stringify(CATALOG_URL) + '};' +
@@ -160,19 +152,18 @@
       'account-session-safety.js',
       'account-ui-runtime.js',
       'account-profile-gate.js',
-      'seed-balance-sync.js',
       'score-display-normalizer.js',
       'ui-clarity-overhaul.js',
       'ui-topbar-compact.js',
-      'seed-house-entry.js',
       'game-registry.js',
       'game-filter.js',
       'catalog-discovery.js',
       'game-cover-placeholders.js',
       'dashboard-recent.js',
-      'game-recommendations.js',
+      'app/platform/local-intervals.js',
       'activity-feed.js',
       'app/features/achievements/game-outcome-profiles.js',
+      'app/features/avatar/avatar-achievement-rewards.js',
       'achievement-catalog.js',
       'achievement-gallery.js',
       'game-frame-shell.js',

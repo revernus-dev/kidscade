@@ -9,15 +9,7 @@
       .find(v=>v&&typeof v.renderPreviewFrame==='function')||null;
   }
   function staticSource(){
-    const saved=safe(()=>localStorage.getItem(PREVIEW_KEY),'');
-    if(saved&&saved.startsWith('data:image'))return saved;
-    const h=host(),svg=safe(()=>typeof h.renderAvatarSVG==='function'?h.renderAvatarSVG():'','');
-    if(svg){
-      const embedded=(svg.match(/<image[^>]+href=["']([^"']+)["']/i)||[])[1];
-      if(embedded&&embedded.startsWith('data:image'))return embedded;
-      return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
-    }
-    return '';
+  return window.KidscadeGameAvatar?.preview()||'';
   }
   class ForgeAvatar{
     constructor(img){

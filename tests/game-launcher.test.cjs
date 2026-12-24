@@ -29,19 +29,14 @@ test('reward calculation preserves the 30-second threshold and standard rewards'
     sessionSec: 29,
     sessionMin: 0,
     durationText: '29초',
-    baseSeeds: 0,
-    rewardSeeds: 0,
     rewardPower: 0
   });
 
   const short = launcher.calculateReward(30, 30);
-  assert.equal(short.rewardSeeds, 3);
   assert.equal(short.rewardPower, 1);
   assert.equal(short.durationText, '30초');
 
   const long = launcher.calculateReward(120, 30);
-  assert.equal(long.baseSeeds, 10);
-  assert.equal(long.rewardSeeds, 10);
   assert.equal(long.rewardPower, 4);
 });
 
@@ -71,6 +66,7 @@ test('open creates a catalog-driven session, remembers the game and opens the if
   assert.equal(session.id, 'demo');
   assert.equal(session.category, 'lang');
   assert.equal(session.href, 'catalog-demo.html');
+  assert.ok(session.profileEventId && session.profileEventId !== session.playEventId);
   assert.match(session.playEventId, /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i);
   assert.equal(remembered, 'demo');
   assert.match(modalPayload.titleText, /카탈로그 데모/);
@@ -119,7 +115,7 @@ test('open blocks aria-disabled cards and missing hrefs before opening', () => {
   assert.equal(missingResult.reason, 'missing-href');
 });
 
-test('close records seeds, sprout power, mission and Seed World session in one lifecycle', () => {
+test('close preserves play rewards without retired missions and garden writes', () => {
   const calls = [];
   const result = launcher.close({
     now: () => 121000,
@@ -137,14 +133,11 @@ test('close records seeds, sprout power, mission and Seed World session in one l
   });
 
   assert.equal(result.sessionSec, 120);
-  assert.equal(result.reward.rewardSeeds, 10);
   assert.equal(result.reward.rewardPower, 4);
   assert.deepEqual(calls.slice(0, 2), [['modal-close'], ['sound', 'close']]);
-  assert.ok(calls.some(call => call[0] === 'coins' && call[1] === 10));
+  assert.equal(calls.some(call => call[0] === 'coins'), false);
   assert.ok(calls.some(call => call[0] === 'power' && call[1] > 0));
-  assert.ok(calls.some(call => call[0] === 'mission'));
-  assert.ok(calls.some(call => call[0] === 'garden' && call[1].seconds === 120));
-  assert.ok(calls.some(call => call[0] === 'garden' && Object.hasOwn(call[1], 'title')));
+  assert.equal(calls.some(call=>['mission','garden'].includes(call[0])),false);
   assert.deepEqual(calls.slice(-2), [['reset'], ['badges']]);
 });
 
@@ -179,7 +172,7 @@ test('close always clears stale session state even when reward persistence throw
     closeModal: () => calls.push('modal-close'),
     checkpointPlayTime: () => calls.push('checkpoint'),
     recordPlay: (session, seconds) => calls.push(['analytics', session.playEventId, seconds]),
-    addCoins: () => { throw new Error('storage failed'); },
+    addSproutPower: () => { throw new Error('storage failed'); },
     showToast: () => calls.push('toast'),
     resetSession: () => calls.push('reset'),
     syncBadges: () => calls.push('badges'),
@@ -240,4 +233,67 @@ test('launcher blocks a second game while the common start screen is pending', (
   });
   assert.equal(result.opened, false);
   assert.equal(result.reason, 'launch-pending');
+});
+
+test('result award capture observes only newly persisted, relevant unlocks and candidate transition',()=>{
+  let state={unlocked:{old:{unlockedAt:1}}},calls=0;
+  const defs={old:{gameId:'high_bridge_builder'},new:{gameId:'high_bridge_builder',title:'별 장갑 조건'},meta:{gameId:'kidscade',title:'첫 기록'},foreign:{gameId:'other',title:'다른 게임'}};
+  const a={loadAchievementState:()=>state,getDefinition:id=>defs[id]};
+  const r={getGameReward:()=>({label:'별 장갑',slot:9,option:4}),inspect:(_s,_o,{achievementState})=>({status:achievementState.unlocked.new?'candidate':'incomplete'})};
+  const d={event:'result',status:'completed',gameId:'high_bridge_builder',resultViewToken:'round-1'};
+  const dispatch=()=>{calls++;state={unlocked:{old:{unlockedAt:1},new:{unlockedAt:2},meta:{unlockedAt:2},foreign:{unlockedAt:2}}}};
+  const got=launcher.captureResultAwards(d,d.gameId,dispatch,a,r);
+  assert.deepEqual(got.unlocked.map(x=>x.id),['new','meta']);
+  assert.equal(got.item.label,'별 장갑');
+  assert.equal(launcher.captureResultAwards(d,d.gameId,dispatch,a,r),null);
+  assert.equal(launcher.captureResultAwards(d,'other',dispatch,a,r),null);
+  assert.equal(launcher.captureResultAwards({...d,status:'failed'},d.gameId,dispatch,a,r),null);
+  assert.equal(calls,4);
+  state={unlocked:{}};
+  assert.equal(launcher.captureResultAwards(d,d.gameId,()=>{},a,r),null,'failed save must not announce');
+  const m={...d,event:'milestone',name:'bridge_crossing'};
+  const milestone=launcher.captureResultAwards(m,d.gameId,dispatch,a,r);
+  assert.equal(milestone.item.label,'별 장갑');
+});
+test('result award receiver rejects stale tokens, wrong sender and account changes',()=>{
+  const fs=require('node:fs'),vm=require('node:vm');
+  const code=fs.readFileSync('app/platform/game-result-awards.js','utf8');
+  const make=()=>({children:[],isConnected:true,hidden:false,textContent:'',
+    append(...nodes){this.children.push(...nodes)},appendChild(node){this.append(node)},
+    setAttribute(){},remove(){this.isConnected=false},closest(){return null}});
+  const node=make();let listen,seq=0;
+  const parent={KidscadeAccount:{account:{role:'student',loginId:'one'}}};
+  const window={parent,location:{origin:'https://local.test'},crypto:{randomUUID:()=>String(++seq)},addEventListener:(_,fn)=>listen=fn};
+  vm.runInNewContext(code,{window,document:{createElement:make}});
+  const api=window.KidscadeResultAwards,first=api.begin(node),second=api.begin(node);
+  const data={type:'kidscade:result-awards',token:second,unlocked:[{id:'a',title:'첫 기록'}],item:{slot:9,option:4,label:'별 장갑'}};
+  const send=(d,source=parent,origin='https://local.test')=>listen({data:d,source,origin});
+  const panel=node.children.at(-1);
+  send({...data,token:first});send(data,{});send(data,parent,'https://other.test');
+  assert.equal(panel.children.length,0);
+  send(data);send(data);
+  assert.equal(panel.children.length,2);
+  assert.equal(panel.hidden,false);
+  parent.KidscadeAccount.account.loginId='two';
+  send(data);assert.equal(panel.isConnected,false);
+  const fresh=api.begin(node);send({type:'kidscade:result-awards-clear'});assert.equal(node.children.at(-1).isConnected,false);
+  assert.notEqual(fresh,second);
+});
+
+test('expanded award capture accepts three games only at their existing result event',()=>{
+  for(const [gameId,event,fields] of [
+    ['high_seed_fc_manager','result',{status:'completed',scope:'campaign'}],
+    ['math_pi_memory','result',{status:'completed',scope:'session'}],
+    ['high_classroom_war_3d','milestone',{name:'wardrobe_goal'}]
+  ]){
+    let state={unlocked:{}};
+    const achievements={loadAchievementState:()=>state,getDefinition:id=>({id,gameId,title:'실제 업적'})};
+    const detail={gameId,event,resultViewToken:'test-1',...fields};
+    const dispatch=()=>{state={unlocked:{new:{unlockedAt:1}}}};
+    const receipt=launcher.captureResultAwards(detail,gameId,dispatch,achievements,null);
+    assert.equal(receipt.unlocked.length,1);
+    assert.equal(launcher.captureResultAwards(detail,gameId,dispatch,achievements,null),null);
+    state={unlocked:{}};
+    assert.equal(launcher.captureResultAwards({...detail,resultViewToken:''},gameId,dispatch,achievements,null),null);
+  }
 });

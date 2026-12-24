@@ -118,6 +118,9 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 .result-spiral{display:block;width:min(320px,100%);aspect-ratio:1.25/1;margin:12px auto;background:#fff;border:1px solid #d8e0e5;border-radius:16px}
 .lab-track{display:none}
 </style>
+<link rel="stylesheet" href="../../app/platform/game-result.css?v=6">
+<script src="../../app/platform/game-result-awards.js?v=2"></script>
+<script src="../../app/platform/personal-rank.js?v=5" data-rank-game="math_pi_memory"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="math_pi_memory" data-title="원주율 외우기" data-shell="true" data-mute="false"></script>
 </head>
 <body>
@@ -143,7 +146,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
     </div>
     <aside class="card stats">
       <div class="stat-title">나의 기록</div>
-      <div class="big-stat"><b id="bestHome">0</b><span>최고 기록 · 소수점 아래 자리</span></div>
+      <div class="big-stat"><b id="bestHome">0</b><span>기기 최고 · 소수점 아래 자리</span><span id="piRankHome" aria-live="polite"></span></div>
       <div class="big-stat"><b id="nextGoal">10</b><span>다음 목표 자리</span></div>
       <div class="stat-title">기록 표지판</div>
       <div class="milestones" id="milestoneList"></div>
@@ -198,9 +201,11 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="burst" id="burst" aria-hidden="true"></div>
 <div class="overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
-  <div class="result">
-    <div class="mini" id="resultTitle">이번 기록</div>
-    <h3><span id="resultDigits">0</span>자리</h3>
+  <div class="result kc-result kc-result-pi">
+    <div class="kr-kicker" id="resultTitle">원주율 외우기 · 도전 결과</div>
+    <div class="kr-hero"><strong><span id="resultDigits">0</span>자리</strong><span>기억한 소수점 아래 숫자</span></div>
+    <div id="piRankResult" role="status"></div>
+    <div id="piAwards" class="kr-summary"></div>
     <div class="newbest" id="newBest">새로운 최고 기록!</div>
     <canvas id="resultSpiral" class="result-spiral" width="520" height="416" aria-label="이번 도전에서 만든 원주율 나선"></canvas>
     <div class="answer-note" id="answerNote"></div>
@@ -220,6 +225,49 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
   var audioOn=true, audioCtx=null, toastTimer=0;
 
   function $(id){return document.getElementById(id)}
+  function student(){
+    try{
+      const a=parent.KidscadeAccount?.account;
+      return a?.role==='student'?a.loginId:null;
+    }catch{return null;}
+  }
+  const owner=student();
+  const key={gameId:'math_pi_memory',metric:'digits',mode:'challenge_v1'};
+  let saved=null,version=0;
+  async function personal(sequence){
+    const result=$('piRankResult');
+    const home=$('piRankHome');
+    const current=++version;
+    result.textContent='';
+    if(!owner||owner!==student()){home.textContent='';return;}
+    const value=sequence?.length;
+    if(value!==undefined && (value===0 || (saved && Date.now()<saved.seasonEnd && value<=saved.lastRun))){
+      result.textContent=home.textContent;
+      return;
+    }
+    if(value)result.textContent='내 기록 저장 중…';
+    try{
+      const url='/api/account/game-records/';
+      const response=value
+        ?await fetch(url+'submit',{method:'POST',headers:{'content-type':'application/json'},
+          body:JSON.stringify({...key,loginId:owner,value,resultReceipt:true,details:{digits:sequence}})})
+        :await fetch(url+'ranking?'+new URLSearchParams(key),{headers:{'x-kidscade-login':owner},cache:'no-store'});
+      const data=await response.json();
+      if(!response.ok||!data.ok||!data.skill)throw Error();
+      if(current!==version||owner!==student())return;
+      if(value)saved={lastRun:value,seasonEnd:data.seasonEnd};
+      const {tier,points,next}=data.skill;
+      home.textContent=points===null?'내 계정 · 배치 전':`내 계정 최고 ${data.best}자리${data.best===1000?"(저장 한도)":""} · ${tier} ${points}점`+
+        (next?` · ${next.tier} 목표 ${next.target}자리`:' · 최고 등급');
+      if(value){
+        result.textContent='';
+        if(typeof window==='undefined'||!window.KidscadeRank?.paintReceipt(result,data))result.textContent=home.textContent;
+      }
+    }catch{
+      if(current===version&&owner===student())(value?result:home).textContent=value?'계정 저장 실패 · 기기 기록을 확인해 주세요.':'계정 기록을 불러오지 못했어요.';
+    }
+  }
+  personal();
   function computePiDigits(count){
     var guard=12;
     var scale=10n**BigInt(count+guard);
@@ -343,11 +391,13 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
   }
   function finishChallenge(wrongDigit){
     if(!running)return; running=false;
+    var resultViewToken=window.KidscadeResultAwards?.begin($("piAwards"));
+    personal(digits.slice(0,1000));
     var count=digits.length, expected=piDigits[count], elapsed=Math.max(.001,(performance.now()-startedAt)/1000), oldBest=best(), result=null;
     soundWrong();drawPiSpiral($("piSpiral"),digits,wrongDigit);$("playCard").classList.remove("flash");void $("playCard").offsetWidth;$("playCard").classList.add("flash");
     try{
       if(window.KidscadeGame&&KidscadeGame.result)result=KidscadeGame.result({
-        scope:"session",status:"completed",score:count,scoreOptions:{higherIsBetter:true,unit:"digits"},
+        scope:"session",status:"completed",resultViewToken,score:count,scoreOptions:{higherIsBetter:true,unit:"digits"},
         mode:"challenge",digits:count,seconds:Number(elapsed.toFixed(2)),digitsPerMinute:Number((count/elapsed*60).toFixed(1))
       });
     }catch(e){}
@@ -367,8 +417,10 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradi
     digits+=d;soundCorrect();renderChallenge();celebrateMilestone(digits.length);
     if(digits.length>=piLimit&&piLimit>=20000){
       running=false;
-      try{KidscadeGame.result({scope:"session",status:"completed",outcome:"clear",score:digits.length,scoreOptions:{unit:"digits"},digits:digits.length})}catch(e){}
-      $("resultDigits").textContent=digits.length;$("answerNote").textContent="준비된 20,000자리를 모두 외웠어요!";$("newBest").classList.add("show");$("resultOverlay").classList.add("show");burst();
+      var resultViewToken=window.KidscadeResultAwards?.begin($("piAwards"));
+      personal(digits.slice(0,1000));
+      try{KidscadeGame.result({scope:"session",status:"completed",resultViewToken,outcome:"clear",score:digits.length,scoreOptions:{unit:"digits"},digits:digits.length})}catch(e){}
+      $("resultDigits").textContent=digits.length;$("answerNote").textContent="준비된 20,000자리를 모두 외웠어요!";$("newBest").classList.add("show");drawPiSpiral($("resultSpiral"),digits);$("resultOverlay").classList.add("show");burst();
     }
   }
   function practiceChunk(){ensurePi(practiceStart+20);return piDigits.slice(practiceStart,practiceStart+5)}

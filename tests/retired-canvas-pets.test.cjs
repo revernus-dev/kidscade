@@ -16,9 +16,9 @@ test('retired canvas pet runtime stays removed from the lobby',()=>{
   assert.doesNotMatch(indexBase,/app\/features\/pet\/(?:canvas|animal)-renderers\.js/);
 });
 
-test('Seed World route and legacy Cube Pets migration stay intact',()=>{
-  assert.match(indexBase,/if \(tabName === 'room'\) \{\s*window\.openKidscadeLifeWorld\?\.\(\);\s*return;/s);
-  assert.match(indexBase,/localStorage\.getItem\('kidscade_sook_canvas_pet'\)/);
+test('Seed World route is retired and archived migration stays intact',()=>{
+  assert.doesNotMatch(indexBase,/openKidscadeLifeWorld|data-sook-panel="room"/);
+  assert.doesNotMatch(indexBase,/localStorage\.getItem\('kidscade_sook_canvas_pet'\)/);
   assert.match(worldV3,/localStorage\.getItem\('kidscade_sook_canvas_pet'\)/);
   assert.match(worldV3,/raw\?\.unlockedPets/);
 });

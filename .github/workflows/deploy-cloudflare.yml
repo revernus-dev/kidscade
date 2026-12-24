@@ -22,9 +22,18 @@ on:
       - "wrangler.jsonc"
       - ".github/workflows/deploy-cloudflare.yml"
   workflow_dispatch:
+    inputs:
+      apply_d1_migrations:
+        description: "Apply remote D1 migrations (separate explicit approval required)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+
+env:
+  KIDSCADE_ORIGIN: https://kidscade.revernus.workers.dev
 
 jobs:
   quality-gate:
@@ -35,12 +44,15 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: "22"
+          package-manager-cache: false
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
@@ -52,10 +64,21 @@ jobs:
         run: npm run build:cloudflare
 
       - name: Run regression tests and audits
-        run: npm run test:ci
+        shell: bash
+        run: |
+          set -euo pipefail
+          live=""
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            live="$(curl -fsS --max-time 8 -H 'Cache-Control: no-cache' \
+              "${KIDSCADE_ORIGIN}/kidscade-version.json?base=$GITHUB_SHA" |
+              node -e 'const b=JSON.parse(require("fs").readFileSync(0,"utf8")).build; if (/^[a-f0-9]{40}$/.test(b)) process.stdout.write(b)' || true)"
+          fi
+          KC_LIVE_BASE="$live" npm run test:ci -- --deploy
 
   deploy:
     needs: quality-gate
+    # New account cutover is opt-in; manual dispatch remains explicit approval.
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.KIDSCADE_REVERNUS_AUTO_DEPLOY == '1') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
@@ -64,12 +87,13 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: "22"
+          package-manager-cache: false
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
@@ -77,28 +101,61 @@ jobs:
       - name: Build Cloudflare artifact
         run: npm run build:cloudflare
 
+      - name: Reject superseded deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "Manual deployment must use main."
+            exit 1
+          fi
+          git fetch --no-tags --depth=20 origin refs/heads/main
+          # Permit intervening non-deployment commits only with proven ancestry.
+          # Inspect history, not just the final tree: a change then revert
+          # must not allow an older build identifier to publish afterward.
+          git merge-base --is-ancestor HEAD FETCH_HEAD || {
+            echo "Cannot establish deployment ancestry; refusing publication."
+            exit 1
+          }
+          newer="$(git log --full-history --format=%H HEAD..FETCH_HEAD -- \
+            'worker/**' 'app/**' 'chibi/**' 'migrations/**' 'scripts/**' \
+            'tests/**' 'games/**' 'data/**' 'assets/**' 'teacher/**' \
+            '*.html' '*.js' '*.css' 'package.json' 'package-lock.json' \
+            'wrangler.jsonc' '.github/workflows/deploy-cloudflare.yml')"
+          if [ -n "$newer" ]; then
+              echo "Deployment superseded by newer main content; no publication attempted."
+              exit 1
+          fi
+
       - name: Verify Cloudflare token identity
         run: npx wrangler whoami
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.REVERNUS_CLOUDFLARE_API_TOKEN }}
 
-      - name: List accessible D1 databases
-        run: npx wrangler d1 list
+      - name: Verify exact revernus D1 binding
+        run: node scripts/check-revernus-d1.cjs --target-only
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.REVERNUS_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.REVERNUS_CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Apply D1 migrations
-        run: npx wrangler d1 migrations apply kidscade-stats --remote
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.apply_d1_migrations == true }}
+        run: npx wrangler d1 migrations apply DB --remote
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.REVERNUS_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.REVERNUS_CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Verify all release migrations before publication
+        run: node scripts/check-revernus-d1.cjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.REVERNUS_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.REVERNUS_CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Deploy Worker and static assets
         run: npx wrangler deploy
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.REVERNUS_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.REVERNUS_CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Verify deployed lobby build
         env:
@@ -109,7 +166,7 @@ jobs:
           echo '[live-check] Checking published Korean Farm catalog, game, and artwork'
           verified=0
           for attempt in $(seq 1 12); do
-            version_json="$(curl -fsS -H 'Cache-Control: no-cache' "https://kidscade.binyoun.workers.dev/kidscade-version.json?verify=${EXPECTED_BUILD}" || true)"
+            version_json="$(curl -fsS -H 'Cache-Control: no-cache' "${KIDSCADE_ORIGIN}/kidscade-version.json?verify=${EXPECTED_BUILD}" || true)"
             if VERSION_JSON="$version_json" EXPECTED_BUILD="$EXPECTED_BUILD" node -e '
               const payload = JSON.parse(process.env.VERSION_JSON || "{}");
               process.exit(payload.build === process.env.EXPECTED_BUILD ? 0 : 1);
@@ -126,16 +183,16 @@ jobs:
             exit 1
           fi
 
-          curl -fsS -H 'Cache-Control: no-cache' "https://kidscade.binyoun.workers.dev/?verify=${EXPECTED_BUILD}" -o /tmp/kidscade-home.html
+          curl -fsS -H 'Cache-Control: no-cache' "${KIDSCADE_ORIGIN}/?verify=${EXPECTED_BUILD}" -o /tmp/kidscade-home.html
           grep -q 'window.KidscadeCatalog=' /tmp/kidscade-home.html
           if grep -q 'main-bootstrap\.js' /tmp/kidscade-home.html; then
             echo "Production lobby unexpectedly contains the destructive runtime bootstrap."
             exit 1
           fi
-          curl -fsS -H 'Cache-Control: no-cache' "https://kidscade.binyoun.workers.dev/home-v2.js?verify=${EXPECTED_BUILD}" -o /dev/null
+          curl -fsS -H 'Cache-Control: no-cache' "${KIDSCADE_ORIGIN}/home-v2.js?verify=${EXPECTED_BUILD}" -o /dev/null
           # Korean Farm was previously merged but hidden because no catalog record existed.
           # Verify the newly published lobby actually exposes its game entry and artwork.
-          curl -fsS -H 'Cache-Control: no-cache' "https://kidscade.binyoun.workers.dev/data/games.json?verify=${EXPECTED_BUILD}" -o /tmp/kidscade-games.json
+          curl -fsS -H 'Cache-Control: no-cache' "${KIDSCADE_ORIGIN}/data/games.json?verify=${EXPECTED_BUILD}" -o /tmp/kidscade-games.json
           node -e '
             const fs = require("node:fs");
             const catalog = JSON.parse(fs.readFileSync("/tmp/kidscade-games.json", "utf8"));
@@ -147,9 +204,9 @@ jobs:
               process.exit(1);
             }
           '
-          curl -fsSL "https://kidscade.binyoun.workers.dev/games/korean-farm/index.html?verify=${EXPECTED_BUILD}" -o /tmp/kidscade-korean-farm.html
+          curl -fsSL "${KIDSCADE_ORIGIN}/games/korean-farm/index.html?verify=${EXPECTED_BUILD}" -o /tmp/kidscade-korean-farm.html
           grep -q 'data-game-id="korean_farm"' /tmp/kidscade-korean-farm.html
-          curl -fsS "https://kidscade.binyoun.workers.dev/assets/gate-image/korean_farm_cover.webp?verify=${EXPECTED_BUILD}" -o /tmp/kidscade-korean-farm-cover.webp
+          curl -fsS "${KIDSCADE_ORIGIN}/assets/gate-image/korean_farm_cover.webp?verify=${EXPECTED_BUILD}" -o /tmp/kidscade-korean-farm-cover.webp
           node -e '
             const data = require("node:fs").readFileSync("/tmp/kidscade-korean-farm-cover.webp");
             if (data.length < 12 || data.toString("ascii", 0, 4) !== "RIFF" || data.toString("ascii", 8, 12) !== "WEBP") {
@@ -161,9 +218,9 @@ jobs:
           # Confirm the actual deployed HTML references downloadable icon binaries.
           favicon_path="$(grep -oE '/favicon-[0-9a-f]{12}\.png' /tmp/kidscade-home.html | head -n 1)"
           touch_path="$(grep -oE '/apple-touch-icon-[0-9a-f]{12}\.png' /tmp/kidscade-home.html | head -n 1)"
-          curl -fsS "https://kidscade.binyoun.workers.dev${favicon_path}" -o /tmp/kidscade-favicon.png
-          curl -fsS "https://kidscade.binyoun.workers.dev${touch_path}" -o /tmp/kidscade-apple-touch.png
-          curl -fsS "https://kidscade.binyoun.workers.dev/favicon.ico" -o /tmp/kidscade-favicon.ico
+          curl -fsS "${KIDSCADE_ORIGIN}${favicon_path}" -o /tmp/kidscade-favicon.png
+          curl -fsS "${KIDSCADE_ORIGIN}${touch_path}" -o /tmp/kidscade-apple-touch.png
+          curl -fsS "${KIDSCADE_ORIGIN}/favicon.ico" -o /tmp/kidscade-favicon.ico
           node -e '
             const fs = require("node:fs");
             for (const path of ["/tmp/kidscade-favicon.png", "/tmp/kidscade-apple-touch.png"]) {
@@ -175,7 +232,7 @@ jobs:
           '
 
 
-          teacher_url="https://kidscade.binyoun.workers.dev/teacher/character-3d-studio.html?verify=${EXPECTED_BUILD}"
+          teacher_url="${KIDSCADE_ORIGIN}/teacher/character-3d-studio.html?verify=${EXPECTED_BUILD}"
           curl -fsS -D /tmp/kidscade-teacher.headers -H 'Cache-Control: no-cache' "$teacher_url" -o /tmp/kidscade-teacher.html
           grep -q 'data-layout-version="left-rail-no-scroll-v4"' /tmp/kidscade-teacher.html
           grep -q 'value="kidscade_male_hair_short"' /tmp/kidscade-teacher.html
@@ -184,15 +241,18 @@ jobs:
 
           echo "Production lobby and teacher studio smoke checks passed for ${EXPECTED_BUILD:0:12}."
 
+      - name: Anonymous account and Google configuration smoke
+        run: node scripts/live-account-readiness-smoke.mjs
+
       - name: Static smoke — verify every gate image
         env:
-          SITE_URL: https://kidscade.binyoun.workers.dev/
+          SITE_URL: ${{ env.KIDSCADE_ORIGIN }}/
           EXPECTED_BUILD: ${{ github.sha }}
         run: node scripts/live-gate-image-smoke.mjs
 
       - name: Browser smoke — gate images, account UI, and home toggle
         env:
-          SITE_URL: https://kidscade.binyoun.workers.dev/
+          SITE_URL: ${{ env.KIDSCADE_ORIGIN }}/
           EXPECTED_BUILD: ${{ github.sha }}
           SMOKE_HARD_TIMEOUT_MS: "90000"
         run: timeout 100s node scripts/live-home-toggle-smoke.mjs

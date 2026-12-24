@@ -36,10 +36,12 @@ function drawBlueprint(){
  el.partName.textContent=part.name;
  el.partInstruction.textContent=part.instruction;
 }
-function newPuzzle(nextPart=false){
+function newPuzzle(nextPart=false,requestedId=null){
+ clearMeasure();
+ const choices=$('#nextOrders');choices.hidden=true;choices.replaceChildren();
  sequence++;
  if(!nextPart){
-   state.commission=O.create(state.orders,state.mode,progress.crafted);
+   state.commission=O.create(state.orders,state.mode,progress.crafted,requestedId);
    state.parts=V.parts(state.commission.item.id).slice(0,state.mode==='rush'?1:2);
    state.partIndex=0;state.partQuality=[];state.partLengths=[];state.orderStrikes=0;state.bestTotal=0;state.allPerfect=true;
    el.customer.textContent=state.commission.customer.name;el.customerIcon.textContent='';
@@ -57,11 +59,25 @@ function newPuzzle(nextPart=false){
  el.meta.textContent='최단 '+state.puzzle.bestStrikes+'번 가공';el.op.textContent='?';el.equation.textContent='금속 두 개를 모루에 올려요';drawBlueprint();render();
  if(state.orders===0&&state.partIndex===0&&state.mode==='practice')toast('금속을 모루에 올려 붙이거나, 재단대에서 잘라 보세요!',2700)
 }
+function updateWorkshop(){
+ const tier=S.workshopTier(progress);
+ document.body.dataset.workshopTier=String(tier.level);
+ for(const id of Object.keys(progress.upgrades))document.body.dataset[id]=String(progress.upgrades[id]);
+ $('#workshopRank').textContent='Lv.'+tier.level+' '+tier.label;
+ const detail=tier.next===null?'모든 설비 강화 완료':'설비 강화 '+tier.points+'/'+tier.next+' · 다음 등급';
+ $('#workshopRankProgress').textContent=detail;
+ $('#shopWorkshopRank').textContent='Lv.'+tier.level+' '+tier.label+' · '+detail;
+}
+function clearMeasure(){const node=$('#measureResult');node.hidden=true;node.replaceChildren()}
+function showMeasure(op,a,b,result){
+ if(state.mode==='rush')return;
+ const node=$('#measureResult');node.innerHTML=M.comparisonMarkup(op,a,b,result);node.hidden=false;
+}
 function render(){
  document.body.dataset.phase=state.phase;
+ updateWorkshop();
  document.body.dataset.heat=String(Math.max(1,state.heat));
  document.body.dataset.mode=state.mode;
- for(const id of Object.keys(progress.upgrades))document.body.dataset[id]=String(progress.upgrades[id]);
  el.order.textContent=state.orders;el.score.textContent=state.score;el.gold.textContent=progress.gold+' G';el.heat.textContent='🔥'.repeat(Math.max(1,state.heat));renderTimer();
  el.chainLabel.textContent='🔥 연속 '+state.combo+'회 · '+(3-state.combo%3)+'회 뒤 +25 G';
  el.chainFill.style.width=(state.combo%3/3*100)+'%';
@@ -73,7 +89,7 @@ function render(){
  [el.slotA,el.slotB].forEach((slot,i)=>{
    const id=state.slots[i],p=id?state.pieces.get(id):null;slot.classList.toggle('filled',!!p);slot.innerHTML=p?'<span class="piece '+(p.prefer==='decimal'?'decimal':'')+'">'+pieceHTML(p)+'</span>':'<span>'+(i+1)+'</span>';
  });
- if(state.slots[0]&&state.slots[1]){const a=state.pieces.get(state.slots[0]),b=state.pieces.get(state.slots[1]);el.equation.textContent=pieceDisplay(a)+'  ?  '+pieceDisplay(b)+'  =  ?'}else el.equation.textContent='금속 두 개를 모루에 올려요';
+ if(state.slots[0]&&state.slots[1]){const a=state.pieces.get(state.slots[0]),b=state.pieces.get(state.slots[1]);el.equation.textContent=pieceDisplay(a)+'  ?  '+pieceDisplay(b)+'  =  ?'}else el.equation.textContent=state.slots[0]||state.slots[1]?'재단하거나 두 번째 재료를 선택하세요.':'재료를 선택해 모루에 올리세요.';
  const selected=state.slots[0]?state.pieces.get(state.slots[0]):null;
  el.cutStatus.textContent=selected?'선택한 금속 '+pieceDisplay(selected)+'을 원하는 비율로 잘라 보세요.':'첫 번째 모루 칸에 금속을 올려 재단하세요.';
  el.cutPreview.innerHTML=selected?M.markup(selected.value):'';
@@ -99,22 +115,25 @@ function renderShop(){
  }
  el.collectionGrid.innerHTML='';
  const unlocked=O.unlockedItems(progress.crafted);el.collectionCount.textContent=unlocked.length+'/'+O.ITEMS.length+'종 해금';
+ const filter=$('#collectionFilter').value;
  for(const item of O.ITEMS){
+   if(filter!=='all'&&item.category!==filter)continue;
    const open=progress.crafted>=item.unlockAt,count=progress.collection[item.id]||0;
    const card=shopCard(el.collectionGrid,'collection-card'+(open?'':' locked'),
-     open?item.name:'미발견 제작품',open?'제작 '+count+'개':'누적 '+item.unlockAt+'개 제작 시 해금');
+     open?item.name:'미발견 제작품',open?'제작 '+count+'개'+(progress.bestQuality?.[item.id]?' · 최고 '+progress.bestQuality[item.id]+'점':''):'누적 '+item.unlockAt+'개 제작 시 해금');
    if(open){
      const picture=document.createElement('div');picture.className='shop-product-art';
-     const src=V.sprite(item.id);
-     picture.innerHTML=src?'<img class="shop-sprite" src="'+src+'" alt="'+item.name+' 제작품 그림">':V.model(item.id,2);
+     picture.innerHTML=V.model(item.id,2);
      card.appendChild(picture);
+     const sprite=V.sprite(item.id);
+     if(sprite&&!['sword','shield'].includes(item.id)){const icon=document.createElement('img');icon.className='collection-material-icon';icon.src=sprite;icon.alt='';card.appendChild(icon);}
    }
    if(count){const mark=document.createElement('span');mark.className='collection-made';mark.textContent='완성 ✓';card.appendChild(mark)}
  }
 }
 function openShop(){
  if(!state.running||state.busy||state.phase!=='math'||state.mode==='rush')return;
- state.phase='shop';render();renderShop();el.shop.classList.add('open');el.shopClose.focus();play('select',.25);
+ clearMeasure();state.phase='shop';render();renderShop();el.shop.classList.add('open');el.shopClose.focus();play('select',.25);
 }
 function closeShop(){
  if(state.phase!=='shop')return;
@@ -134,6 +153,7 @@ function renderTimer(){
 }
 function putInSlot(id,index=null){
  if(state.busy||state.phase!=='math'||!state.pieces.has(id))return;
+ clearMeasure();
  const old=state.slots.indexOf(id);if(old>=0)state.slots[old]=null;
  if(index==null)index=state.slots[0]?1:0;
  if(state.slots[index]&&state.slots[index]!==id){const other=index?0:1;if(!state.slots[other])state.slots[other]=state.slots[index];else state.slots[index]=null}
@@ -152,10 +172,12 @@ function cutPiece(parts){
  play('whoosh',.27);play('impact',.3);render();
  const station=$('#cutStation');station.classList.remove('cutting');void station.offsetWidth;station.classList.add('cutting');
  setTimeout(()=>station.classList.remove('cutting'),480);
- toast(pieceDisplay(piece)+' → '+E.display(result.left,'fraction')+' + '+E.display(result.right,'fraction')+'로 재단했어요!',2200);
+ el.equation.textContent=pieceDisplay(piece)+' = '+E.display(result.left,'fraction')+' + '+E.display(result.right,'fraction');
+ showMeasure('cut',piece.value,result.left,result.right);
+ toast(el.equation.textContent+' · 재단 완료!',2200);
  if(E.eq(result.left,state.puzzle.target)||E.eq(result.right,state.puzzle.target)){
-   const token=sequence;state.busy=true;
-   setTimeout(()=>{if(token===sequence&&state.running&&state.phase==='math')beginCraft()},760);
+   const token=sequence;state.busy=true;el.equation.textContent+=' · 목표 달성!';
+   setTimeout(()=>{if(token===sequence&&state.running&&state.phase==='math')beginCraft()},state.mode==='rush'?760:1250);
  }
 }
 $$('[data-cut]').forEach(button=>button.addEventListener('click',()=>cutPiece(Number(button.dataset.cut))));
@@ -170,7 +192,7 @@ function bindPiece(node,id){
  node.addEventListener('pointercancel',()=>{ghost?.remove();ghost=null})
  node.addEventListener('click',()=>{if(Date.now()-(node._pointerAt||0)>350)putInSlot(id)});
 }
-$$('.slot').forEach(slot=>slot.addEventListener('click',()=>{if(state.phase!=='math'||state.busy)return;const i=Number(slot.dataset.slot);if(state.slots[i]){state.slots[i]=null;play('select',.2);render()}}));
+$$('.slot').forEach(slot=>slot.addEventListener('click',()=>{if(state.phase!=='math'||state.busy)return;const i=Number(slot.dataset.slot);if(state.slots[i]){clearMeasure();state.slots[i]=null;play('select',.2);render()}}));
 function bindTools(){
  $$('.tool').forEach(btn=>{
    let active=false,moved=false,sx=0,sy=0;
@@ -202,14 +224,17 @@ function forge(op){
    impactFx();play('impact',.48);
    state.pieces.delete(aId);state.pieces.delete(bId);state.slots=[null,null];
    const prefer=(a.prefer==='decimal'&&b.prefer==='decimal'&&E.isTerminating(value))?'decimal':'fraction';
-   const p={id:'r'+(++state.resultSeq),value,prefer};state.pieces.set(p.id,p);showResult(p,op);play('drop',.28);render();
-   if(E.eq(value,state.puzzle.target))setTimeout(()=>{if(token===sequence&&state.running)beginCraft()},320);else {toast('새 재료 '+pieceDisplay(p)+' 제작!');setTimeout(()=>{if(token===sequence)state.busy=false},220)}
+   const p={id:'r'+(++state.resultSeq),value,prefer};state.pieces.set(p.id,p);play('drop',.28);render();showResult(p,op);el.equation.textContent=pieceDisplay(a)+' '+op+' '+pieceDisplay(b)+' = '+pieceDisplay(p);
+   showMeasure(op,a.value,b.value,value);
+   if(E.eq(value,state.puzzle.target)){el.equation.textContent+=' · 목표 달성!';setTimeout(()=>{if(token===sequence&&state.running)beginCraft()},state.mode==='rush'?320:1250)}else {toast('새 재료 '+pieceDisplay(p)+' 제작!');setTimeout(()=>{if(token===sequence)state.busy=false},220)}
  },cfg.duration*cfg.hit);
  setTimeout(()=>{if(token===sequence&&!E.eq(value,state.puzzle.target))state.busy=false},cfg.duration+100)
 }
 function beginCraft(){
+ const profile=F.profileFor(state.commission.item.family,state.partIndex,state.mode);
  state.phase='craft';state.craft=F.create({furnaceLevel:progress.upgrades.furnace,hammerLevel:progress.upgrades.hammer,
-   basePumps:state.partIndex===0?3:2,hammerCount:2});state.busy=false;state.craftStart=performance.now();
+   basePumps:profile.pumps,hammerCount:profile.hits,center:profile.center,period:profile.period,window:profile.window});
+ state.craft.label=profile.label;state.busy=false;state.craftStart=performance.now();
  el.craftName.textContent=state.parts[state.partIndex].name+' · '+state.commission.item.name;
  el.craftProduct.innerHTML=V.model(state.commission.item.id,state.partIndex,[...state.partLengths,state.puzzle.target]);
  el.craftScene.dataset.family=state.commission.item.family;el.craftScene.dataset.grade='';
@@ -232,7 +257,7 @@ let markerFrame=0;
 function stopMarker(){cancelAnimationFrame(markerFrame);markerFrame=0}
 function tickMarker(){
  if(state.phase!=='craft'||state.craft?.stage!=='hammer')return;
- const timing=((performance.now()-state.craftStart)/1500)%1;
+ const timing=((performance.now()-state.craftStart)/state.craft.period)%1;
  el.craftMarker.style.left=(timing*100)+'%';
  markerFrame=requestAnimationFrame(tickMarker);
 }
@@ -241,7 +266,7 @@ function updateCraft(){
  el.craftScene.dataset.stage=c.stage;el.craftMeter.classList.toggle('timing',c.stage==='hammer');
  el.craftScene.style.setProperty('--forgeHeat',String(c.pumps/c.requiredPumps));
  el.craftScene.style.setProperty('--forgeReveal',c.stage==='heat'?'100%':c.stage==='hammer'?(100-c.hits/c.requiredHits*100)+'%':'0%');
- el.craftMeter.style.setProperty('--hammerStart',String((.75-c.timingWindow/2)*100)+'%');
+ el.craftMeter.style.setProperty('--hammerStart',String((c.timingCenter-c.timingWindow/2)*100)+'%');
  el.craftMeter.style.setProperty('--hammerWidth',String(c.timingWindow*100)+'%');
  renderHammerHits();
  stopMarker();
@@ -254,7 +279,7 @@ function updateCraft(){
    el.craftInstruction.textContent='왼쪽 화로 장비를 '+c.requiredPumps+'번 눌러 금속을 붉게 달궈요.';
    el.craftFill.style.width=(c.pumps/c.requiredPumps*100)+'%';el.craftStatus.textContent='🔥 가열 '+c.pumps+'/'+c.requiredPumps;el.craftAction.textContent='화로 달구기';
  }else if(c.stage==='hammer'){
-   el.craftStep.textContent='제작 2/3 · 망치질';el.craftTitle.textContent='지금이야! 달궈진 금속을 두드려요';
+   el.craftStep.textContent='제작 2/3 · 망치질';el.craftTitle.textContent=c.label+' · 표식에 맞춰 두드려요';
    el.craftInstruction.textContent='움직이는 표식이 노란 구간에 왔을 때 망치를 내려치세요.';
    el.craftFill.style.width='0%';el.craftStatus.textContent='🔨 망치질 '+c.hits+'/'+c.requiredHits;el.craftAction.textContent='망치 내려치기';
    if(!markerFrame)markerFrame=requestAnimationFrame(tickMarker);
@@ -270,7 +295,7 @@ function craftAction(){
  if(state.phase==='part-reveal'){state.partIndex++;newPuzzle(true);return}
  if(state.phase==='deliver'){awardOrder();return}
  if(state.phase!=='craft')return;
- const before=state.craft.stage,timing=((performance.now()-state.craftStart)/1500)%1;
+ const before=state.craft.stage,timing=((performance.now()-state.craftStart)/state.craft.period)%1;
  F.act(state.craft,timing);
  if(before==='heat'){
    play('whoosh',.25+state.craft.pumps*.06);
@@ -318,7 +343,7 @@ function completePart(){
 function awardOrder(){
  if(state.phase!=='deliver')return;
  const perfect=state.allPerfect,quality=Math.round(state.partQuality.reduce((a,b)=>a+b,0)/Math.max(1,state.partQuality.length)),rank=F.qualityRank(quality);
- state.phase='award';state.orders++;state.combo++;state.heat=Math.min(5,1+Math.floor(state.combo/2));
+ state.phase='award';state.orders++;if(state.orders===1){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}state.combo++;state.heat=Math.min(5,1+Math.floor(state.combo/2));
  el.deliverBtn.disabled=true;el.customerBay.classList.add('pleased');el.customerSpeech.textContent=state.commission.item.reaction;
  const streakBonus=state.combo%3===0?25:0,streakScore=streakBonus?120:0;
  const bonusTime=state.mode==='rush'&&perfect&&rank.id==='masterpiece'?Math.min(3,Math.max(0,90-state.time)):0;
@@ -327,7 +352,7 @@ function awardOrder(){
  const gain=100+state.heat*15+(perfect?90:0)+Math.round(quality*.2)+(state.mode==='rush'?Math.min(50,speed):0)+streakScore+Math.max(0,state.parts.length-1)*30;
  const baseEarned=30+state.bestTotal*10+Math.round(quality/5)+rank.goldBonus;
  const earned=Math.round(baseEarned*(1+progress.upgrades.counter*.15))+streakBonus,priorCrafted=progress.crafted;
- state.score+=gain;progress=S.reward(progress,state.commission.item.id,earned);
+ state.score+=gain;progress=S.reward(progress,state.commission.item.id,earned,quality);
  const newlyUnlocked=O.ITEMS.filter(item=>item.unlockAt>priorCrafted&&item.unlockAt<=progress.crafted);
  avatar?.celebrate();play(rank.id==='masterpiece'?'fanfare':perfect?'woo':'yay',.45);saveBest();render();
  el.craftScene.dataset.stage='done';el.craftScene.dataset.grade=rank.id;el.craftStep.textContent='주문 완성!';
@@ -343,15 +368,29 @@ function awardOrder(){
  if(bonusTime)events.push('⏱️ 완벽한 러시 제작! +'+Math.round(bonusTime*10)/10+'초');
  el.craftTip.textContent=events.length?events.join(' · '):'공방 총 제작품 '+progress.crafted+'개 · 보유 '+progress.gold+' G';
  stopMarker();
+ if(state.mode==='practice')renderNextOrders();
  if(state.mode==='rush'){
    const token=sequence;setTimeout(()=>{if(token===sequence&&state.phase==='award'&&state.running)advanceOrder()},1600);
  }
 }
-function advanceOrder(){
+function renderNextOrders(){
+ const list=$('#nextOrders');list.replaceChildren();
+ const label=document.createElement('strong');label.textContent='다음 의뢰 선택';list.appendChild(label);
+ for(const item of O.choices(state.orders,progress.crafted,state.commission.item.id)){
+   const button=document.createElement('button');button.type='button';button.className='next-order';
+   const picture=document.createElement('span');picture.className='next-order-art';picture.innerHTML=V.model(item.id,2);
+   const name=document.createElement('span');name.textContent=item.name;
+   const skill=document.createElement('small');skill.textContent=F.profileFor(item.family,0,'practice').label;
+   const text=document.createElement('span');text.append(name,skill);button.append(picture,text);
+   button.addEventListener('click',()=>advanceOrder(item.id));list.appendChild(button);
+ }
+ list.hidden=false;
+}
+function advanceOrder(requestedId=null){
  if(state.phase!=='award'||!state.running)return;
  el.craft.classList.remove('open');
  if(state.mode==='master')finish('마스터 주문 성공!','정밀 주문 완성 · 총 '+state.orderStrikes+'번 가공','👑');
- else newPuzzle();
+ else newPuzzle(false,requestedId);
 }
 function hint(){
  if(state.phase!=='math')return;
@@ -360,10 +399,10 @@ function hint(){
  if(step)toast('힌트: '+E.display(step.a,'fraction')+' '+step.op+' '+E.display(step.b,'fraction')+' 재료를 사용해 보세요.',2600);
  else toast('재료가 많이 바뀌었어요. 되돌리거나 주문 다시를 눌러 보세요.',2800)
 }
-function undo(){if(state.busy||state.phase!=='math'||!state.history.length)return;sequence++;restore(state.history.pop());state.combo=0;state.heat=1;play('select',.2);toast('되돌렸어요. 천천히 다시 만들어 보세요!')}
+function undo(){if(state.busy||state.phase!=='math'||!state.history.length)return;clearMeasure();sequence++;restore(state.history.pop());state.combo=0;state.heat=1;play('select',.2);toast('되돌렸어요. 천천히 다시 만들어 보세요!')}
 function restartOrder(){
  if(state.busy||state.phase!=='math'||!state.puzzle)return;
- sequence++;state.pieces=new Map(state.puzzle.materials.map(p=>[p.id,{...p}]));state.slots=[null,null];state.history=[];state.strikes=0;state.combo=0;state.heat=1;
+ clearMeasure();sequence++;state.pieces=new Map(state.puzzle.materials.map(p=>[p.id,{...p}]));state.slots=[null,null];state.history=[];state.strikes=0;state.combo=0;state.heat=1;
  el.op.textContent='?';render();toast('같은 주문을 처음부터 다시 시작해요.');
 }
 function saveBest(){if(state.mode!=='rush')return;try{const k='kidscade_fraction_smith_best_v1',prev=Number(localStorage.getItem(k)||0);if(state.score>prev)localStorage.setItem(k,String(state.score))}catch(_){}}
@@ -373,7 +412,7 @@ function start(mode){
  el.start.classList.remove('open');el.finish.classList.remove('open');el.craft.classList.remove('open');el.shop.classList.remove('open');newPuzzle();
  if(mode==='rush'){let last=performance.now();state.timerId=setInterval(()=>{const now=performance.now();state.time-=Math.max(0,(now-last)/1000);last=now;if(state.time<=0){state.time=0;renderTimer();finish('러시 종료!','완성한 주문 '+state.orders+'개 · 최고 HEAT '+state.heat,'🔥')}else renderTimer()},200)}
 }
-function finish(title,text,icon='⚒️'){if(!state.running)return;sequence++;state.phase='finish';state.running=false;state.busy=false;stopMarker();clearInterval(state.timerId);el.craft.classList.remove('open');saveBest();play('fanfare',.42);$('#finishIcon').textContent=icon;el.finishTitle.textContent=title;el.finishText.textContent=text;el.finishScore.textContent=state.score+'점 · '+progress.gold+' G 보유';el.finish.classList.add('open')}
+function finish(title,text,icon='⚒️'){if(!state.running)return;sequence++;state.phase='finish';$('#nextOrders').hidden=true;state.running=false;state.busy=false;stopMarker();clearInterval(state.timerId);el.craft.classList.remove('open');saveBest();play('fanfare',.42);$('#finishIcon').textContent=icon;el.finishTitle.textContent=title;el.finishText.textContent=text;el.finishScore.textContent=state.score+'점 · '+progress.gold+' G 보유';el.finish.classList.add('open')}
 $$('[data-mode]').forEach(b=>b.addEventListener('click',()=>start(b.dataset.mode)));el.hint.addEventListener('click',hint);el.undo.addEventListener('click',undo);el.restart.addEventListener('click',restartOrder);el.shopBtn.addEventListener('click',openShop);el.shopClose.addEventListener('click',closeShop);el.craftAction.addEventListener('click',craftAction);
 $$('[data-station]').forEach(button=>button.addEventListener('click',()=>{if(state.phase==='craft'&&button.dataset.station===state.craft?.stage)craftAction()}));
 el.deliverBtn.addEventListener('click',()=>{if(state.phase==='deliver')awardOrder()});
@@ -404,6 +443,9 @@ addEventListener('keydown',ev=>{
  if(ev.key==='1')forge('+');else if(ev.key==='2')forge('-');else if(ev.key==='3')forge('×');else if(ev.key==='4')forge('÷');
  else if(ev.key.toLowerCase()==='z')undo();else if(ev.key.toLowerCase()==='r')restartOrder();
 });
+for(const [id,name] of Object.entries(O.CATEGORIES)){const opt=document.createElement('option');opt.value=id;opt.textContent=name;$('#collectionFilter').appendChild(opt)}
+$('#collectionFilter').addEventListener('change',renderShop);
+updateWorkshop();
 el.savedProgress.textContent='지금까지 완성한 제품 '+progress.crafted+'개 · 보유 골드 '+progress.gold+' G';
 $$('.tool').forEach(button=>{button.querySelector('.tool-art').innerHTML=V.tool(button.dataset.op)});
 bindTools();

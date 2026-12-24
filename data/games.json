@@ -2,6 +2,331 @@
   "schemaVersion": 7,
   "games": [
     {
+      "id": "lotto_simulator",
+      "achievements": false,
+      "addedAt": "2026-12-21T11:20:00+09:00",
+      "title": "로또 시뮬레이터",
+      "href": "games/lotto-simulator/index.html",
+      "category": "math",
+      "age": "high",
+      "ages": [
+        "high",
+        "low"
+      ],
+      "icon": "🎱",
+      "cover": "assets/gate-image/lotto_simulator.svg",
+      "description": "45개 중 6개를 고르면 몇 개나 맞을까요? 같은 번호로 1만 번까지 추첨하며 확률을 실험해요.",
+      "subject": "math",
+      "genre": "simulation",
+      "difficulty": "easy",
+      "sessionMinutes": 3,
+      "players": [
+        "solo"
+      ],
+      "input": [
+        "touch",
+        "keyboard"
+      ],
+      "qualityStatus": "standard",
+      "classroom": true
+    },
+    {
+      "id": "clap_369",
+      "achievements": false,
+      "addedAt": "2026-12-16T01:39:00+09:00",
+      "title": "369! 짝짝짝!",
+      "href": "games/clap-369/index.html",
+      "category": "math",
+      "age": "low",
+      "ages": [
+        "low",
+        "high"
+      ],
+      "icon": "👏",
+      "cover": "assets/gate-image/clap_369.svg",
+      "description": "CPU 친구들과 숫자 릴레이! 다음 숫자를 직접 입력하거나 3·6·9 개수만큼 박수를 치세요. 클래식 기록 도전, 생존전, 연습 모드를 즐겨요.",
+      "subject": "math",
+      "genre": "rhythm",
+      "difficulty": "medium",
+      "sessionMinutes": 3,
+      "players": [
+        "solo"
+      ],
+      "input": [
+        "touch",
+        "keyboard"
+      ],
+      "qualityStatus": "standard",
+      "classroom": true
+    },
+    {
+      "id": "click_to_best",
+      "achievements": false,
+      "addedAt": "2026-12-14T12:30:00+09:00",
+      "title": "Click to Best",
+      "href": "games/click-to-best/index.html",
+      "category": "trivia",
+      "age": "low",
+      "ages": [
+        "low",
+        "high"
+      ],
+      "icon": "💎",
+      "description": "화면을 톡톡 눌러 경험치를 모으세요. 티어가 오르면 한 번에 얻는 경험치도 늘어나요. 어디까지 올라갈 수 있을까요?",
+      "subject": "thinking",
+      "genre": "simulation",
+      "difficulty": "easy",
+      "sessionMinutes": 5,
+      "players": [
+        "solo"
+      ],
+      "input": [
+        "touch"
+      ],
+      "qualityStatus": "standard",
+      "classroom": false
+    },
+    {
+      "id": "matter_playground",
+      "achievements": false,
+      "addedAt": "2026-12-08T23:10:00+09:00",
+      "title": "물질 놀이터",
+      "href": "games/matter-playground/index.html",
+      "category": "trivia",
+      "age": "high",
+      "ages": [
+        "low",
+        "high"
+      ],
+      "icon": "🧪",
+      "cover": "assets/gate-image/matter_playground.webp",
+      "description": "모래와 물을 섞고, 비 내리는 연못을 만들고, 물 위에 블록을 띄워 봐요. 정답도 제한 시간도 없는 자유 실험실.",
+      "subject": "science",
+      "genre": "sandbox",
+      "difficulty": "easy",
+      "sessionMinutes": 8,
+      "players": [
+        "solo"
+      ],
+      "input": [
+        "touch",
+        "keyboard"
+      ],
+      "qualityStatus": "standard",
+      "classroom": true
+    },
+    {
+      "id": "another_earth",
+      "addedAt": "2026-12-03T00:00:00+09:00",
+      "title": "또 다른 지구",
+      "href": "games/another-earth/index.html",
+      "category": "trivia",
+      "age": "high",
+      "ages": [
+        "high"
+      ],
+      "icon": "🌍",
+      "description": "지중해와 동아시아 등 여섯 지도에서 가상 국가의 천 년을 관찰해요. 건국·독립·병합 때 나라 이름을 짓고, 교역 협정으로 갈라진 역사를 비교해 보세요.",
+      "subject": "social",
+      "genre": "simulation",
+      "difficulty": "easy",
+      "sessionMinutes": 5,
+      "players": [
+        "solo"
+      ],
+      "input": [
+        "touch",
+        "keyboard"
+      ],
+      "qualityStatus": "standard",
+      "classroom": true
+    },
+    {
+      "id": "hell_departure",
+      "addedAt": "2026-12-02T00:00:00+09:00",
+      "title": "지옥출발",
+      "href": "games/hell-departure/index.html",
+      "category": "trivia",
+      "age": "high",
+      "ages": [
+        "high"
+      ],
+      "icon": "🔥",
+      "cover": "assets/gate-image/hell_departure.webp",
+      "description": "점프와 비행으로 바닥과 천장의 가시를 피해 탈출하는 액션 게임. 제작자 MJH",
+      "subject": "thinking",
+      "genre": "action",
+      "difficulty": "medium",
+      "sessionMinutes": 5,
+      "players": [
+        "solo"
+      ],
+      "input": [
+        "touch",
+        "keyboard"
+      ],
+      "qualityStatus": "standard",
+      "classroom": false
+    },
+    {
+      "id": "picture_slide",
+      "addedAt": "2026-11-28T18:00:00+09:00",
+      "title": "그림 조각 탐험",
+      "href": "games/picture-slide/index.html",
+      "category": "math",
+      "age": "low",
+      "ages": ["low"],
+      "icon": "🧩",
+      "cover": "assets/gate-image/picture_slide.webp",
+      "description": "빈칸 옆의 조각을 밀어 산골 열차, 바다거북, 봄꽃 정원 등 그림 20개를 완성해요. 윗줄이 고정된 3×3부터 4×4까지 도전할 수 있어요.",
+      "subject": "thinking",
+      "genre": "puzzle",
+      "difficulty": "easy",
+      "sessionMinutes": 5,
+      "players": ["solo"],
+      "input": ["touch", "keyboard"],
+      "qualityStatus": "standard",
+      "classroom": false
+    },
+    {
+      "id": "high_corn_maze",
+      "addedAt": "2026-11-10T08:07:00+09:00",
+      "title": "옥수수밭 탈출",
+      "href": "games/high-corn-maze/index.html",
+      "category": "trivia",
+      "age": "high",
+      "ages": [
+        "high"
+      ],
+      "icon": "🌽",
+      "cover": "assets/gate-image/high_corn_maze_cover.svg",
+      "description": "빽빽한 3D 옥수수밭을 1인칭으로 탐험해요. 길목의 지도를 읽고 내 위치를 추리해 출구를 찾으세요. 괴물 없이 탐험하거나 느린 추격자를 피하는 모드에도 도전할 수 있어요.",
+      "subject": "thinking",
+      "genre": "puzzle",
+      "difficulty": "medium",
+      "sessionMinutes": 12,
+      "players": [
+        "solo"
+      ],
+      "input": [
+        "touch",
+        "keyboard"
+      ],
+      "qualityStatus": "standard",
+      "classroom": false
+    },
+    {
+      "id": "probability_dice_survival",
+      "addedAt": "2026-11-03T14:42:00+09:00",
+      "title": "운명의 주사위",
+      "href": "games/probability_dice_survival/index.html",
+      "category": "math",
+      "age": "high",
+      "icon": "◈",
+      "description": "4·6·8·12·20면체를 실제 3D로 굴려 숫자를 맞히는 가능성 게임. 솔로 연속 생존 기록과 2~4인 대전을 즐기며 생존 확률·주사위 평균을 비교해요.",
+      "scoreKey": "kidscade_dice_survival_best_v1",
+      "scoreUnit": "회",
+      "subject": "math",
+      "genre": "strategy",
+      "difficulty": "medium",
+      "sessionMinutes": 8,
+      "players": [
+        "solo",
+        "localMulti",
+        "classroom"
+      ],
+      "input": [
+        "touch",
+        "keyboard"
+      ],
+      "qualityStatus": "standard",
+      "classroom": true
+    },
+    {
+      "id": "doodle_aquarium",
+      "addedAt": "2026-10-30T18:30:00+09:00",
+      "title": "낙서 바다 연구소",
+      "href": "games/doodle-aquarium/index.html",
+      "category": "trivia",
+      "age": "low",
+      "ages": [
+        "low",
+        "high"
+      ],
+      "icon": "🐠",
+      "cover": "assets/gate-image/doodle_aquarium_cover.svg",
+      "description": "내 그림이 살아 움직이는 작은 바다! 물고기를 그리고 먹이를 주며, 수초와 장식으로 나만의 수족관을 꾸며요.",
+      "subject": "arts",
+      "genre": "sandbox",
+      "difficulty": "easy",
+      "sessionMinutes": 10,
+      "players": [
+        "solo"
+      ],
+      "input": [
+        "touch",
+        "keyboard"
+      ],
+      "qualityStatus": "standard",
+      "classroom": true
+    },
+    {
+      "id": "low_parabola_battle",
+      "addedAt": "2026-10-23T22:39:00+09:00",
+      "title": "포물선 대작전",
+      "href": "games/low_parabola_battle/index.html",
+      "category": "math",
+      "age": "low",
+      "ages": [
+        "low",
+        "high"
+      ],
+      "icon": "🎯",
+      "description": "각도와 세기를 조절해 포탄을 날려 보세요! 여섯 가지 지형에서 이전 발사 궤적을 비교하고, 컴퓨터 또는 친구와 포트리스형 대결도 즐겨요.",
+      "subject": "math",
+      "genre": "strategy",
+      "difficulty": "easy",
+      "sessionMinutes": 6,
+      "players": [
+        "solo",
+        "local2",
+        "classroom"
+      ],
+      "input": [
+        "touch",
+        "keyboard"
+      ],
+      "qualityStatus": "standard",
+      "classroom": true
+    },
+    {
+      "id": "physics_lab",
+      "addedAt": "2026-10-25T18:00:00+09:00",
+      "title": "와르르! 물리 연구소",
+      "href": "games/physics_lab/index.html?v=avatar-1",
+      "category": "trivia",
+      "age": "low",
+      "ages": [
+        "low",
+        "high"
+      ],
+      "icon": "🧪",
+      "description": "물건을 집고 던지며 방향·마찰·질량·충돌을 발견하는 2D 과학 액션! 24단계 연구소와 와르르 무한 챌린지.",
+      "subject": "science",
+      "genre": "action",
+      "difficulty": "easy",
+      "sessionMinutes": 5,
+      "players": [
+        "solo"
+      ],
+      "input": [
+        "touch",
+        "keyboard"
+      ],
+      "qualityStatus": "standard",
+      "classroom": true
+    },
+    {
       "id": "high_air_traffic_control",
       "addedAt": "2026-10-25T17:52:00+09:00",
       "title": "관제탑 시뮬레이터",
@@ -699,7 +1024,7 @@
       "id": "high_code_quest",
       "addedAt": "2026-09-26T07:25:52+09:00",
       "title": "버그월드: 코드 원정대",
-      "href": "games/high_code_quest/index.html?v=8",
+      "href": "games/high_code_quest/index.html?v=10",
       "category": "trivia",
       "age": "high",
       "icon": "🤖",
@@ -936,7 +1261,7 @@
     {
       "id": "high_seed_volleyball",
       "title": "씨앗 배구",
-      "href": "games/high_seed_volleyball/index.html?v=19",
+      "href": "games/high_seed_volleyball/index.html?v=22",
       "category": "trivia",
       "age": "high",
       "icon": "🏐",
@@ -983,7 +1308,7 @@
     {
       "id": "high_seed_fc_manager",
       "title": "풋살 히스토리그",
-      "href": "games/high_seed_fc_manager/index.html?v=15",
+      "href": "games/high_seed_fc_manager/index.html?v=25",
       "category": "trivia",
       "age": "high",
       "icon": "⚽",
@@ -1007,7 +1332,7 @@
     {
       "id": "high_metro_planner",
       "title": "메트로 플래너",
-      "href": "games/high_metro_planner/메트로 플래너.html?v=2",
+      "href": "games/high_metro_planner/메트로 플래너.html?v=3",
       "category": "trivia",
       "age": "high",
       "icon": "🚇",
@@ -1030,11 +1355,11 @@
     {
       "id": "high_quarantine_17",
       "title": "격리구역 17",
-      "href": "games/high_quarantine_17/격리구역 17.html?v=29",
+      "href": "games/high_quarantine_17/격리구역 17.html?v=41",
       "category": "trivia",
       "age": "high",
       "icon": "☣️",
-      "description": "시민의 문서·체온·UV·혈액·호흡·소지품을 대조하고, 판정 결과가 도시 감염도와 격리시설·생존자 캠프로 이어지는 8주 검역 재난 시뮬레이션. 정확한 검역을 해도 정기 현장 순찰이 발생하며, 캠프 출동에서는 주민 곁을 지켜 실제로 호위해야 대피가 진행됩니다.",
+      "description": "시민의 문서·체온·UV·혈액·호흡·소지품을 대조하고, 판정 결과가 도시 감염도와 격리시설·생존자 캠프로 이어지는 8주 검역 재난 시뮬레이션. 문서의 불일치와 복합 증상을 직접 대조하고, 시설 CCTV와 필요할 때의 긴급 출동으로 오판의 결과를 관리합니다.",
       "scoreKey": "quarantine17BestV2",
       "cover": "assets/gate-image/격리구역 17.png",
       "subject": "science",
@@ -1123,7 +1448,7 @@
     {
       "id": "job_police_car",
       "title": "경찰차 시뮬레이터",
-      "href": "games/job_police_car/경찰차 시뮬레이터.html?v=11",
+      "href": "games/job_police_car/경찰차 시뮬레이터.html?v=12",
       "category": "job",
       "age": "job",
       "icon": "🚓",
@@ -1146,7 +1471,7 @@
     {
       "id": "job_drone_pilot",
       "title": "드론조종사 시뮬레이터",
-      "href": "games/job_drone_pilot/index.html?v=4",
+      "href": "games/job_drone_pilot/index.html?v=5",
       "category": "job",
       "age": "job",
       "icon": "🛸",
@@ -1243,7 +1568,7 @@
     {
       "id": "job_internal_medicine",
       "title": "오늘도 진료중!",
-      "href": "games/job_internal_medicine/오늘도 진료중!.html?v=4",
+      "href": "games/job_internal_medicine/오늘도 진료중!.html?v=5",
       "category": "job",
       "age": "job",
       "icon": "🩺",
@@ -1529,7 +1854,7 @@
     {
       "id": "job_bogle_bunsik",
       "title": "보글보글 분식집",
-      "href": "games/job_bogle_bunsik/보글보글 분식집.html?v=33",
+      "href": "games/job_bogle_bunsik/보글보글 분식집.html?v=39",
       "category": "job",
       "age": "job",
       "icon": "🥘",
@@ -1598,7 +1923,7 @@
     {
       "id": "math_icecream_division",
       "title": "아이스크림 나눗셈 가게",
-      "href": "아이스크림 나눗셈 가게.html?v=4",
+      "href": "아이스크림 나눗셈 가게.html?v=5",
       "category": "math",
       "age": "low",
       "icon": "🍦",
@@ -1860,7 +2185,7 @@
       "category": "math",
       "age": "toddler",
       "icon": "☁️",
-      "description": "귀여운 꼬마 유령이 되어 구름 위 계단을 폴짝폴짝 올라가요! 방향을 헷갈리지 않고 높이높이 오르며 방향 감각과 순발력을 기르는 두뇌 게임!",
+      "description": "내 새싹 캐릭터 또는 꼬마 유령으로 구름 위 계단을 폴짝폴짝 올라가요! 방향을 헷갈리지 않고 높이높이 오르며 방향 감각과 순발력을 기르는 두뇌 게임!",
       "scoreKey": "heavenStairsHighScore",
       "cover": "assets/gate-image/천국의 계단.png",
       "subject": "thinking",
@@ -2353,7 +2678,7 @@
     {
       "id": "math_base10_blocks",
       "title": "우리 동네 마트",
-      "href": "games/math_base10_blocks/index.html?v=14-asset-fix",
+      "href": "games/math_base10_blocks/index.html?v=15-rewards",
       "category": "math",
       "age": "low",
       "icon": "🛒",
@@ -2715,7 +3040,7 @@
       "category": "math",
       "age": "low",
       "icon": "🧮",
-      "description": "구구단 정답을 맞히면 꼬마 유령이 계단을 폴짝! 떨어지지 않게 방향을 전환하며 구구단 연산 속도와 순발력을 동시에 훈련하는 스릴 만점 게임!",
+      "description": "구구단 정답을 맞히면 내 캐릭터가 계단을 폴짝! 떨어지지 않게 방향을 전환하며 구구단 연산 속도와 순발력을 동시에 훈련하는 스릴 만점 게임!",
       "scoreKey": "multiplicationHeavenStairsHighScore",
       "cover": "assets/gate-image/구구단 천국의 계단.png",
       "subject": "math",
@@ -2760,7 +3085,7 @@
     {
       "id": "alien_sandwich",
       "title": "우주 샌드위치 가게",
-      "href": "games/alien_sandwich/우주 샌드위치 가게.html?v=4",
+      "href": "games/alien_sandwich/우주 샌드위치 가게.html?v=5",
       "category": "math",
       "age": "high",
       "icon": "🥪",
@@ -2998,11 +3323,11 @@
       "id": "high_fraction_smith",
       "addedAt": "2026-09-28T23:14:33+09:00",
       "title": "프랙션 스미스",
-      "href": "games/high_fraction_smith/index.html?v=1",
+      "href": "games/high_fraction_smith/index.html?v=2",
       "category": "math",
       "age": "high",
       "icon": "⚒️",
-      "description": "내 키즈케이드 아바타가 대장장이가 되어 분수·소수 조각을 모루에 올리고 +·−·×·÷ 공구로 직접 가공해 목표값을 만드는 수학 액션 퍼즐! 견습 연습, 60초 러시, 최단 타격 마스터 오더를 즐겨요.",
+      "description": "내 키즈케이드 아바타가 대장장이가 되어 분수·소수 조각을 모루에 올리고 +·−·×·÷ 공구로 직접 가공해 목표값을 만드는 수학 액션 퍼즐! 견습 연습, 90초 러시, 최단 타격 마스터 오더를 즐겨요.",
       "scoreKey": "kidscade_fraction_smith_best_v1",
       "subject": "math",
       "genre": "puzzle",
@@ -3263,7 +3588,7 @@
     {
       "id": "math_rune_forest",
       "title": "넘버 시그널 (룬의 숲)",
-      "href": "games/math_rune_forest/넘버 시그널 (룬의 숲).html",
+      "href": "games/math_rune_forest/넘버 시그널 (룬의 숲).html?v=avatar-1",
       "category": "math",
       "age": "high",
       "icon": "🔮",
@@ -3588,12 +3913,12 @@
     {
       "id": "toddler_traditional_play_yard",
       "title": "우리나라 전통놀이 마당",
-      "href": "games/toddler_traditional_play_yard/우리나라 전통놀이 마당.html?v=3",
+      "href": "games/toddler_traditional_play_yard/우리나라 전통놀이 마당.html?v=10",
       "category": "trivia",
       "age": "toddler",
       "icon": "🏺",
       "cover": "assets/gate-image/traditional games.png",
-      "description": "키즈케이드 아바타로 한옥 마당을 직접 돌아다니며 전통놀이를 발견해요. 투호는 막대를 당겨 던지고, 제기는 움직여 발로 차고, 사방치기는 돌을 던진 뒤 칸을 콩콩 건너며 도장과 엽전으로 마당을 키우는 유아 전통놀이 놀이터!",
+      "description": "픽셀 아트 한옥 마을에서 키즈케이드 아바타로 자유롭게 움직이고 마을 친구들을 만나요. 투호·제기차기·사방치기 기본 도장과 딱지치기·윷놀이 보너스 도장을 모으고, 다섯 종목 큰잔치 대회에 도전해요.",
       "subject": "social",
       "genre": "sports",
       "difficulty": "easy",
@@ -3658,12 +3983,12 @@
     {
       "id": "high_bridge_builder",
       "title": "다리야 버텨줘!",
-      "href": "games/high_bridge_builder/index.html?v=13",
+      "href": "games/high_bridge_builder/index.html?v=16",
       "category": "math",
       "age": "toddler",
       "icon": "🌉",
       "cover": "assets/gate-image/bridge maker.png",
-      "description": "선을 하나 그리면 자동차가 자동으로 출발하는 2D 그리기 퍼즐! 첫 개울부터 바위 기둥, 낮은 천장, 좁은 관문과 지그재그 협곡까지 위아래 경로를 설계해 차량을 무사히 건너게 하세요.",
+      "description": "선을 그려 자동차를 건너게 하는 40단계 2D 퍼즐! 손가락으로 한 번에 그리거나, 태블릿에서는 점을 차례로 찍고 출발할 수 있어요. 바위·천장·관문과 여러 지형을 지나며 도전해 보세요.",
       "subject": "science",
       "genre": "simulation",
       "difficulty": "medium",
@@ -3959,6 +4284,29 @@
       ],
       "qualityStatus": "standard",
       "classroom": true
+    },
+    {
+      "id": "zombie_rescue",
+      "addedAt": "2026-12-06T10:08:00+09:00",
+      "title": "우리 동네 좀비 대소동",
+      "href": "games/zombie-rescue/index.html",
+      "category": "trivia",
+      "age": "high",
+      "icon": "🧟",
+      "description": "증평읍의 보강천과 교량, 실제 동네 도로를 배경으로 시민을 구조하세요. 대피 구역과 방어벽을 그리고, 검역소·구조 차량·헬기를 운용해 대피 목표를 달성하세요. 증평 기본 지도와 연습 맵을 바로 열 수 있어요.",
+      "subject": "social",
+      "genre": "strategy",
+      "difficulty": "medium",
+      "sessionMinutes": 5,
+      "players": [
+        "solo"
+      ],
+      "input": [
+        "touch"
+      ],
+      "qualityStatus": "rework",
+      "classroom": true,
+      "cover": "assets/gate-image/zombie_rescue.svg"
     }
   ],
   "taxonomy": {

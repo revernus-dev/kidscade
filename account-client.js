@@ -12,6 +12,283 @@
   const SYNC_LEASE_MS = 8000;
   const TAB_ID = (crypto?.randomUUID?.() || Math.random().toString(36).slice(2)) + ':' + Date.now();
   let account = null;
+  let guestEnabled=false, initialSession=Promise.resolve(), guestPending=null;
+  let blockedSnapshot = null;
+
+  // The Worker returns a student-specific key only with authenticated login/me.
+  // Each tab writes a separate envelope. Never delete a newer tab's checkpoint.
+  const VAULT_PREFIX = 'kc_recovery_v2:';
+  let vault = null;
+  const decode64 = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
+  function encode64(bytes) {
+    let result = '';
+    for (let i=0;i<bytes.length;i+=8192) result += String.fromCharCode(...bytes.subarray(i,i+8192));
+    return btoa(result);
+  }
+  async function openVault(owner, material) {
+    vault = null;
+    if (!material || !crypto.subtle) return;
+    const raw = decode64(material);
+    const key = await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+    const scope = encode64(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)));
+    if (owner !== account || !ownsLocalState(owner)) return;
+    const prefix = VAULT_PREFIX + scope + ':';
+    vault = {key,prefix,slot:prefix+TAB_ID,seen:new Map(),generation:0,owner:identity(owner)};
+  }
+  async function sealDraft(owner, text) {
+    const v = vault;
+    if (!v || v.owner !== identity(owner)) return;
+    const generation = ++v.generation;
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const box = await crypto.subtle.encrypt({name:'AES-GCM',iv,
+      additionalData:new TextEncoder().encode(v.slot)},v.key,new TextEncoder().encode(text));
+    if (v !== vault || generation !== v.generation || owner !== account || !ownsLocalState(owner)) return;
+    const value = encode64(iv)+'.'+encode64(new Uint8Array(box));
+    localStorage.setItem(v.slot,value);
+    v.seen.set(v.slot,value);
+    // Keep plaintext only as a tab-scoped fallback until encryption completes.
+    try {
+      if (sessionStorage.getItem(draftKey(owner)) === text) sessionStorage.removeItem(draftKey(owner));
+    } catch (_) {}
+  }
+  function clearSealed(owner) {
+    const v = vault;
+    if (!v || v.owner !== identity(owner)) return;
+    v.generation++;
+    for (const [slot,box] of v.seen) {
+      if (localStorage.getItem(slot) === box) localStorage.removeItem(slot);
+    }
+    v.seen.clear();
+  }
+  async function recoverDrafts(owner, sessionDraft) {
+    const v = vault;
+    if (!v) return sessionDraft;
+    const drafts = [];
+    const slots = Object.keys(localStorage).filter(k=>k.startsWith(v.prefix));
+    for (const slot of slots) {
+      const value = localStorage.getItem(slot);
+      if (!value) continue;
+      v.seen.set(slot,value);
+      const [iv,data] = value.split('.');
+      const plain = await crypto.subtle.decrypt({name:'AES-GCM',iv:decode64(iv),
+        additionalData:new TextEncoder().encode(slot)},v.key,decode64(data));
+      const draft = JSON.parse(new TextDecoder().decode(plain));
+      if (draft.state?.wardrobeOwner !== identity(owner) || !Number.isSafeInteger(draft.revision) ||
+          draft.revision < 0 || draft.revision > owner.revision) throw Error('draft-owner-or-revision');
+      if (sessionDraft?.writer !== draft.writer || sessionDraft.savedAt < draft.savedAt) drafts.push(draft);
+    }
+    if (sessionDraft && !drafts.some(d=>d.writer===sessionDraft.writer)) drafts.push(sessionDraft);
+    if (drafts.length <= 1) return drafts[0];
+    let state = cloudBase;
+    for (const draft of drafts) {
+      state = mergeStudentState(draft.base,draft.state,state);
+      if (!state) throw Error('overlapping-drafts');
+    }
+    return {state,base:cloudBase,revision:owner.revision};
+  }
+
+
+  let cloudBase = null;
+  const OWNER_KEY = 'kc_active_student_v1';
+  function ownsLocalState(owner) {
+    if (owner.role !== 'student') return true;
+    try { return localStorage.getItem(OWNER_KEY) === identity(owner); }
+    catch (_) { return false; }
+  }
+  function releaseLocalState() {
+    clearTimeout(syncTimer);
+    clearTimeout(retryTimer);
+    syncTimer = null;
+    cloudBase = null;
+    vault = null;
+    try { localStorage.removeItem(OWNER_KEY); } catch (_) {}
+  }
+  let retryTimer, retryCount = 0;
+  const identity = a => JSON.stringify([/^KC-P[A-F0-9]{24}$/.test(a.loginId)?'personal':a.classCode, a.loginId]);
+  const draftKey = a => 'kc_pending_student_v1:' + identity(a);
+  const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+
+  function alreadyStored(local,remote) {
+    // Server snapshots omit the client owner marker and may have extra archival fields.
+    if (!local || !remote || !Object.hasOwn(remote,'sproutPower')) return false;
+    return ['profile','sproutPower','avatarV4','playHistory']
+      .every(field=>same(local[field],remote[field])) &&
+      same(local.extras,remote.extras) &&
+      !hasNewGoals(local.goals,remote.goals) &&
+      (local.wardrobeGoals || []).every(id=>remote.wardrobeGoals?.includes(id));
+  }
+
+  function mergeStudentState(base, local, remote) {
+    if (!base || !local || !remote) return null;
+    const merged = {...remote, wardrobeOwner:local.wardrobeOwner};
+    delete merged.seeds;
+    delete merged.inventory;
+    delete merged.equipped;
+    merged.extras = mergeExtras(base.extras,local.extras,remote.extras);
+    merged.goals = combineGoals(remote.goals,local.goals);
+    merged.wardrobeGoals = [...new Set([...(remote.wardrobeGoals || []),
+      ...(local.wardrobeGoals || [])])].sort();
+    // Preserve concurrent changes to growth, profile and V4 independently.
+    for (const group of [['sproutPower'],['profile'],['avatarV4']]) {
+      const changed = (a,b) => group.some(k => !same(a[k],b[k]));
+      if (!changed(local,base)) continue;
+      if (changed(remote,base) && changed(remote,local)) return null;
+      for (const k of group) merged[k] = local[k];
+    }
+    const before = base.playHistory || {}, mine = local.playHistory || {}, theirs = remote.playHistory || {};
+    const games = {...theirs.games};
+    for (const [id,value] of Object.entries(mine.games || {})) {
+      if (same(value,before.games?.[id])) continue;
+      let combined = value;
+      if (!same(theirs.games?.[id],before.games?.[id])) {
+        combined = profileApi()?.mergeConcurrentGame?.(id,before,mine,theirs);
+        if (!combined && !same(theirs.games?.[id],value)) return null;
+      }
+      Object.defineProperty(games,id,{value:combined || value,enumerable:true,configurable:true});
+    }
+    const recent = new Map();
+    for (const entry of [...(theirs.recent || []), ...(mine.recent || [])])
+      recent.set(entry.eventId || JSON.stringify(entry),entry);
+    merged.playHistory = {...mine,...theirs,games,recent:[...recent.values()]
+      .sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,30)};
+    return merged;
+  }
+
+  async function checkpoint(owner, state) {
+    if (owner?.role !== 'student' || owner !== account || blockedSnapshot === owner ||
+        applyingCloud || !cloudBase || !ownsLocalState(owner) || state.wardrobeOwner !== identity(owner)) return;
+    if (!syncing && alreadyStored(state,cloudBase)) return;
+    try {
+      const text = JSON.stringify({writer:TAB_ID,savedAt:Date.now(),
+        revision:owner.revision, base:cloudBase, state});
+      try { sessionStorage.setItem(draftKey(owner),text); } catch (_) {
+        if (!vault) throw Error('draft-storage-unavailable');
+      }
+      await sealDraft(owner,text);
+    } catch (_) {
+      if (!document.getElementById('kc-draft-error')) {
+        const warning = document.createElement('div');
+        warning.id = 'kc-draft-error';
+        warning.setAttribute('role','alert');
+        warning.textContent = '임시 저장 공간이 부족해요. 저장될 때까지 이 탭을 열어 두세요.';
+        document.body.prepend(warning);
+      }
+    }
+  }
+
+  function forgetDraft(owner) {
+    try { sessionStorage.removeItem(draftKey(owner)); } catch (_) {}
+    try { clearSealed(owner); } catch (_) {}
+  }
+
+  function retryLater(owner) {
+    if (owner === account && owner.role === 'student' && !blockedSnapshot &&
+        !document.getElementById('kc-sync-retry') && document.body?.prepend) {
+      const notice = document.createElement('div');
+      notice.id = 'kc-sync-retry';
+      notice.setAttribute('role','status');
+      notice.style.cssText = 'position:fixed;bottom:12px;left:5%;background:white;padding:10px;color:#293654;z-index:2147483646';
+      notice.textContent = '저장을 기다리고 있어요. 이 탭을 닫지 마세요. ';
+      const retry = document.createElement('button');
+      retry.textContent = '다시 저장';
+      retry.onclick = () => { if (owner === account) syncNow(); };
+      notice.append(retry);
+      document.body.prepend(notice);
+    }
+    if (account !== owner || owner.role !== 'student' || blockedSnapshot === owner ||
+        retryCount >= 3 || navigator.onLine === false) return;
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(() => {
+      if (account === owner) syncNow();
+    }, 3000 * (2 ** retryCount++));
+  }
+
+  async function resumeStudent(body) {
+    if (account.role !== 'student') { releaseLocalState(); return false; }
+    const owner = account;
+    const previous = readMeta();
+    const wasOwner = ownsLocalState(owner);
+    try { localStorage.setItem(OWNER_KEY,identity(owner)); } catch (_) {
+      pauseStudentSync(owner,'storage_unavailable');
+      return true;
+    }
+    // A brand new student must never inherit a guest or previous student's profile.
+    if (owner.revision === 0 && (!wasOwner || previous.loginId !== owner.loginId)) {
+      applyCloudState({...body.state,profile:body.state?.profile || {nickname:owner.nickname},
+        playHistory:body.state?.playHistory || {games:{},recent:[]}});
+      writeMeta({loginId:owner.loginId,revision:0});
+    }
+    if (!wasOwner && owner.revision > 0) writeMeta({});
+    cloudBase = body.state || {};
+    clearTimeout(retryTimer);
+    retryCount = 0;
+    let draft;
+    try { draft = JSON.parse(sessionStorage.getItem(draftKey(owner))); } catch (_) {}
+    try {
+      await openVault(owner,body.recoveryKey);
+      if (owner !== account || !ownsLocalState(owner)) return true;
+      draft = await recoverDrafts(owner,draft);
+    } catch (_) {
+      if (owner === account && ownsLocalState(owner)) {
+        applyCloudState(cloudBase);
+        pauseStudentSync(owner,'draft_error');
+      }
+      return true;
+    }
+    if (owner !== account || !ownsLocalState(owner)) return true;
+    if (!draft || draft.state?.wardrobeOwner !== identity(owner) ||
+        !Number.isSafeInteger(draft.revision) || draft.revision < 0) return false;
+    if (alreadyStored(draft.state,cloudBase)) {
+      forgetDraft(owner);
+      applyCloudState(cloudBase);
+      writeMeta({loginId:owner.loginId,revision:owner.revision});
+      return true;
+    }
+    const next = draft.revision === owner.revision ? draft.state :
+      mergeStudentState(draft.base,draft.state,cloudBase);
+    if (!next) {
+      applyCloudState(cloudBase);
+      pauseStudentSync(owner,'state_conflict');
+      return true;
+    }
+    clearTimeout(syncTimer);
+    syncTimer = null;
+    applyCloudState(next);
+    restoreWardrobe({state:next});
+    writeMeta({loginId:owner.loginId,revision:owner.revision});
+    if (alreadyStored(next,cloudBase)) forgetDraft(owner);
+    else await syncNow(next);
+    return true;
+  }
+
+  function pauseStudentSync(owner, reason) {
+    if (blockedSnapshot === owner) return;
+    blockedSnapshot = owner;
+    document.getElementById('kc-sync-retry')?.remove();
+    clearTimeout(syncTimer);
+    const notice = document.createElement('div');
+    notice.setAttribute('role', 'alert');
+    notice.style.cssText = 'position:fixed;bottom:12px;left:5%;width:90%;z-index:2147483647;background:#fff4d5;color:#482f00;padding:12px;border-radius:12px;box-sizing:border-box;text-align:center';
+    notice.textContent = reason === 'too_large'
+      ? '저장할 기록이 너무 커요. 기록을 지우지 말고 선생님에게 알려 주세요.'
+      : reason === 'draft_error'
+      ? '임시 기록을 자동으로 합칠 수 없어요. 서버 기록을 확인해 주세요.'
+      : reason === 'storage_unavailable'
+      ? '브라우저 저장 공간을 사용할 수 없어요. 선생님에게 알려 주세요.'
+      : reason === 'account_changed'
+      ? '계정이 바뀌어 저장을 멈췄어요. 선생님에게 알려 주세요.'
+      : '다른 기기에서 저장했어요. 이 기기의 변경은 아직 저장되지 않았어요. ';
+    const reload = document.createElement('button');
+    reload.textContent = '최신 기록 불러오기';
+    reload.onclick = () => {
+      if (owner !== account || !window.confirm('이 탭의 미저장 변경을 버리고 서버 기록을 불러올까요?')) return;
+      forgetDraft(owner);
+      writeMeta({});
+      location.reload();
+    };
+    notice.append(reload);
+    document.body.append(notice);
+  }
   let available = true;
   let applyingCloud = false;
   let syncTimer = 0;
@@ -64,23 +341,23 @@
     return new Promise(resolve => setTimeout(resolve, ms));
   }
 
-  function claimFallbackSyncLease() {
+  function claimFallbackSyncLease(key=SYNC_LEASE_KEY,failOpen=true) {
     const now = Date.now();
     try {
-      const current = JSON.parse(localStorage.getItem(SYNC_LEASE_KEY) || '{}') || {};
+      const current = JSON.parse(localStorage.getItem(key) || '{}') || {};
       if (current.owner && current.owner !== TAB_ID && Number(current.expiresAt || 0) > now) return false;
-      localStorage.setItem(SYNC_LEASE_KEY, JSON.stringify({ owner:TAB_ID, expiresAt:now + SYNC_LEASE_MS }));
-      const confirmed = JSON.parse(localStorage.getItem(SYNC_LEASE_KEY) || '{}') || {};
+      localStorage.setItem(key, JSON.stringify({ owner:TAB_ID, expiresAt:now + SYNC_LEASE_MS }));
+      const confirmed = JSON.parse(localStorage.getItem(key) || '{}') || {};
       return confirmed.owner === TAB_ID;
     } catch (_) {
-      return true;
+      return failOpen;
     }
   }
 
-  function releaseFallbackSyncLease() {
+  function releaseFallbackSyncLease(key=SYNC_LEASE_KEY) {
     try {
-      const current = JSON.parse(localStorage.getItem(SYNC_LEASE_KEY) || '{}') || {};
-      if (current.owner === TAB_ID) localStorage.removeItem(SYNC_LEASE_KEY);
+      const current = JSON.parse(localStorage.getItem(key) || '{}') || {};
+      if (current.owner === TAB_ID) localStorage.removeItem(key);
     } catch (_) {}
   }
 
@@ -107,31 +384,165 @@
     return task();
   }
 
+  function cleanAvatarV4(code) { return typeof code==='string'&&/^(?:[0-9a-f]{9}|x[0-9a-n]{2}[0-9a-f][0-9a-n][0-9a-f][0-9a-n][0-9a-f]{3}[0-7])$/.test(code)?code:null; }
+
+  // Rebase changes relative to the device's last acknowledged list. An
+  // unchanged stale favourite cannot resurrect a deletion on another device.
+  function mergeExtras(base={},local={},remote={}) {
+    const before=base.favorites || [], mine=local.favorites || before;
+    const favorites=[...new Set([...(remote.favorites || []).filter(id=>!before.includes(id)||mine.includes(id)),
+      ...mine.filter(id=>!before.includes(id))])];
+    const recent=local.recents || [], old=base.recents || [];
+    let n=0;
+    while(n<recent.length && !same(recent.slice(n),old.filter(id=>!recent.slice(0,n).includes(id)).slice(0,recent.length-n))) n++;
+    const recents=[...new Set([...recent.slice(0,n),...(remote.recents||[])])].slice(0,4);
+    const attendance=[...new Set([...(remote.attendance||[]),...(local.attendance||[])])].sort().slice(-90);
+    const left=local.daily, right=remote.daily;
+    let daily=right || null;
+    if(left && (!right || left.date>right.date)) daily=left;
+    else if(left && left.date===right.date) daily={date:left.date,
+      progress:left.progress.map((v,i)=>Math.max(v,right.progress[i]))};
+    return {favorites,recents,attendance,daily};
+  }
+
+  const dailyIds=['play_any','play_category','play_two'];
+  function dayKey(value) {
+    const match=String(value||'').match(/^(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?$/);
+    return match ? [match[1],match[2].padStart(2,'0'),match[3].padStart(2,'0')].join('-') : '';
+  }
+
+  function profileExtras(){
+    const s=store();
+    const extras=cloudBase?.extras || {};
+    const attended=dayKey(s?.getRaw?.('attendance',''));
+    const missions=s?.getJson?.('dailyMissions',null);
+    const date=dayKey(missions?.date);
+    const daily=date && Array.isArray(missions.missions) ? {date,progress:dailyIds.map((id,i)=>{
+      const item=missions.missions.find(m=>m.id===id);
+      const limit=i===2?2:1;
+      return item?.claimed ? limit : Math.min(limit,Math.max(0,Math.floor(item?.progress||0)));
+    })} : null;
+    const result=mergeExtras({}, {attendance:attended?[attended]:[],daily},extras);
+    result.favorites=s?.getJson?.('favorites',[]) || [];
+    result.recents=s?.getJson?.('recents',[]) || [];
+    return result;
+  }
+
+  function applyExtras(extras={}) {
+    const s=store();
+    const today=new Date().toLocaleDateString('ko-KR'), iso=dayKey(today);
+    const favorites=extras.favorites || [], recents=extras.recents || [];
+    s.setJson('favorites',favorites);
+    s.setJson('recents',recents);
+    if(iso && extras.attendance?.includes(iso)) s.setRaw('attendance',today);
+    else s.remove('attendance');
+    const template=window.KidscadeDaily?.buildMissionState?.();
+    if(template && iso && extras.daily?.date===iso){
+      for(const mission of template.missions){
+        const index=dailyIds.indexOf(mission.id);
+        if(index<0) continue;
+        mission.progress=extras.daily.progress[index] || 0;
+        mission.claimed=mission.progress>=mission.goal;
+      }
+      s.setJson('dailyMissions',template);
+    } else s.remove('dailyMissions');
+    for(const [name,ids] of [['favorites',favorites],['recents',recents]]){
+      try {document.dispatchEvent(new CustomEvent('kidscade:'+name+'-changed',{detail:{ids}}));} catch (_) {}
+    }
+    window.KidscadeDashboard?.refresh?.();
+  }
+
+  function goalHistory() {
+    const api = window.KidscadeAchievements;
+    if (!api?.getDefinitions || account?.role !== 'student') return {};
+    const state = api.loadAchievementState();
+    const goals = {};
+    for (const {id,target} of api.getDefinitions()) {
+      const stamp = state.unlocked[id]?.unlockedAt;
+      const at = Number.isSafeInteger(stamp) && stamp > 0 && stamp <= Date.now()+300000 ? stamp : 0;
+      const progress = Math.min(target || 1,Math.floor(state.progress[id] || 0));
+      if (at || progress) goals[id] = [at,progress];
+    }
+    return goals;
+  }
+
+  function combineGoals(first={},second={}) {
+    const combined = {...first};
+    for (const [id,[at,progress]] of Object.entries(second)) {
+      const [old=0,best=0] = combined[id] || [];
+      combined[id] = [at && old ? Math.min(at,old) : at || old,Math.max(progress,best)];
+    }
+    return combined;
+  }
+
+  function hasNewGoals(local={},remote={}) {
+    return Object.entries(local).some(([id,[at,progress]])=>{
+      const [old=0,best=0] = remote[id] || [];
+      return (at && (!old || at < old)) || progress>best;
+    });
+  }
+
+  function wardrobeState(){
+    if(account?.role!=='student')return {};
+    const unlocked=window.KidscadeAchievements?.loadAchievementState?.().unlocked||{};
+    const wardrobeGoals=(window.KidscadeAvatarRewards?.rewards||[])
+      .flatMap(r=>r.achievementIds).filter(id=>unlocked[id]?.unlockedAt>0).sort();
+    return {extras:profileExtras(),goals:goalHistory(),wardrobeOwner:identity(account),wardrobeGoals};
+  }
+  function restoreWardrobe(body){
+    if(account?.role!=='student')return;
+    const ids=body.state?.wardrobeGoals||[];
+    const owner=identity(account);
+    const restore=()=>{
+      if(account?.role!=='student'||identity(account)!==owner)return;
+      const api=window.KidscadeAchievements;
+      if(!api||!window.KidscadeAvatarRewards)return;
+      const state=api.loadAchievementState();
+      for (const [id,[at,progress]] of Object.entries(body.state?.goals || {})) {
+        const def = api.getDefinition(id);
+        if (!def?.enabled) continue;
+        if (at && (!state.unlocked[id] || state.unlocked[id].unlockedAt>at))
+          state.unlocked[id] = {unlockedAt:at};
+        if (progress) state.progress[id] = Math.max(state.progress[id] || 0,Math.min(progress,def.target || 1));
+      }
+      for(const id of ids)if(api.getDefinition(id)?.enabled&&!state.unlocked[id])state.unlocked[id]={unlockedAt:Date.now()};
+      api.saveAchievementState(state);
+      const code=cleanAvatarV4(store()?.getRaw?.('avatarV4',null));
+      if(code){
+        const ext=code.startsWith('x'),base=ext?24:16;
+        const safe=(ext?'x':'')+Array.from(ext?code.slice(1):code,(v,i)=>window.KidscadeAvatarRewards.canWear(i,parseInt(v,base))?v:'0').join('');
+        if(code!==safe)store().setRaw('avatarV4',safe);
+      }
+      window.KidscadeAchievementGallery?.render?.();
+      if (wardrobeState().wardrobeGoals.some(id=>!ids.includes(id)) ||
+          hasNewGoals(goalHistory(),body.state?.goals)) scheduleSync();
+    };
+    if(window.KidscadeAchievements?.getDefinition?.('high_quarantine_17.mastery'))restore();
+    else document.addEventListener('kidscade:achievement-catalog-ready',restore,{once:true});
+  }
+
   function collectState() {
     const s = store();
     const p = profileApi();
     return {
       version: 1,
       profile: p?.loadProfile?.() || s?.getJson?.('profile', {}) || {},
-      seeds: s?.getInt?.('seeds', 0) || 0,
       sproutPower: s?.getInt?.('sproutPower', 0) || 0,
-      avatarInventory: s?.getJson?.('avatarInventory', []) || [],
-      avatarEquipped: s?.getJson?.('avatarEquipped', {}) || {},
       chibiAvatar: s?.getJson?.('chibiAvatar', null) || null,
+      ...wardrobeState(),
+      avatarV4: cleanAvatarV4(s?.getRaw?.('avatarV4',null)),
       playHistory: p?.loadHistory?.() || s?.getJson?.('playHistory', {}) || {},
-      inventory: s?.getJson?.('inventory', {}) || {},
-      equipped: s?.getJson?.('equipped', {}) || {}
     };
   }
 
   function hasMeaningfulProgress(state = collectState()) {
     const defaultName = profileApi()?.DEFAULT_NICKNAME || '새싹 게이머';
-    if (Number(state.seeds || 0) > 0) return true;
+    if (Object.keys(state.goals || {}).length) return true;
     if (Number(state.sproutPower || 0) > 0) return true;
     if (state.profile?.nickname && state.profile.nickname !== defaultName) return true;
     if (Object.keys(state.playHistory?.games || {}).length > 0) return true;
-    if (Array.isArray(state.avatarInventory) && state.avatarInventory.length > 0) return true;
     if (state.chibiAvatar?.parts?.top && state.chibiAvatar?.parts?.bottom) return true;
+    if (cleanAvatarV4(state.avatarV4)) return true;
     if (Object.keys(state.gardenState || {}).length > 0) return true;
     if (Object.keys(state.pet || {}).length > 0) return true;
     return false;
@@ -144,15 +555,15 @@
     applyingCloud = true;
     try {
       if (state.profile) p?.saveProfile?.(state.profile) || s.setJson('profile', state.profile);
-      s.setRaw('seeds', Math.max(0, Math.floor(Number(state.seeds || 0))));
       s.setRaw('sproutPower', Math.max(0, Math.floor(Number(state.sproutPower || 0))));
-      s.setJson('avatarInventory', Array.isArray(state.avatarInventory) ? state.avatarInventory : []);
-      s.setJson('avatarEquipped', state.avatarEquipped || {});
+    s.remove('avatarInventory');
+    s.remove('avatarEquipped');
       if (state.chibiAvatar) s.setJson('chibiAvatar', state.chibiAvatar);
       else s.remove('chibiAvatar');
+      if(cleanAvatarV4(state.avatarV4))s.setRaw('avatarV4',state.avatarV4);
+      else s.remove('avatarV4');
       if (state.playHistory) p?.saveHistory?.(state.playHistory) || s.setJson('playHistory', state.playHistory);
-      s.setJson('inventory', state.inventory || {});
-      s.setJson('equipped', state.equipped || {});
+      if (account?.role==='student') applyExtras(state.extras);
     } finally {
       applyingCloud = false;
     }
@@ -166,6 +577,8 @@
     });
     let body = {};
     try { body = await response.json(); } catch (_) {}
+    if (body?.account?.role==='student' && response.headers?.get?.('x-kidscade-light-saves')==='1')
+      body.account.lightSaves=true;
     return { response, body };
   }
 
@@ -294,6 +707,104 @@
     return modal;
   }
 
+  function showJoin(code=''){
+    if(account || document.getElementById('kc-class-join'))return;
+    stopQrScanner();
+    const dialog=document.createElement('dialog');
+    dialog.id='kc-class-join';
+    dialog.style.cssText='width:min(360px,88vw);padding:22px;border:none;border-radius:20px;color:#243e60';
+    dialog.innerHTML=`<form><h2>학급 코드로 가입하기</h2>
+      <p>이미 계정이 있다면 기존 ID로 로그인하세요.</p>
+      <label>선생님이 준 코드<input name="code" required maxlength="12" autocomplete="off"></label>
+      <label>별명 (실명은 쓰지 마세요)<input name="nickname" required maxlength="12" autocomplete="off"></label>
+      <label>나만의 숫자 6자리<input name="pin" required type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password"></label>
+      <p role="status" style="white-space:pre-line"></p>
+      <button type="submit">가입하기</button> <button type="button">돌아가기</button></form>`;
+    const form=dialog.querySelector('form'),fields=form.elements,submit=form.querySelector('[type=submit]');
+    const status=form.querySelector('[role=status]');
+    fields.code.value=code;
+    for(const el of form.querySelectorAll('input'))el.style.cssText='display:block;box-sizing:border-box;width:100%;padding:12px;border:1px solid #94a8c3;border-radius:10px;font-size:18px;margin:5px 0 14px';
+    for(const el of form.querySelectorAll('button'))el.style.cssText='padding:12px 18px;background:#2758ac;color:white;border:0;border-radius:12px;font-weight:bold';
+    const requestId=crypto.randomUUID();
+    const close=form.querySelector('[type=button]');
+    close.onclick=()=>dialog.close();
+    dialog.oncancel=e=>{if(submit.disabled)e.preventDefault();};
+    dialog.onclose=()=>{form.reset();dialog.remove();};
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      if(submit.disabled || account)return;
+      submit.disabled=close.disabled=true;
+      status.textContent='가입을 확인하고 있어요…';
+      try{
+        const {body}=await api('/api/class-invites/join',{method:'POST',body:JSON.stringify({
+          code:fields.code.value,nickname:fields.nickname.value.trim(),pin:fields.pin.value,requestId
+        })});
+        if(!body.ok){
+          status.textContent=body.error==='try_later'?'잠시 후 다시 시도하세요.':
+            body.error==='invalid_form'?'코드와 별명, 숫자 6자리를 확인하세요.':'코드가 만료되었거나 자리가 없어요. 선생님에게 알려 주세요.';
+          return;
+        }
+        fields.pin.value='';
+        for(const el of form.querySelectorAll('label')) el.hidden=true;
+        status.textContent='가입했어요! 내 ID를 적어 두세요.\n'+body.loginId;
+        close.hidden=true;
+        form.noValidate=true;
+        submit.textContent='로그인하러 가기';
+        form.onsubmit=e=>{
+          e.preventDefault();
+          dialog.close();
+          openLogin();
+          document.getElementById('kca-login-id').value=body.loginId;
+          const pin=document.getElementById('kca-login-pin');
+          pin.value='';
+          pin.focus();
+        };
+      }catch(_){status.textContent='연결이 끊겼어요. 이 창에서 다시 시도하세요.';}
+      finally{submit.disabled=close.disabled=false;}
+    };
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  function attachPersonalClass(code=''){
+    if(!account?.personal||account.role!=='student'||document.getElementById('kc-personal-attach'))return;
+    const owner=identity(account);
+    const dialog=document.createElement('dialog');
+    dialog.id='kc-personal-attach';
+    dialog.style.cssText='width:min(360px,88vw);padding:22px;border:none;border-radius:20px;color:#243e60';
+    dialog.innerHTML=`<form><h2>내 계정에 학급 연결하기</h2>
+      <p>지금 쓰는 계정과 게임 기록을 그대로 연결해요. 연결하면 담임 선생님의 학급 관리 대상이 되고 학급 순위 등에 기록이 표시될 수 있어요.</p>
+      <label>선생님이 준 학급 초대 코드<input name="code" required maxlength="14" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;padding:12px;margin:12px 0"></label>
+      <p role="status"></p><button type="submit">기록 저장 후 연결</button> <button type="button">취소</button></form>`;
+    const form=dialog.querySelector('form'),submit=form.querySelector('[type=submit]'),close=form.querySelector('[type=button]'),status=form.querySelector('[role=status]');
+    form.elements.code.value=code;
+    close.onclick=()=>dialog.close();
+    dialog.oncancel=e=>{if(submit.disabled)e.preventDefault();};
+    dialog.onclose=()=>dialog.remove();
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      if(submit.disabled||!account?.personal||identity(account)!==owner)return;
+      submit.disabled=close.disabled=true;
+      status.textContent='먼저 게임 기록을 저장하고 있어요…';
+      try{
+        if(!await syncNow()||!account?.personal||identity(account)!==owner){
+          status.textContent='아직 저장되지 않았어요. 다른 탭을 닫고 다시 시도해 주세요.';return;
+        }
+        const {response,body}=await api('/api/class-invites/attach',{method:'POST',body:JSON.stringify({
+          code:form.elements.code.value,loginId:account.loginId,baseRevision:account.revision
+        })});
+        if(!response.ok||!body.ok){
+          status.textContent=response.status===409?'계정 상태가 바뀌었어요. 새로고침 후 확인해 주세요.':
+            response.status===429?'잠시 후 다시 시도해 주세요.':'코드가 유효한지, 학급에 빈자리가 있는지 확인해 주세요.';
+          return;
+        }
+        location.reload();
+      }catch{status.textContent='연결을 확인하지 못했어요. 새로고침하여 학급 소속을 확인해 주세요.';}
+      finally{submit.disabled=close.disabled=false;}
+    };
+    document.body.append(dialog);dialog.showModal();
+  }
+
   function openLogin() {
     const modal = ensureModal();
     modal.classList.remove('hidden');
@@ -393,7 +904,9 @@
 
   async function completeLogin(body) {
     account = body.account;
+    restoreWardrobe(body);
     emitAccountChanged();
+    if (await resumeStudent(body)) { closeLogin(); renderSlot(); return; }
     const localState = collectState();
     if (Number(account.revision || 0) === 0 && hasMeaningfulProgress(localState)) {
       await syncNow(localState);
@@ -492,7 +1005,7 @@
   }
 
   async function loadEconomySummary() {
-    if (!account || account.role === 'teacher' || economySummaryLoading) return;
+    if (!account || account.role === 'teacher' || account.personal || economySummaryLoading) return;
     economySummaryLoading = true;
     try {
       const { response, body } = await api('/api/economy/summary');
@@ -519,7 +1032,15 @@
     if (slotMarkup.get(slot) === markup && slot.firstChild) return;
     slot.innerHTML = markup;
     slotMarkup.set(slot, markup);
+    slot.querySelector('[data-skill-open]')?.addEventListener('click',async()=>{
+      const owner=account;
+      try{
+        const panel=await import('/app/platform/skill-profile.js');
+        if(account===owner)await panel.openSkills(owner);
+      }catch{window.alert('랭크 화면을 열지 못했어요.');}
+    });
     slot.querySelector(selector)?.addEventListener('click', handler);
+    slot.querySelector('[data-kca-attach]')?.addEventListener('click',()=>attachPersonalClass());
   }
 
   function renderSlot() {
@@ -537,11 +1058,26 @@
     }
     if (account.role === 'teacher') {
       const teacherEconomyHref = '/teacher/economy.html?classId=' + encodeURIComponent(account.classId || '') + '&className=' + encodeURIComponent(account.className || '');
-      updateSlot(slot, `<div class="kca-row"><div class="kca-copy"><div class="kca-title">👩‍🏫 ${escapeHtml(account.loginId)}</div><div class="kca-sub">${escapeHtml(account.className || 'Kidscade')} 교사 · 게임 기록 동기화됨</div></div><div class="kca-buttons"><button class="kca-logout" type="button" data-kca-logout>↪ 로그아웃</button></div></div><div class="kca-teacher-actions"><a class="kca-teacher-action manage" href="/teacher/"><span class="kca-action-icon" aria-hidden="true">👩‍🏫</span><span class="kca-action-copy"><strong>교사 관리</strong><span>학생 계정 · 반 관리</span></span><span class="kca-action-arrow" aria-hidden="true">›</span></a><a class="kca-teacher-action economy" href="${escapeHtml(teacherEconomyHref)}"><span class="kca-action-icon" aria-hidden="true">💰</span><span class="kca-action-copy"><strong>학급경제 관리</strong><span>급여 · 은행 · 부동산</span></span><span class="kca-action-arrow" aria-hidden="true">›</span></a></div>`, '[data-kca-logout]', logout);
+      updateSlot(slot, `<div class="kca-row"><div class="kca-copy"><div class="kca-title">👩‍🏫 ${escapeHtml(account.loginId)}</div><div class="kca-sub">${escapeHtml(account.className || 'Kidscade')} 교사 · 게임 기록 동기화됨</div></div><div class="kca-buttons"><button class="kca-logout" type="button" data-skill-open>${account.role==="teacher"?"순위 설정":"내 랭크"}</button><button class="kca-logout" type="button" data-kca-logout>↪ 로그아웃</button></div></div><div class="kca-teacher-actions"><a class="kca-teacher-action manage" href="/teacher/"><span class="kca-action-icon" aria-hidden="true">👩‍🏫</span><span class="kca-action-copy"><strong>교사 관리</strong><span>학생 계정 · 반 관리</span></span><span class="kca-action-arrow" aria-hidden="true">›</span></a><a class="kca-teacher-action economy" href="${escapeHtml(teacherEconomyHref)}"><span class="kca-action-icon" aria-hidden="true">💰</span><span class="kca-action-copy"><strong>학급경제 관리</strong><span>급여 · 은행 · 부동산</span></span><span class="kca-action-arrow" aria-hidden="true">›</span></a></div>`, '[data-kca-logout]', logout);
+      return true;
+    }
+    if(account.guest){
+      updateSlot(slot,`<div class="kca-row"><div class="kca-copy"><div class="kca-title">${escapeHtml(account.nickname||'새싹 게이머')}</div><div class="kca-sub">익명 계정 · 이 기기에서 이어하기 · 순위는 익명</div></div><div class="kca-buttons"><button class="kca-logout" type="button" data-skill-open>내 랭크</button><button class="kca-logout" type="button" data-kca-logout>계정 전환</button></div></div><button class="kca-qr-start" type="button" data-kca-guest-google>Google 연결 · 기록 보존</button>`, '[data-kca-logout]', async()=>{
+        if(window.confirm('이 기기의 익명 계정에서 로그아웃할까요? Google을 연결하지 않으면 이 계정의 기록을 다시 불러올 수 없어요.'))await logout();
+      });
+      const connect=slot.querySelector('[data-kca-guest-google]');
+      if(connect)connect.onclick=async()=>{
+        try{if(await syncNow())await (await import('/app/platform/google-student.js')).beginGoogle({upgrade:true});}
+        catch{window.alert('Google 연결을 시작하지 못했어요. 다시 시도해 주세요.');}
+      };
+      return true;
+    }
+    if(account.personal){
+      updateSlot(slot,`<div class="kca-row"><div class="kca-copy"><div class="kca-title">☁️ ${escapeHtml(account.nickname||'새싹 게이머')}</div><div class="kca-sub">개인 계정 · 동기화됨</div></div><div class="kca-buttons"><button class="kca-logout" type="button" data-skill-open>내 랭크</button><button class="kca-logout" type="button" data-kca-logout>로그아웃</button></div></div><button class="kca-qr-start" type="button" data-kca-attach>학급 코드 연결하기</button>`, '[data-kca-logout]', logout);
       return true;
     }
     const economyView = economyCardView();
-    updateSlot(slot, `<div class="kca-row"><div class="kca-copy"><div class="kca-title">☁️ ${escapeHtml(account.loginId)}</div><div class="kca-sub">${escapeHtml(account.className || 'Kidscade')} · 동기화됨</div></div><div class="kca-buttons"><button class="kca-logout" type="button" data-kca-logout>로그아웃</button></div></div><a class="kca-economy-card" href="/economy.html" aria-label="학급경제 열기"><span class="kca-economy-icon">💰</span><span class="kca-economy-copy"><span class="kca-economy-title">학급경제 <span class="kca-economy-badge ${economyView.attention ? 'attention' : ''}">${escapeHtml(economyView.badge)}</span></span><span class="kca-economy-meta">${escapeHtml(economyView.meta)}</span><span class="kca-economy-status ${economyView.attention ? 'attention' : ''}">${escapeHtml(economyView.status)}</span></span><span class="kca-economy-arrow">›</span></a>`, '[data-kca-logout]', logout);
+    updateSlot(slot, `<div class="kca-row"><div class="kca-copy"><div class="kca-title">☁️ ${escapeHtml(account.loginId)}</div><div class="kca-sub">${escapeHtml(account.className || 'Kidscade')} · 동기화됨</div></div><div class="kca-buttons"><button class="kca-logout" type="button" data-skill-open>${account.role==="teacher"?"순위 설정":"내 랭크"}</button><button class="kca-logout" type="button" data-kca-logout>로그아웃</button></div></div><a class="kca-economy-card" href="/economy.html" aria-label="학급경제 열기"><span class="kca-economy-icon">💰</span><span class="kca-economy-copy"><span class="kca-economy-title">학급경제 <span class="kca-economy-badge ${economyView.attention ? 'attention' : ''}">${escapeHtml(economyView.badge)}</span></span><span class="kca-economy-meta">${escapeHtml(economyView.meta)}</span><span class="kca-economy-status ${economyView.attention ? 'attention' : ''}">${escapeHtml(economyView.status)}</span></span><span class="kca-economy-arrow">›</span></a>`, '[data-kca-logout]', logout);
     return true;
   }
 
@@ -583,21 +1119,82 @@
 
   async function syncNow(forcedState = null) {
     if (!account || syncing || applyingCloud) return false;
-    const state = forcedState || collectState();
-    const signature = stateSignature(state);
+    const owner = account;
+    if (blockedSnapshot === owner) return false;
+    if (!ownsLocalState(owner)) { pauseStudentSync(owner,'account_changed'); return false; }
+    clearTimeout(syncTimer);
+    syncTimer = null;
+    const baseRevision = owner.revision;
+    const state = forcedState ? {...forcedState} : collectState();
+    delete state.seeds;
+    delete state.inventory;
+    delete state.equipped;
+    if (owner.role === 'student' && alreadyStored(state,cloudBase)) {
+      forgetDraft(owner);
+      return true;
+    }
+    let signature = stateSignature(state);
     const loginId = account.loginId;
     const isAlreadySynced = () => {
       if (forcedState) return false;
       const shared = readSharedSyncMeta();
-      return shared.loginId === loginId && shared.signature === signature;
+      return owner === account && shared.loginId === loginId &&
+        shared.revision === baseRevision && shared.signature === signature;
     };
     syncing = true;
     try {
       return await runCoordinatedSync(isAlreadySynced, async () => {
+        if (account !== owner || !ownsLocalState(owner)) return false;
+        if (vault) await checkpoint(owner,state);
+        else checkpoint(owner,state);
+        if (account !== owner || !ownsLocalState(owner)) return false;
+        const payload = owner.role === 'teacher' ? {state} : {state, loginId, baseRevision};
         const syncPath = account.role === 'teacher' ? '/api/teacher/auth/sync' : '/api/account/sync';
-        const { response, body } = await api(syncPath, { method:'POST', body:JSON.stringify({ state }) });
-        if (!response.ok || !body.ok) return false;
+        const post = data => api(syncPath, {method:'POST',body:JSON.stringify(data)});
+        let {response,body} = await post(payload);
+        let rebased = false;
+        if (owner === account && owner.role === 'student' && response.status === 409 && body.error === 'state_conflict') {
+          const latest = await api('/api/account/me',{cache:'no-store'});
+          if (owner !== account || !ownsLocalState(owner)) return false;
+          if (!latest.response.ok || !latest.body.ok) { retryLater(owner); return false; }
+          const remote = latest.body;
+          if (remote.account?.role !== 'student' || identity(remote.account) !== identity(owner)) {
+            pauseStudentSync(owner,'account_changed');
+            return false;
+          }
+          const merged = mergeStudentState(cloudBase,state,remote.state);
+          if (merged && remote.account.revision > baseRevision) {
+            rebased = true;
+            ({response,body} = await post({loginId,baseRevision:remote.account.revision,state:merged}));
+          }
+        }
+        if (account !== owner || !ownsLocalState(owner)) return false;
+        if (!response.ok || !body.ok) {
+          if (owner.role === 'student' && response.status === 409) pauseStudentSync(owner, body.error);
+          else if (body.error === 'state_conflict') scheduleSync();
+          else if (owner.role === 'student' && body.error === 'state_too_large') pauseStudentSync(owner,'too_large');
+          else if (response.status >= 500) retryLater(owner);
+          return false;
+        }
+        if (owner.role === 'student') {
+          if (body.account?.role !== 'student' || identity(body.account) !== identity(owner)) return false;
+          clearTimeout(retryTimer);
+          retryCount = 0;
+          const current = collectState();
+          if (rebased && !same(current,state)) {
+            checkpoint(owner,current);
+            pauseStudentSync(owner,'state_conflict');
+            return false;
+          }
+          document.getElementById('kc-sync-retry')?.remove();
+          document.getElementById('kc-draft-error')?.remove();
+          cloudBase = body.state;
+          forgetDraft(owner);
+          if (rebased) applyCloudState(body.state);
+        }
         account = body.account;
+        restoreWardrobe(body);
+        if (rebased) signature = stateSignature(collectState());
         emitAccountChanged();
         writeMeta({ loginId: account.loginId, revision: account.revision });
         writeSharedSyncMeta({
@@ -607,9 +1204,15 @@
           syncedAt: Date.now()
         });
         renderSlot();
+        if (owner.role === 'student' && !rebased && !same(collectState(),state)) {
+          checkpoint(account,collectState());
+          scheduleSync();
+          return false;
+        }
         return true;
       });
     } catch (_) {
+      retryLater(owner);
       return false;
     } finally {
       syncing = false;
@@ -619,15 +1222,15 @@
   function scheduleSync() {
     if (!account || applyingCloud) return;
     clearTimeout(syncTimer);
-    syncTimer = setTimeout(() => syncNow(), SYNC_DEBOUNCE_MS);
+    syncTimer = setTimeout(() => { syncTimer = null; syncNow(); }, SYNC_DEBOUNCE_MS);
   }
 
   function clearLocalAccountProgress() {
     const s = store();
     if (!s) return;
     [
-      'profile','playHistory','seeds','sproutPower','avatarInventory','avatarEquipped','chibiAvatar','inventory','equipped',
-      'pet','petItems','gardenState','recents','favorites','dailyMissions','dailyRewardClaimed','attendance'
+      'profile','playHistory','sproutPower','avatarInventory','avatarEquipped','chibiAvatar','avatarV4',
+      'pet','petItems','gardenState','recents','favorites','dailyMissions','attendance'
     ].forEach(key => { try { s.remove(key); } catch (_) {} });
     writeMeta({});
     try {
@@ -636,24 +1239,138 @@
     } catch (_) {}
   }
 
+  let loggingOut=false;
   async function logout() {
-    if (!account) return;
-    await syncNow();
-    const logoutPath = account.role === 'teacher' ? '/api/teacher/auth/logout' : '/api/account/logout';
-    try { await api(logoutPath, { method:'POST', body:'{}' }); } catch (_) {}
+    if (!account || loggingOut) return;
+    const ownerId=identity(account);
+    loggingOut=true;
+    try {
+      for(let n=0;syncing&&n<60;n++)await sleep(50);
+      if(!account||identity(account)!==ownerId)return;
+      if(!await syncNow()){
+        window.alert('저장 확인이 필요해요. 아직 로그아웃되지 않았어요. 선생님에게 알려 주세요.');
+        return;
+      }
+      if(!account||identity(account)!==ownerId||!ownsLocalState(account))return;
+      const path=account.role==='teacher'?'/api/teacher/auth/logout':'/api/account/logout';
+      const {response,body}=await api(path,{method:'POST',body:'{}'});
+      if(!response.ok||!body?.ok)throw Error('logout_failed');
+      if(!account||identity(account)!==ownerId||!ownsLocalState(account))return;
+    } catch {
+      window.alert('로그아웃을 확인하지 못했어요. 기기를 넘기기 전에 연결을 확인하고 다시 시도해 주세요.');
+      return;
+    } finally {
+      loggingOut=false;
+    }
     account = null;
     emitAccountChanged();
     economySummary = null;
     economySummaryLoaded = false;
+    releaseLocalState();
     clearLocalAccountProgress();
     location.reload();
+  }
+
+  function ensureGuestAccount({publicRanking=true,signal}={}) {
+    if(account)return Promise.resolve(true);
+    if(guestPending)return guestPending;
+    const task=async()=>{
+      await initialSession;
+      if(signal?.aborted||account)return !!account;
+      if(!guestEnabled||!available||loggingOut)return false;
+      // Re-read the cookie under the cross-tab lock; another tab may have
+      // provisioned or logged in while this tab waited.
+      await checkSession();
+      if(signal?.aborted||account)return !!account;
+      if(!guestEnabled||!available)return false;
+      // An expired registered session must not cause an implicit conversion of
+      // another student's data. Only migrate clearly unowned local progress.
+      let local;
+      try{
+        if(localStorage.getItem(OWNER_KEY)||readMeta().loginId||readSharedSyncMeta().loginId)return false;
+        local=collectState();
+      }catch{return false;}
+      const {response,body}=await api('/api/account/guest',{
+        method:'POST',body:JSON.stringify({publicRanking}),signal
+      });
+      if(signal?.aborted)return false;
+      if(response.status===409){await checkSession();return !!account;}
+      if(!response.ok||!body.ok||!body.account?.guest)return false;
+      if(account)return false;
+      // Initialize the account and vault via the same isolation flow. Device
+      // progress with no account owner can be kept; never import weekly events,
+      // competitive results, another student's nickname or wardrobe ownership.
+      account=body.account;
+      const owner=account;
+      restoreWardrobe(body);
+      await resumeStudent(body);
+      if(account!==owner||!ownsLocalState(owner))return false;
+      if(local&&hasMeaningfulProgress(local)){
+        applyCloudState({...body.state,profile:{...local.profile,nickname:owner.nickname},
+          sproutPower:local.sproutPower,playHistory:local.playHistory,avatarV4:local.avatarV4});
+        scheduleSync();
+      }
+      emitAccountChanged();
+      renderSlot();
+      return !!account;
+    };
+    const coordinated=async()=>{
+      await initialSession;
+      if(account||signal?.aborted)return !!account;
+      if(navigator.locks?.request)
+        return navigator.locks.request('kidscade-guest-create-v1',{mode:'exclusive',...(signal?{signal}:{})},task);
+      const key='kc_guest_creation_lease_v1';
+      for(let attempt=0;attempt<12&&!signal?.aborted;attempt++){
+        if(claimFallbackSyncLease(key,false)){
+          try{return await task();}finally{releaseFallbackSyncLease(key);}
+        }
+        await sleep(250);
+      }
+      return false; // fail open for gameplay, never for account creation
+    };
+    guestPending=coordinated().catch(()=>false).finally(()=>{guestPending=null;});
+    return guestPending;
   }
 
   async function checkSession() {
     try {
       let { response, body } = await api('/api/account/me');
+      guestEnabled=response.headers?.get?.('x-kidscade-guest')==='1';
       if (!response.ok || !body.ok) {
         const teacherSession = await api('/api/teacher/auth/me');
+        if (teacherSession.response.status===401 && teacherSession.response.headers?.get?.('x-kidscade-google')==='1') {
+          const modal=ensureModal();
+          if(!modal.querySelector('[data-google-start]')){
+            const button=document.createElement('button');
+            button.type='button';
+            button.className='kca-qr-start';
+            button.dataset.googleStart='1';
+            button.textContent='Google 계정으로 시작하기';
+            button.onclick=async()=>{
+              if(account)return;
+              try{await (await import('/app/platform/google-student.js')).beginGoogle();}
+              catch{button.textContent='Google 연결 실패 · 다시 시도';}
+            };
+            modal.querySelector('.kca-qr-start')?.after(button);
+          }
+        }
+        if (teacherSession.response.status===401 && teacherSession.response.headers?.get?.('x-kidscade-invites')==='1') {
+          const modal=ensureModal();
+          if(!modal.querySelector('[data-class-join]')){
+            const join=document.createElement('button');
+            join.type='button';
+            join.className='kca-qr-start';
+            join.dataset.classJoin='1';
+            join.textContent='학급 코드로 가입하기';
+            join.onclick=()=>showJoin();
+            modal.querySelector('.kca-qr-start')?.after(join);
+          }
+          const match=location.hash.match(/^#join=([A-Z2-9]{10})$/);
+          if(match){
+            history.replaceState(null,'',location.pathname+location.search);
+            showJoin(match[1]);
+          }
+        }
         if (teacherSession.response.ok && teacherSession.body.ok && teacherSession.body.account) {
           response = teacherSession.response;
           body = teacherSession.body;
@@ -672,7 +1389,12 @@
         return;
       }
       account = body.account;
+      restoreWardrobe(body);
       emitAccountChanged();
+      const joinHash=account.personal&&location.hash.match(/^#join=([A-Z2-9]{10})$/);
+      if(joinHash){history.replaceState(null,'',location.pathname+location.search);}
+      if (await resumeStudent(body)) { renderSlot(); if(joinHash)attachPersonalClass(joinHash[1]); return; }
+      if(joinHash)attachPersonalClass(joinHash[1]);
       const meta = readMeta();
       const revision = Number(account.revision || 0);
       if (revision > 0 && (meta.loginId !== account.loginId || Number(meta.revision || -1) !== revision)) {
@@ -704,15 +1426,33 @@
     ensureModal();
     watchUi();
     const qrToken = takeQrTokenFromLocation();
-    if (qrToken) loginWithQrToken(qrToken, { automatic:true });
-    else checkSession();
+    if (qrToken) initialSession=loginWithQrToken(qrToken, { automatic:true });
+    else initialSession=checkSession();
+    document.addEventListener('kidscade:achievement-unlocked', scheduleSync);
+    document.addEventListener('kidscade:achievements-changed', scheduleSync);
+    document.addEventListener('kidscade:favorites-changed', scheduleSync);
+    document.addEventListener('kidscade:recents-changed', scheduleSync);
     document.addEventListener('kidscade:profile-history-changed', scheduleSync);
     document.addEventListener('kidscade:storage-changed', scheduleSync);
     window.addEventListener('storage', event => {
-      if (event.key === SHARED_SYNC_META_KEY || event.key === SYNC_LEASE_KEY) return;
+      if (event.key === OWNER_KEY && account?.role === 'student' && !ownsLocalState(account)) {
+        pauseStudentSync(account,'account_changed');
+        return;
+      }
+      if (event.key?.startsWith(VAULT_PREFIX)) return;
+      if (event.key === SHARED_SYNC_META_KEY || event.key === SYNC_LEASE_KEY || event.key === 'kc_guest_creation_lease_v1') return;
       scheduleSync();
     });
+    document.addEventListener('kidscade:session-ended', releaseLocalState);
     window.addEventListener('online', scheduleSync);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && account?.role === 'student' && (syncTimer || syncing))
+        checkpoint(account,collectState());
+    });
+    window.addEventListener('pagehide', () => {
+      if (account?.role !== 'student' || !cloudBase || (!syncTimer && !syncing)) return;
+      checkpoint(account,collectState());
+    });
   }
 
   window.KidscadeAccount = Object.freeze({
@@ -720,6 +1460,8 @@
     hasMeaningfulProgress,
     sync: syncNow,
     login: openLogin,
+    ensureGuestAccount,
+    get guestEnabled(){return guestEnabled;},
     get account() { return account; }
   });
 

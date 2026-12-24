@@ -114,6 +114,7 @@ canvas{display:block;width:min(100%,640px);height:auto;aspect-ratio:1/1;backgrou
   </div>
 </div>
 
+<script src="kidscade-game-sdk.js" data-game-id="snake_math" data-title="혼합 계산 스네이크" data-shell="false"></script>
 <script>
 (() => {
   'use strict';
@@ -133,6 +134,7 @@ canvas{display:block;width:min(100%,640px);height:auto;aspect-ratio:1/1;backgrou
   function beep(freq=440,dur=.08,type='sine',gain=.05){ if(!soundOn||!audioCtx)return; const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(gain,audioCtx.currentTime+.01);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+dur);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur+.02); }
   const sfx={turn:()=>beep(380,.035,'square',.02),eat:op=>beep(op==='+'?560:op==='-'?320:op==='×'?740:440,.08,'triangle',.05),goal:()=>{beep(523,.08,'sine',.06);setTimeout(()=>beep(659,.09,'sine',.06),75);setTimeout(()=>beep(784,.18,'sine',.07),155)},hit:()=>beep(170,.16,'sawtooth',.05),think:()=>beep(880,.12,'sine',.04),fail:()=>{beep(180,.18,'sawtooth',.06);setTimeout(()=>beep(120,.22,'sawtooth',.04),120)}};
 
+  let seasonGoals=0,runGeneration=0;
   const state={
     playing:false,paused:false,mode:'challenge',snake:[],dir:{x:1,y:0},nextDir:{x:1,y:0},turnLocked:false,
     items:[],value:5,target:10,expr:'5',stage:1,score:0,lives:3,combo:0,bestCombo:0,
@@ -288,8 +290,9 @@ canvas{display:block;width:min(100%,640px);height:auto;aspect-ratio:1/1;backgrou
     addFloater(`${opText(it.op,it.num)} → ${after}`,it.x*TILE+12,it.y*TILE+12,it.planned?'#fde68a':'#dbeafe');addParticles(it.x*TILE+12,it.y*TILE+12,opColor(it.op),it.planned?22:12);
     if(it.planned){state.combo++;state.bestCombo=Math.max(state.bestCombo,state.combo);state.pathIndex++;state.score+=20+state.combo*8;}else{state.combo=0;state.score+=6;state.solutionPath=findPath(state.value,state.target,state.stage,5)||[];state.pathIndex=0;}
     if(after===state.target){
+      seasonGoals++;
       const timeBonus=state.mode==='practice'?0:Math.ceil(state.timeLeft)*5;const gained=120*state.stage+timeBonus+state.combo*20;state.score+=gained;sfx.goal();addFloater('GOAL!',SIZE/2,SIZE/2,'#34d399');state.stageBanner={text:`정확해요! +${gained}`,life:1};state.transitionUntil=performance.now()+430;
-      updateStaticUI();setTimeout(()=>{if(state.playing)setupStage(true)},420);return;
+      updateStaticUI();const generation=runGeneration;setTimeout(()=>{if(state.playing&&generation===runGeneration)setupStage(true)},420);return;
     }
     const oldDist=Math.abs(before-state.target),dist=Math.abs(after-state.target);
     showGuide(dist<oldDist?`<b>좋아요!</b> ${before} → ${after}. 목표 ${state.target}에 더 가까워졌습니다.`:`현재 값은 <b>${after}</b>. 목표 ${state.target}까지 차이는 <b>${dist}</b>입니다. 다른 경로도 계산해 보세요.`);
@@ -354,16 +357,17 @@ canvas{display:block;width:min(100%,640px);height:auto;aspect-ratio:1/1;backgrou
     let dt=Math.min(.05,(ts-state.lastFrame)/1000||0);state.lastFrame=ts;
     if(state.mode!=='practice'){
       const slow=performance.now()<state.thinkUntil?.25:1;state.timeLeft-=dt*slow;
-      if(state.timeLeft<=0){loseLife('시간이 다 되었습니다.');if(state.playing){state.timeLeft=Math.max(12,state.maxTime*.45);updateTimeUI()}return}
+      if(state.timeLeft<=0){loseLife('시간이 다 되었습니다.');if(state.playing){state.timeLeft=Math.max(12,state.maxTime*.45);updateTimeUI();requestAnimationFrame(loop)}return}
     }
     if(ts-state.lastMove>=state.moveInterval){step();state.lastMove=ts}
     const progress=clamp((ts-state.lastMove)/state.moveInterval,0,1);draw(progress);updateTimeUI();requestAnimationFrame(loop);
   }
 
   function start(mode){
+    runGeneration++;seasonGoals=0;window.KidscadeGame?.beginSeasonRun?.(mode==='challenge');
     initAudio();state.mode=mode;state.playing=true;state.paused=false;els.overlay.style.display='none';els.resultBox.style.display='none';setupGame();const now=performance.now();state.lastMove=now;state.lastFrame=now;requestAnimationFrame(loop)
   }
-  function endGame(reason){
+  function endGame(reason){if(!state.playing)return;window.KidscadeGame?.finishSeasonRun?.(seasonGoals,{completed:true,mode:state.mode,lives:state.lives,goals:seasonGoals},els.overlayDesc);if(state.score>=30){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
     state.playing=false;sfx.fail();const best=Number(localStorage.getItem('mathSnakeDX2Best')||0);if(state.score>best)localStorage.setItem('mathSnakeDX2Best',String(state.score));els.bestScore.textContent=Math.max(best,state.score).toLocaleString('ko-KR');els.overlayTitle.textContent='게임 종료';els.overlayDesc.innerHTML=`<b style="color:#fb7185">${reason}</b><br>마지막 값 ${state.value} · 목표 ${state.target}`;els.resultText.textContent=state.score>best?'신기록 달성!':'다시 도전해보세요!';els.resultScore.textContent=state.score.toLocaleString('ko-KR');els.resultStage.textContent=state.stage;els.resultStreak.textContent=state.bestCombo;els.resultBox.style.display='block';els.overlay.style.display='flex';
   }
   function setDirection(d){if(!state.playing||state.paused)return;if(d.x===-state.dir.x&&d.y===-state.dir.y)return;if(state.turnLocked)return;state.nextDir=d;state.turnLocked=true;sfx.turn()}

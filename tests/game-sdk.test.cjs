@@ -82,3 +82,44 @@ test('Game SDK exposes structured result and milestone events without redefining
   assert.match(source, /RESULT_OUTCOMES/);
   assert.match(source, /function gameOver\(detail = \{\}\)/);
 });
+
+
+test('season run submission belongs to one completed eligible account-bound run', async () => {
+  const vm = require('node:vm');
+  const source=fs.readFileSync(path.join(__dirname,'..','kidscade-game-sdk.js'),'utf8');
+  const listeners=new Map(),winListeners=new Map(),requests=[],notes=[];
+  const account={role:'student',loginId:'a'};
+  const parent={KidscadeAccount:{account},document:{
+    addEventListener:(key,fn)=>listeners.set(key,fn),
+    removeEventListener:(key,fn)=>{if(listeners.get(key)===fn)listeners.delete(key)}
+  }};
+  const window={parent,document:{scripts:[],createElement:()=>({setAttribute(){},style:{},remove(){this.removed=true}})},
+    addEventListener:(key,fn)=>winListeners.set(key,fn),
+    fetch:async(url,options)=>{requests.push({url,options});return {ok:true,json:async()=>({ok:true})}}};
+  vm.runInNewContext(source.replace('  const api = Object.freeze({',"  options.id='trash_runner';\n  const api = Object.freeze({"),{window});
+  const game=window.KidscadeGame,target={isConnected:true,after(node){notes.push(node)}};
+  game.beginSeasonRun();
+  assert.equal(await game.finishSeasonRun(7,{completed:true},target),true);
+  assert.equal(requests.length,1);
+  assert.equal(JSON.parse(requests[0].options.body).gameId,'trash_runner');
+  assert.equal(requests[0].options.headers['x-kidscade-login'],'a');
+  assert.equal(notes[0].textContent,'시즌 기록 저장 완료');
+  assert.equal(await game.finishSeasonRun(7,{completed:true}),false);
+  game.beginSeasonRun(false);
+  assert.equal(await game.finishSeasonRun(7,{completed:true}),false);
+  game.beginSeasonRun();
+  account.loginId='b';listeners.get('kidscade:account-changed')();
+  account.loginId='a';listeners.get('kidscade:account-changed')();
+  assert.equal(await game.finishSeasonRun(7,{completed:true}),false);
+  game.beginSeasonRun();winListeners.get('pagehide')();
+  assert.equal(await game.finishSeasonRun(7,{completed:true}),false);
+  assert.equal(listeners.has('kidscade:account-changed'),false);
+  game.beginSeasonRun();let release;
+  window.fetch=()=>new Promise(resolve=>release=resolve);
+  const pending=game.finishSeasonRun(9,{completed:true},target),stale=notes.at(-1);
+  game.beginSeasonRun();
+  release({ok:true,json:async()=>({ok:true})});await pending;
+  assert.equal(stale.removed,true);assert.equal(stale.textContent,'시즌 기록 저장 중…');
+  account.role='teacher';game.beginSeasonRun();
+  assert.equal(await game.finishSeasonRun(7,{completed:true}),false);
+});

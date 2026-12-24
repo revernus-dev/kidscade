@@ -6,8 +6,6 @@
     <link rel="icon" type="image/png" sizes="64x64" href="assets/gate-image/favicon.png">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/gate-image/favicon.png">
     <title>Kidscade - 신나는 학습 오락실!</title>
-    <link rel="icon" type="image/png" sizes="64x64" href="assets/gate-image/favicon.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/gate-image/favicon.png">
     <script data-kc-template-guard>
     (() => {
         try {
@@ -22,19 +20,80 @@
     </script>
     <script src="touch-interaction-guard.js"></script>
     <script src="playtime-state.js"></script>
-    <script src="seed-wallet.js"></script>
     <script src="sprout-power.js"></script>
     <script src="daily-progress.js"></script>
     <script src="daily-ui.js"></script>
     <script src="achievement-state.js"></script>
-    <script src="shop-state.js"></script>
-    <script src="shop-ui.js"></script>
     <script src="theme-ui.js"></script>
     <link rel="stylesheet" href="main-shell.css">
     <link rel="stylesheet" href="age-gate.css">
 
 </head>
 <body class="kc-lobby-booting">
+    <dialog id="kc-lobby-dialog" aria-labelledby="kc-dialog-title" aria-describedby="kc-dialog-note">
+        <form method="dialog">
+            <h2 id="kc-dialog-title"></h2>
+            <p id="kc-dialog-note"></p>
+            <input aria-label="상장에 넣을 이름" autocomplete="off" hidden>
+            <div class="kc-dialog-actions">
+                <button type="button">취소</button>
+                <button type="submit" value="ok">확인</button>
+            </div>
+        </form>
+    </dialog>
+    <script data-kc-dialog>
+    (() => {
+        const dialog = document.getElementById('kc-lobby-dialog');
+        const field = dialog.querySelector('input');
+        const cancel = dialog.querySelector('[type="button"]');
+        const submit = dialog.querySelector('[type="submit"]');
+        let pending = false;
+        cancel.onclick = () => dialog.close('cancel');
+        dialog.addEventListener('keydown', event => event.stopPropagation());
+        function ask(title, note, action, mode) {
+            if (pending) return Promise.resolve(null);
+            if (!dialog.showModal) {
+                if (mode === 'input') return Promise.resolve(window.prompt(note, '')?.trim() || null);
+                if (mode === 'confirm') return Promise.resolve(window.confirm(note));
+                window.alert(note);
+                return Promise.resolve(null);
+            }
+            pending = true;
+            const previous = document.activeElement;
+            dialog.querySelector('h2').textContent = title;
+            dialog.querySelector('p').textContent = note;
+            submit.textContent = action;
+            field.hidden = mode !== 'input';
+            field.value = '';
+            cancel.hidden = mode === 'notice';
+            dialog.returnValue = '';
+            return new Promise(resolve => {
+                const finish = () => {
+                    const accepted = dialog.returnValue === 'ok';
+                    const result = mode === 'input' ? field.value.trim() || null : true;
+                    field.value = '';
+                    pending = false;
+                    if (previous?.isConnected) previous.focus({preventScroll:true});
+                    resolve(accepted ? result : null);
+                };
+                dialog.addEventListener('close', finish, {once:true});
+                try { dialog.showModal(); }
+                catch {
+                    dialog.removeEventListener('close', finish);
+                    finish();
+                    return;
+                }
+                (mode === 'input' ? field : mode === 'confirm' ? cancel : submit).focus();
+            });
+        }
+        window.KidscadeDialog = Object.freeze({
+            notice: note => ask('안내', note, '확인', 'notice'),
+            confirm: (note, action, title = '공개 순위') => ask(title, note, action, 'confirm'),
+            certificate: () => ask('상장 만들기', '상장에 넣을 별명이나 이름을 적어 주세요.', '상장 받기', 'input')
+        });
+    })();
+    </script>
+
 
     <div id="kc-lobby-boot-screen" class="kc-lobby-boot-screen" role="status" aria-live="polite" aria-busy="true">
         <div class="kc-boot-shell">
@@ -60,74 +119,11 @@
                 <div class="kc-boot-skeleton-card"><span></span><i></i><b></b></div>
                 <div class="kc-boot-skeleton-card"><span></span><i></i><b></b></div>
             </div>
-            <p class="kc-boot-tip">🌱 내 기록과 추천 게임을 안전하게 연결하고 있어요.</p>
+            <p class="kc-boot-tip">🌱 내 기록과 게임 목록을 안전하게 연결하고 있어요.</p>
         </div>
     </div>
 
     <div id="toast-container"></div>
-
-    <div id="pet-modal" class="hidden" aria-label="쑥쑥랜드">
-        <div class="shop-content sook-coach-content">
-            <div class="shop-header sook-coach-header">
-                <span>🌱 쑥쑥랜드</span>
-                <button class="close-btn" id="pet-modal-close" type="button">닫기 ✖</button>
-            </div>
-            <div class="sook-main-tabs" role="tablist" aria-label="쑥쑥랜드 메뉴">
-                <button class="sook-main-tab active" type="button" data-sook-tab="room">🐾 내 친구</button>
-                <button class="sook-main-tab" type="button" data-sook-tab="missions">🎯 오늘의 미션</button>
-                <button class="sook-main-tab" type="button" data-sook-tab="recommend">💬 게임 추천</button>
-            </div>
-            <div class="shop-body sook-coach-body">
-                <section class="sook-tab-panel active" data-sook-panel="room">
-                    <div class="sook-top-grid">
-                        <div id="pet-room-area" class="sook-land-room">
-                            <div class="sook-room-sky"></div>
-                            <div class="sook-room-floor"></div>
-                            <div id="sook-land-decor" class="sook-land-decor">🌼</div>
-                            <div id="pet-room-avatar">🐟</div>
-                        </div>
-                        <div id="pet-room-status" class="sook-status-card">
-                            <div class="sook-status-title" id="pet-display-name">나의 쑥쑥 친구 [선택 대기]</div>
-                            <div class="stat-row"><div class="stat-label">✨ 성장</div><div class="bar-container"><div class="bar-fill fill-exp" id="bar-exp" style="width: 0%;"></div><div class="bar-text" id="txt-exp">0 / 50</div></div></div>
-                            <div class="sook-mini-facts">
-                                <span id="sook-seed-chip">🌱 씨앗 0개</span>
-                                <span id="sook-track-chip">🧭 균형형</span>
-                            </div>
-                            <div class="pet-smart-note" id="pet-smart-note">오늘 할 게임을 같이 골라볼게요.</div>
-                            <div class="sook-status-actions">
-                                <button class="sook-compact-shop-btn" id="btn-open-pet-shop-compact" type="button">🛒 필요한 용품은 상점에서 준비하기</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="sook-action-grid sook-room-shortcuts">
-                        <button class="item-btn btn-equip" id="btn-pet-talk">💬 게임 추천</button>
-                        <button class="item-btn btn-buy" id="btn-pet-feed">🎯 오늘의 미션</button>
-                        <button class="item-btn btn-equip" id="btn-pet-stroke">🏡 방 꾸미기</button>
-                        <button class="item-btn btn-buy" id="btn-pet-clean">🎁 오늘의 보상</button>
-                    </div>
-                    <div id="pet-room-hint" class="sook-hint-text">친구를 돌보고, 필요한 용품은 상점에서 준비해요.</div>
-                </section>
-
-                <section class="sook-tab-panel" data-sook-panel="missions">
-                    <div class="sook-panel-block sook-full-panel">
-                        <div class="sook-section-title">🎯 오늘의 미션</div>
-                        <div id="sook-mission-list" class="sook-mission-list"></div>
-                    </div>
-                </section>
-
-                <section class="sook-tab-panel" data-sook-panel="recommend">
-                    <div id="pet-talk-panel" class="pet-talk-panel hidden">
-                        <div class="pet-talk-title">💬 쑥쑥이 게임 추천소</div>
-                        <div id="pet-talk-log" class="pet-talk-log"></div>
-                        <div id="pet-talk-choices" class="pet-talk-choices"></div>
-                        <div id="pet-recommendations" class="pet-recommendations hidden"></div>
-                    </div>
-                </section>
-            </div>
-        </div>
-    </div>
-
-
 
     <div id="age-selection-screen" role="dialog" aria-modal="true" aria-labelledby="age-screen-title" aria-describedby="age-screen-subtitle">
         <div class="age-gate-brand" aria-hidden="true">KIDSCADE <span>🎮</span></div>
@@ -187,51 +183,6 @@
             <iframe id="game-iframe" src="" allow="fullscreen" allowfullscreen></iframe>
         </div>
 
-        <div id="shop-modal" class="hidden">
-            <div class="shop-content">
-                <div class="shop-header">
-                    <span>🌱 쑥쑥랜드 상점</span>
-                    <button class="close-btn" onclick="document.getElementById('shop-modal').classList.add('hidden')">닫기 ✖</button>
-                </div>
-                <div class="shop-nav">
-                    <button class="shop-tab active" data-tab="land">정원 꾸미기</button>
-                    <button class="shop-tab" data-tab="card">카드 스킨</button>
-                    <button class="shop-tab" data-tab="badge">칭호 배지</button>
-                    <button class="shop-tab" data-tab="reward">오늘의 보상</button>
-                </div>
-                <div class="shop-body" id="shop-items-container"></div>
-            </div>
-        </div>
-
-
-
-        <div id="avatar-modal" class="hidden" aria-label="나의 아바타 옷장">
-            <div class="avatar-modal-content">
-                <div class="avatar-modal-header">
-                    <div class="avatar-modal-title-wrap">
-                        <div class="avatar-modal-title">👤 나의 Kidscade 옷장</div>
-                        <div class="avatar-modal-sub">씨앗으로 파츠를 모으고 자유롭게 조합해 나만의 캐릭터를 만들어요.</div>
-                    </div>
-                    <div class="avatar-modal-head-actions">
-                        <div class="avatar-modal-seeds" id="avatar-modal-seeds">🌱 0 씨앗</div>
-                        <button class="avatar-close-btn" id="avatar-close-btn" type="button">닫기 ✖</button>
-                    </div>
-                </div>
-                <div class="avatar-wardrobe-layout">
-                    <aside class="avatar-preview-panel">
-                        <div class="avatar-large-preview" id="avatar-large-preview" aria-label="현재 아바타 미리보기"></div>
-                        <div class="avatar-collection-box" id="avatar-collection-box">아바타 컬렉션을 불러오는 중...</div>
-                        <div class="avatar-set-title">✨ 한 번에 입는 추천 세트</div>
-                        <div class="avatar-set-list" id="avatar-set-list"></div>
-                    </aside>
-                    <section class="avatar-shop-panel">
-                        <div class="avatar-tabs" id="avatar-tabs"></div>
-                        <div class="avatar-item-grid" id="avatar-item-grid"></div>
-                    </section>
-                </div>
-            </div>
-        </div>
-
         <header class="kc-topbar" aria-label="Kidscade 상단 메뉴">
             <div class="kc-brand-wrap">
                 <div class="kc-brand-mark">🎮</div>
@@ -276,8 +227,7 @@
                                     </div>
                                 </div>
                                 <div class="avatar-plaza-actions">
-                                    <button class="kc-side-btn" id="btn-open-shop" type="button" data-open-life-world="profile-world">🌱 씨앗 월드</button>
-                                            <div class="avatar-plaza-seeds" id="avatar-plaza-seeds">🌱 0 씨앗 보유</div>
+                                            
                                 </div>
                             </div>
                         </section>
@@ -289,18 +239,10 @@
                                     <div class="profile-badge" id="profile-noun">게이머</div>
                                 </div>
                             </div>
-                            <div class="coin-display" id="coin-display">🌱 0 씨앗</div>
+                            
                         </div>
                     </section>
 
-                    <section class="kc-side-card kc-mission-card" id="sidebar-mission-card" tabindex="0" role="button" aria-label="오늘의 미션 보기">
-                        <div class="kc-mission-row">
-                            <div class="kc-mission-title">🎯 오늘의 미션</div>
-                            <div class="kc-mission-count" id="sidebar-mission-count">0 / 3</div>
-                        </div>
-                        <div class="kc-mission-track"><div class="kc-mission-fill" id="sidebar-mission-fill"></div></div>
-                        <div class="kc-mission-note" id="sidebar-mission-note">게임을 플레이하면 씨앗 보상이 열려요.</div>
-                    </section>
 
                     <div class="kc-credits">Since 2026. 5. 7. · 삼보초등학교 5학년 4반<br>Produced by 걸리버선생님 · <a href="credits.html" target="_blank" rel="noopener">에셋/라이선스</a></div>
                 </div>
@@ -379,626 +321,10 @@
                 </div>
 
                 <div class="game-container" id="game-list">
-            <div id="empty-message" class="hidden">
-                🛠️ 이 연령대를 위한 재미있는 게임들을 열심히 만들고 있어요!<br>조금만 기다려주세요! 🚀
-            </div>
-
-            <a href="games/job_nail_artist/네일 아티스트 타이쿤.html" class="game-card" data-category="trivia" data-age="job" data-id="job_nail_artist">
-               <span class="fav-star">☆</span>
-               <div class="game-icon">💅</div>
-               <div class="game-title">네일 아티스트 타이쿤</div>
-               <div class="game-desc">나만의 네일샵을 운영하세요! 손님의 주문에 맞춰 예쁜 네일아트를 완성하고 최고의 네일샵으로 만들어보세요.</div>
-            </a>
-            <a href="games/job_police_car/경찰차 시뮬레이터.html?v=11" class="game-card" data-category="trivia" data-age="job" data-id="job_police_car">
-             <span class="fav-star">☆</span>
-             <div class="game-icon">🚓</div>
-             <div class="game-title">경찰차 시뮬레이터</div>
-             <div class="game-desc">Kenney 탑다운 차량으로 동네를 직접 순찰하며 수배차 추격, 사고 현장 안전 확보, 교통 정리와 도로 위험 신고를 해결하는 경찰 직업 시뮬레이터!</div>
-            </a>
-            <a href="games/job_takoyaki_simulator/빙글빙글 타코야키집.html" class="game-card" data-category="job" data-age="toddler" data-ages="toddler,job" data-id="job_takoyaki_simulator">
-   <span class="fav-star">☆</span>
-   <div class="game-icon">🐙</div>
-   <div class="game-title">빙글빙글 타코야키집</div>
-   <div class="game-desc">1구부터 시작해 주문을 완성할 때마다 새 구를 하나씩 해금! 눌러서 굽고 뒤집으며 최대 12구 팬까지 키워보는 쉬운 타코야키 놀이.</div>
-</a>
-            <a href="games/job_scuba_diver/심해 다이버 시뮬레이터.html?v=38" class="game-card" data-category="trivia" data-age="job" data-id="job_scuba_diver">
-                <span class="fav-star">☆</span>
-                <div class="game-icon">🤿</div>
-                <div class="game-title">심해 다이버 시뮬레이터</div>
-                <div class="game-desc">의뢰는 선택! 매일 그물·작살·장갑·채집칼·통발을 골라 제한된 어획 중량만큼 바다 식재료를 모으고 탐사선으로 귀환한 뒤, 밤에는 BLUE KITCHEN을 운영하고 가게·잠수 장비를 키우는 해양 생활 타이쿤.</div>
-            </a>
-<!-- 딱! 타임 LCD 게임 카드 -->
-<a href="딱! 타임 LCD.html" class="game-card" data-category="math" data-age="high" data-id="math_timing_lcd">
-   <span class="fav-star">☆</span>
-   <div class="game-icon">⏱️</div>
-   <div class="game-title">딱! 타임 LCD</div>
-   <div class="game-desc">0.01초의 한계에 도전하는 초정밀 디지털 스톱워치 게임! 1·2·3초 신호음 이후 오직 나만의 시간 감각으로 정확히 10.00초(또는 목표 시간)에 딱 멈추며 콤보와 8단계 사다리 도전을 마스터해 보세요.</div>
-</a>
-
-<a href="games/job_steak_master/그릴 마스터 3D DX.html" class="game-card" data-category="trivia" data-age="job" data-id="job_steak_master">
-   <span class="fav-star">☆</span>
-   <div class="game-icon">🥩</div>
-   <div class="game-title">그릴 마스터 3D DX</div>
-   <div class="game-desc">최고의 셰프가 되어보세요! 손님의 까다로운 주문에 맞춰 고기 내부 온도와 양면 시어링 균형을 정밀하게 조절하여 완벽한 스테이크를 굽는 요리 시뮬레이터입니다.</div>
-</a>
-            <!-- 한붓그리기 -->
-<a href="한붓쓱.html"
-   class="game-card"
-   data-category="math"
-   data-age="low"
-   data-id="low_one_stroke">
-
-    <span class="fav-star">☆</span>
-
-    <div class="game-icon" aria-hidden="true">
-        <svg width="76" height="76" viewBox="0 0 76 76">
-            <path d="M15 55L30 19L52 29L62 57L36 62L15 55Z"
-                  fill="none" stroke="#ff8a1f" stroke-width="7"
-                  stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="15" cy="55" r="7" fill="#303845"/>
-            <circle cx="30" cy="19" r="7" fill="#303845"/>
-            <circle cx="52" cy="29" r="7" fill="#303845"/>
-            <circle cx="62" cy="57" r="7" fill="#303845"/>
-            <circle cx="36" cy="62" r="7" fill="#303845"/>
-        </svg>
-    </div>
-
-    <div class="game-title">한 번에 쓱!</div>
-    <div class="game-desc">
-        모든 선을 단 한 번씩 지나가세요. 50개의 한붓그리기 스테이지에 도전하며 관찰력과 논리력을 길러요.
-    </div>
-</a>
-
-
-<!-- 곱셈 강아지 러너 -->
-<a href="games/low_math_dog_runner/멍멍 곱셈 러너.html"
-   class="game-card"
-   data-category="math"
-   data-age="low"
-   data-id="low_math_dog_runner">
-
-    <span class="fav-star">☆</span>
-
-    <div class="game-icon" aria-hidden="true">
-        <svg width="76" height="76" viewBox="0 0 76 76">
-            <path d="M19 64L31 13M39 64L44 13M58 64L55 13"
-                  stroke="#d9ddff" stroke-width="10" stroke-linecap="round"/>
-            <path d="M12 64H65" stroke="#6f6df7" stroke-width="6" stroke-linecap="round"/>
-            <circle cx="38" cy="41" r="17" fill="#c9792d"/>
-            <ellipse cx="27" cy="31" rx="7" ry="13" fill="#87421e"/>
-            <ellipse cx="49" cy="31" rx="7" ry="13" fill="#87421e"/>
-            <ellipse cx="38" cy="47" rx="10" ry="8" fill="#fff4e4"/>
-            <circle cx="33" cy="39" r="2.5" fill="#201d29"/>
-            <circle cx="43" cy="39" r="2.5" fill="#201d29"/>
-            <circle cx="38" cy="45" r="3" fill="#25243a"/>
-            <text x="38" y="18" text-anchor="middle"
-                  font-size="17" font-weight="900" fill="#ff7c35">×</text>
-        </svg>
-    </div>
-    <div class="game-title">멍멍 곱셈 러너</div>
-    <div class="game-desc">
-        구구단 문제의 정답 차선으로 달리세요. 장애물을 뛰어넘고 코인을 모으며 최고 거리와 콤보에 도전해요.
-    </div>
-</a>
-<!-- NEON RIFT 1인칭 리듬 러너 게임 카드 -->
-<a href="games/music_neon_rift/NEON RIFT (네온 리프트).html" class="game-card" data-category="music" data-age="high" data-id="music_neon_rift">
-   <span class="fav-star">☆</span>
-   <div class="game-icon">🏍️</div>
-   <div class="game-title">NEON RIFT (네온 리프트)</div>
-   <div class="game-desc">박자에 맞춰 달리는 1인칭 리듬 러너! 신나는 비트 속에서 차선을 바꾸고 점프하며 24개의 스테이지를 돌파해 보세요. 시야를 가리는 장애물과 극강의 속도감을 이겨내는 짜릿한 질주가 시작됩니다.</div>
-</a>
-<!-- 리멤버스 기억력 버스 게임 카드 -->
-<!-- 모래 그림 공방 -->
-<a href="games/low_sand_art_studio/모래 그림 공방.html"
-   class="game-card"
-   data-category="music"
-   data-age="low"
-   data-id="low_sand_art_studio">
-
-    <span class="fav-star">☆</span>
-
-    <div class="game-icon" aria-hidden="true">
-        <svg width="76" height="76" viewBox="0 0 76 76">
-            <rect x="8" y="8" width="60" height="60" rx="17" fill="#f7fafb"/>
-            <path d="M8 56L20 43L30 51L42 31L53 46L68 35V68H8Z" fill="#ffcc62"/>
-            <path d="M8 61L23 49L34 57L47 41L57 53L68 47V68H8Z" fill="#ff7e67"/>
-            <path d="M8 65L25 57L38 63L51 51L68 58V68H8Z" fill="#75d5bb"/>
-            <circle cx="46" cy="14" r="3" fill="#ff7e67"/>
-            <circle cx="52" cy="22" r="3" fill="#ffcc62"/>
-            <circle cx="43" cy="28" r="3" fill="#7372d8"/>
-        </svg>
-    </div>
-
-    <div class="game-title">모래 그림 공방</div>
-    <div class="game-desc">
-        화면 위에서 떨어지는 모래를 쌓아 산맥과 파도, 색의 층을 만들어 보세요. 나만의 모래 작품을 자유롭게 완성해요.
-    </div>
-</a>
-
-
-<!-- 멜로디 공방 -->
-<a href="멜로디 공방.html"
-   class="game-card"
-   data-category="music"
-   data-age="high"
-   data-id="high_melody_workshop">
-
-    <span class="fav-star">☆</span>
-
-    <div class="game-icon" aria-hidden="true">
-        <svg width="76" height="76" viewBox="0 0 76 76">
-            <rect x="8" y="10" width="60" height="56" rx="15" fill="#fffdf8"/>
-            <path d="M15 28H61M15 35H61M15 42H61M15 49H61"
-                  stroke="#ddd6cd" stroke-width="2"/>
-            <path d="M43 19V45C43 51 37 55 31 53C26 51 26 45 30 42C33 40 38 40 43 42"
-                  fill="none" stroke="#6557c8" stroke-width="6"
-                  stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M43 19L58 16V24L43 27Z" fill="#ff7f6d"/>
-        </svg>
-    </div>
-
-    <div class="game-title">멜로디 공방</div>
-    <div class="game-desc">
-        음표와 쉼표를 악보에 직접 배치하고 완성한 곡을 들어보세요. 제목과 가사까지 작성할 수 있는 작곡 공방입니다.
-    </div>
-</a>
-
-
-<!-- 팽이왕 -->
-<a href="games/high_top_king/팽이왕： 불꽃 회전.html"
-   class="game-card"
-   data-category="trivia"
-   data-age="high"
-   data-id="high_top_king">
-
-    <span class="fav-star">☆</span>
-
-    <div class="game-icon" aria-hidden="true">
-        <svg width="76" height="76" viewBox="0 0 76 76">
-            <ellipse cx="38" cy="45" rx="29" ry="19" fill="#ff5b4d"/>
-            <path d="M12 42L38 28L64 42L38 55Z" fill="#ffcf3d"/>
-            <path d="M22 49L38 39L55 49L38 59Z" fill="#4e78ff"/>
-            <rect x="32" y="14" width="12" height="17" rx="5" fill="#283652"/>
-            <path d="M34 61H42L39 72H37Z" fill="#263550"/>
-            <path d="M9 25C17 15 25 11 32 10"
-                  fill="none" stroke="#ffb62e" stroke-width="4"
-                  stroke-linecap="round"/>
-            <path d="M67 25C59 15 51 11 44 10"
-                  fill="none" stroke="#4e78ff" stroke-width="4"
-                  stroke-linecap="round"/>
-        </svg>
-    </div>
-
-    <div class="game-title">팽이왕: 불꽃 회전</div>
-    <div class="game-desc">
-        빛나는 방향에서 팽이를 정확히 쳐 회전력과 균형을 유지하세요. 점점 좁아지는 경기장에서 오래 버티는 3D 기록 게임입니다.
-    </div>
-</a>
-
-
-<!-- 2D 바람 연날리기 -->
-<a href="games/high_kite_wind_rider/바람을 타고.html?v=2"
-   class="game-card"
-   data-category="trivia"
-   data-age="high"
-   data-id="high_kite_wind_rider"
-   data-scorekey="kite3d_best">
-
-    <span class="fav-star">☆</span>
-
-    <div class="game-icon" aria-hidden="true">
-        <svg width="76" height="76" viewBox="0 0 76 76">
-            <path d="M38 7L65 34L38 60L11 34Z" fill="#ff705d"/>
-            <path d="M38 7L65 34H38Z" fill="#ffd85c"/>
-            <path d="M11 34H38V60Z" fill="#35a9e0"/>
-            <path d="M38 60C31 65 48 67 39 73"
-                  fill="none" stroke="#19344a" stroke-width="3"
-                  stroke-linecap="round"/>
-            <path d="M38 8V59M12 34H64"
-                  stroke="rgba(255,255,255,.8)" stroke-width="2"/>
-        </svg>
-    </div>
-
-    <div class="game-title">바람을 타고</div>
-    <div class="game-desc">
-        바람에 밀리는 연을 두 줄로 조종하고 상승기류를 타세요. 줄 장력을 쉬어 가며 관리해 더 높은 하늘까지 오르는 기록형 연날리기 액션입니다.
-    </div>
-</a>
-            
-            <a href="보글보글 분식집.html?v=33" class="game-card" data-category="trivia" data-age="job" data-id="job_bogle_bunsik">
-   <span class="fav-star">☆</span>
-   <div class="game-icon">🥘</div>
-   <div class="game-title">보글보글 분식집</div>
-   <div class="game-desc">돈과 평판을 모아 테이블·직원·자동화·새 메뉴·가게 확장을 직접 키우는 3D 분식집 경영 게임!</div>
-</a>
-            <!-- 초딩 생존기 게임 카드 -->
-<a href="초딩 생존기.html" class="game-card" data-category="trivia" data-age="high" data-id="trivia_school_survival">
-   <span class="fav-star">☆</span>
-   <div class="game-icon">🎒</div>
-   <div class="game-title">초딩 시뮬레이터</div>
-   <div class="game-desc">행복 40점 경쟁! 본능에 따른 자동 행동과 상장·경기·공연 보상으로 CPU 친구들과 겨뤄요.</div>
-</a>
-            <!-- 줄림픽 Zoolympic 게임 카드 -->
-<a href="games/trivia_zoolympic/줄림픽 Zoolympic.html" class="game-card" data-category="trivia" data-age="high" data-id="trivia_zoolympic">
-   <span class="fav-star">☆</span>
-   <div class="game-icon">🦁</div>
-   <div class="game-title">줄림픽 Zoolympic</div>
-   <div class="game-desc">1,000가지 동물 상식 연속 정답 도전! 단 한 번의 오답으로 경기가 종료되는 짜릿한 룰 속에서 OX 퀴즈, 서식지 찾기, 동물 탐정 등 다양한 문제를 풀며 나만의 최고 연승 기록을 경신해 보세요.</div>
-</a>
-            <a href="아이스크림 나눗셈 가게.html" class="game-card" data-category="math" data-age="low" data-id="math_icecream_division">
-   <span class="fav-star">☆</span>
-   <div class="game-icon">🍦</div>
-   <div class="game-title">아이스크림 나눗셈 가게</div>
-   <div class="game-desc">아이스크림을 손님들에게 공평하게 나누어 서빙하세요! 기본 나눗셈부터 나머지가 있는 연산까지 재미있는 게임을 통해 자연스럽게 마스터할 수 있습니다.</div>
-</a>
-            <a href="games/sim_mosquito/한 입만 더 (모기 시뮬레이터).html" class="game-card" data-category="trivia" data-age="high" data-id="sim_mosquito" data-scorekey="mosquitoHighScore" data-scoreunit="점">
-                <span class="fav-star">☆</span>
-                <div class="game-icon">🦟</div>
-                <div class="game-title">한 입만 더 (모기 시뮬레이터)</div>
-                <div class="game-desc">암컷 모기가 되어 CO₂·냄새·열 단서로 사람을 찾고, 흡혈 욕심과 인간의 경계를 조절하며 7번의 밤을 살아남는 잠입 생존 시뮬레이터.</div>
-            </a>
-            <!-- 바른 글씨 파티 게임 카드 -->
-<a href="바른 글씨 파티.html" class="game-card" data-category="korean" data-age="low" data-id="kor_handwriting_party">
-   <span class="fav-star">☆</span>
-   <div class="game-icon">✍️</div>
-   <div class="game-title">바른 글씨 파티</div>
-   <div class="game-desc">또박또박 예쁜 글씨 쓰기 도전! 다양한 낱말과 문장을 따라 쓰고, 들리는 소리를 받아 적으며 바른 글씨 습관을 기르고 실시간 점수 평가를 통해 한글 실력을 쑥쑥 키워보세요.</div>
-</a>
-            <!-- 기존 게임 카드 목록 시작 -->
-            <a href="games/tod_shape_color/모양 색깔 친구들 집 찾기.html" class="game-card" data-category="math" data-age="toddler" data-id="tod_shape_color">
-                <span class="fav-star">☆</span><div class="game-icon">🍎</div><div class="game-title">모양 색깔 친구들 집 찾기</div>
-                <div class="game-desc">드래그와 터치로 알맞은 색상과 형태의 바구니에 매칭하는 감각 개발 퀴즈!</div>
-            </a>
-                    <!-- 문장열차 게임 카드 -->
-<a href="문장열차.html" class="game-card" data-category="korean" data-age="low" data-id="kor_sentence_train">
-   <span class="fav-star">☆</span>
-   <div class="game-icon">🚂</div>
-   <div class="game-title">문장열차</div>
-   <div class="game-desc">어절(단어 덩어리)을 바른 순서로 객차에 태워 문장 열차를 출발시키세요! '노력해봐역'부터 '엄청나역'까지 칭찬 역을 지나가며 문장 구조를 자연스럽게 익힐 수 있습니다.</div>
-</a>
-                    <!-- 블록래프트 게임 카드 -->
-<a href="블록래프트.html?v=5" class="game-card" data-category="trivia" data-age="high" data-id="trivia_blockraft">
-   <span class="fav-star">☆</span>
-   <div class="game-icon">⛵</div>
-   <div class="game-title">블록래프트</div>
-   <div class="game-desc">3×3 뗏목에서 시작하는 바다 생존 건축 게임! 갈고리로 자원을 모으고, 낚시와 제작으로 음식과 식수를 구하며 나만의 배를 확장해 보세요. 자원과 에너지를 활용하고 상어와 폭풍우에 대비하는 창의적인 생존 모험입니다.</div>
-</a>
-                    <!-- 표류생존기 게임 카드 -->
-<a href="표류생존기.html" class="game-card" data-category="trivia" data-age="high" data-id="trivia_drift_survival">
-   <span class="fav-star">☆</span>
-   <div class="game-icon">🧭</div>
-   <div class="game-title">표류생존기</div>
-   <div class="game-desc">1학년부터 6학년까지 매 순간 닥쳐오는 학교생활의 문제들! 학업, 건강, 행복, 평판 네 가지 파라미터의 아슬아슬한 균형을 잡으며 무사히 졸업에 도전해 보세요.</div>
-</a>
-                    <!-- 문방구 사장님 게임 카드 -->
-<a href="문방구 사장님.html" class="game-card" data-category="math" data-age="low" data-id="math_stationery_boss">
-   <span class="fav-star">☆</span>
-   <div class="game-icon">🏪</div>
-   <div class="game-title">문방구 사장님</div>
-   <div class="game-desc">손님의 주문을 꼼꼼히 확인하고 장바구니에 담은 뒤, 받은 돈에서 물건값을 빼서 정확한 거스름돈을 돌려주는 덧셈·뺄셈 생활 수학 게임입니다.</div>
-</a>
-            <a href="games/tod_hidden_emoji/신나는 이모지 숨은그림찾기.html" class="game-card" data-category="math" data-age="toddler" data-id="tod_hidden_emoji">
-                <span class="fav-star">☆</span>
-                <div class="game-icon">🔍</div>
-                <div class="game-title">신나는 이모지 숨은그림찾기</div>
-                <div class="game-desc">요리조리 배경 속에 숨어있는 귀여운 이모지 친구들을 찾아보세요! 화면을 요리조리 보며 관찰력과 집중력을 기르는 재미있는 놀이!</div>
-            </a>
-            <a href="games/tod_heaven_stairs/천국의 계단 콩콩!.html" class="game-card" data-category="math" data-age="toddler" data-id="tod_heaven_stairs" data-scorekey="heavenStairsHighScore">
-                <span class="fav-star">☆</span><div class="game-icon">☁️</div><div class="game-title">천국의 계단 콩콩!</div>
-                <div class="game-desc">귀여운 꼬마 유령이 되어 구름 위 계단을 폴짝폴짝 올라가요! 방향을 헷갈리지 않고 높이높이 오르며 방향 감각과 순발력을 기르는 두뇌 게임!</div>
-            </a>
-            <a href="games/chosung_bomb/시한폭탄 초성퀴즈.html" class="game-card" data-category="korean" data-age="low" data-id="chosung_bomb" data-scorekey="casual_max_score">
-                <span class="fav-star">☆</span><div class="game-icon">💣</div><div class="game-title">시한폭탄 초성퀴즈</div>
-                <div class="game-desc">째깍째깍! 폭탄이 터지기 전에 주제에 맞는 단어를 입력하는 스릴 만점 초성 게임!</div>
-            </a>
-            <a href="games/low_order_pang/순서대로 팡팡!.html" class="game-card" data-category="math" data-age="low" data-id="low_order_pang">
-                <span class="fav-star">☆</span><div class="game-icon">🎈</div><div class="game-title">순서대로 팡팡!</div>
-                <div class="game-desc">1부터 차례대로 번호가 매겨진 풍선을 터뜨리며 집중력과 연산 기초를 다져요!</div>
-            </a>
-            <a href="games/infinite_gugudan/무한 구구단： 무한루.html" class="game-card" data-category="math" data-age="low" data-id="infinite_gugudan" data-scorekey="guguHighScore">
-                <span class="fav-star">☆</span><div class="game-icon">👹</div><div class="game-title">무한 연산: 무한루</div>
-                <div class="game-desc">구구단·소수·분수 연산을 빠르게 풀어 에너지파를 밀어내자! 덧셈·뺄셈·곱셈·나눗셈을 CPU 또는 1:1로 대결!</div>
-            </a>
-            <a href="빅 퍼즐 타임.html"
-              class="game-card"
-              data-category="math"
-              data-age="low"
-              data-id="low_big_puzzle_time">
-              <span class="fav-star">☆</span>
-              <div class="game-icon">🧩</div>
-              <div class="game-title">빅 퍼즐 타임</div>
-              <div class="game-desc">
-              4×4, 5×5, 6×6 숫자 퍼즐에 도전해 보세요!
-              빈 칸을 이용해 숫자를 순서대로 맞추며 집중력과 논리력을 기르는 슬라이딩 퍼즐 게임입니다.
-              </div>
-            </a>
-            <a href="games/hero_english/나의 영어 아카데미아.html" class="game-card" data-category="lang" data-age="low" data-id="hero_english">
-                <span class="fav-star">☆</span><div class="game-icon">🦸‍♂️</div><div class="game-title">나의 영어 아카데미아</div>
-                <div class="game-desc">알파벳부터 영단어 타격까지! 빌런을 물리치며 최고의 영어 히어로로 성장하자!</div>
-            </a>
-            <a href="games/tod_chick_shell/병아리는 어디에？.html" class="game-card" data-category="math" data-age="toddler" data-id="tod_chick_shell">
-                <span class="fav-star">☆</span>
-                <div class="game-icon">🐣</div>
-                <div class="game-title">병아리는 어디에?</div>
-                <div class="game-desc">컵 속에 쏙 숨은 삐약이를 찾아라! 요리조리 섞이는 컵들을 끝까지 지켜보며 집중력과 관찰력을 기르는 게임이에요.</div>
-            </a>
-            <a href="딱 하나! 그림 대결.html" class="game-card" data-category="trivia" data-age="toddler" data-id="tod_symbol_duel" data-scorekey="symbolDuelBestStreak">
-                <span class="fav-star">☆</span><div class="game-icon">👀</div><div class="game-title">딱 하나! 그림 대결</div>
-                <div class="game-desc">두 원형 카드에 공통으로 있는 딱 하나의 그림을 CPU보다 먼저 찾아요! 쉬움 10초·보통 5초·어려움 3초의 관찰력 대결.</div>
-            </a>
-            <!-- 남극 탐험 대작전 (유아용) -->
-            <a href="games/tod_antarctic_exploration/남극 탐험 대작전.html" class="game-card" data-category="trivia" data-age="toddler" data-id="tod_antarctic_exploration" data-scorekey="antarctic_highscore">
-              <span class="fav-star">☆</span><div class="game-icon">🐧</div><div class="game-title">남극 탐험 대작전</div>
-              <div class="game-desc">조심조심 크레바스와 물개를 점프해 넘어요! 맛있는 물고기를 잡으며 남극 기지까지 신나게 달려가는 원근감 레이싱 액션 게임!</div>
-            </a>
-
-<!-- 귀여운 이모지 지뢰찾기 (유아용) -->
-            <a href="games/tod_emoji_minesweeper/귀여운 이모지 지뢰찾기.html" class="game-card" data-category="math" data-age="toddler" data-id="tod_emoji_minesweeper" data-scorekey="minesweeperHighScore">
-               <span class="fav-star">☆</span><div class="game-icon">🐾</div><div class="game-title">귀여운 이모지 지뢰찾기</div>
-               <div class="game-desc">귀여운 칸 속에 숨어있는 지뢰를 피해 숫자를 찾아라! 안전하게 땅을 파헤치며 논리적 추리력과 수리력을 키우는 지능 개발 보드 게임!</div>
-            </a>
-            <a href="games/low_nyam_universe/냠냠 우주 여행.html?v=5" class="game-card" data-category="trivia" data-age="low" data-id="low_nyam_universe">
-                <span class="fav-star">☆</span>
-                <div class="game-icon">🪐</div>
-                <div class="game-title">냠냠 우주 여행</div>
-                <div class="game-desc">작은 물건을 냠냠 먹으며 우주까지 자라요! 나보다 작은 친구도 먹고, 정원과 마을을 지나 행성까지 탐험하는 3D 성장 모험!</div>
-            </a>
-            <a href="games/low_juice_maker/과일 농장 주스 메이커.html" class="game-card" data-category="trivia" data-age="low" data-id="low_juice_maker">
-                <span class="fav-star">☆</span><div class="game-icon">🍹</div><div class="game-title">과일 농장 주스 메이커</div>
-                <div class="game-desc">3D 과수원에서 직접 과일을 수확하고, 씻고 갈아 컵에 담아 손님에게 신선한 주스를 서빙하세요!</div>
-            </a>
-            <a href="games/triangle_compare/삼각형 넓이 비교기.html" class="game-card" data-category="math" data-age="high" data-id="triangle_compare">
-                <span class="fav-star">☆</span>
-                <div class="game-icon">📐</div>
-                <div class="game-title">삼각형 넓이 비교기</div>
-                <div class="game-desc">모눈종이 위에 자유롭게 꼭짓점을 찍어 삼각형을 만들고, 어떤 삼각형의 넓이가 가장 큰지 직접 비교해 보세요!</div>
-            </a>
-            <a href="games/lab_water_sort/연구소 물 정렬 퍼즐.html" class="game-card" data-category="math" data-age="high" data-id="lab_water_sort" data-scorekey="labWaterSortProgress">
-                <span class="fav-star">☆</span><div class="game-icon">🧪</div><div class="game-title">연구소 물 정렬 퍼즐</div>
-                <div class="game-desc">색깔별로 시약을 깔끔하게 분류하라! 논리력과 문제 해결력을 기르는 두뇌 트레이닝.</div>
-            </a>
-            <a href="games/low_rubiks_cube/3D 루빅스 큐브.html" class="game-card" data-category="math" data-age="low" data-id="low_rubiks_cube" data-scorekey="bestTime3x3" data-istime="true">
-              <span class="fav-star">☆</span>
-              <div class="game-icon">🧊</div>
-              <div class="game-title">3D 루빅스 큐브</div>
-              <div class="game-desc">요리조리 돌리며 두뇌 회전! 3차원 입체 공간에서 큐브를 맞추며 공간지각력과 인내심을 쑥쑥 기르는 집중력 퍼즐 게임!</div>
-            </a>
-            
-            <a href="3D 블록 색칠 놀이.html" class="game-card" data-category="music" data-age="high" data-id="high_3d_block_painter">
-              <span class="fav-star">☆</span>
-              <div class="game-icon">🧱</div>
-              <div class="game-title">3D 블록 색칠 놀이</div>
-              <div class="game-desc">나만의 3D 블록 세상을 조립하고 예쁜 색깔로 칠해보세요! 입체 공간에서 공간지각력과 창의력을 마음껏 뽐내는 3D 픽셀 아트!</div>
-            </a>
-            <a href="games/job_maratang_simulator/마라탕 한 그릇.html?v=11" class="game-card" data-category="trivia" data-age="job" data-id="job_maratang_simulator">
-   <span class="fav-star">☆</span>
-   <div class="game-icon">🍲</div>
-   <div class="game-title">마라탕 한 그릇</div>
-   <div class="game-desc">나만의 특제 마라탕 가게 오픈! 손님의 주문에 맞춰 신선한 재료를 담고, 불 세기와 얼얼한 마라 소스 농도를 정밀하게 조절하여 손님을 감탄시킬 완벽한 한 그릇을 완성해 보세요.</div>
-</a>
-            <a href="꼬마 조각가 스튜디오.html" class="game-card" data-category="music" data-age="high" data-id="high_little_sculptor">
-              <span class="fav-star">☆</span>
-              <div class="game-icon">🗿</div>
-              <div class="game-title">꼬마 조각가 스튜디오</div>
-              <div class="game-desc">화면을 드래그해서 찰흙, 대리석, 나무 등 다양한 재료를 깎고 빚어보세요! 내 손끝에서 탄생하는 세상에 하나뿐인 나만의 멋진 3D 조각품!</div>
-            </a>
-            <a href="도형퇴마왕.html" class="game-card" data-category="math" data-age="high" data-id="geo_exorcist" data-scorekey="geomatch_max_combo">
-                <span class="fav-star">☆</span><div class="game-icon">🔯</div><div class="game-title">도형퇴마왕</div>
-                <div class="game-desc">도형의 성질과 포함 관계를 파악하라! 악귀를 묶어 봉인하는 퇴마 액션 퍼즐.</div>
-            </a>
-            <a href="games/math_base10_blocks/index.html?v=14-asset-fix" class="game-card" data-category="math" data-age="low" data-id="math_base10_blocks">
-   <span class="fav-star">☆</span>
-   <div class="game-icon">🛒</div>
-   <div class="game-title">우리 동네 마트</div>
-   <div class="game-desc">정해진 목록 없이 식비를 관리하며 1인칭 마트에서 직접 장보고 계산한 뒤, 집 부엌에서 요리하고 먹으며 한 주를 살아보는 생활 시뮬레이터!</div>
-</a>
-            <a href="games/high_outbreak_korea/OUTBREAK KOREA.html" class="game-card" data-category="trivia" data-age="high" data-id="high_outbreak_korea">
-                <span class="fav-star">☆</span><div class="game-icon">🦠</div><div class="game-title">OUTBREAK KOREA</div>
-                <div class="game-desc">17개 시·도를 오가며 확산과 대응을 시뮬레이션해 보세요. 진화·방역·의료·연구의 선택이 결과를 바꾸는 고학년 전략 게임입니다.</div>
-            </a>
-            <a href="games/high_history_match/한국사 솔리테어.html" class="game-card" data-category="trivia" data-age="high" data-id="high_history_match" data-rankkey="historyMatchHS" data-scorekey="historyMatchHS">
-                <span class="fav-star">☆</span><div class="game-icon">🃏</div><div class="game-title">한국사 솔리테어</div>
-                <div class="game-desc">52명의 역사 인물을 시대 카드로! 빨강·검정을 번갈아 쌓고 네 시대의 한국사 연표를 완성하세요.</div>
-            </a>
-            <a href="games/alien_pizza/외계인 피자 가게.html" class="game-card" data-category="math" data-age="high" data-id="alien_pizza">
-                <span class="fav-star">☆</span><div class="game-icon">🍕</div><div class="game-title">외계인 피자 가게</div>
-                <div class="game-desc">분수를 계산하여 외계인 손님의 주문을 맞추세요!</div>
-            </a>
-            <a href="games/magic_scale/신비한 양팔저울.html" class="game-card" data-category="math" data-age="high" data-id="magic_scale" data-scorekey="mathMobileHighScore">
-                <span class="fav-star">☆</span><div class="game-icon">⚖️</div><div class="game-title">신비한 양팔저울</div>
-                <div class="game-desc">과일과 생활 물건을 접시에 직접 올리며 g 단위와 무게 비교를 익혀요.</div>
-            </a>
-            <a href="games/hanja_survivors_8/한자 수호전： 8급.html" class="game-card" data-category="lang" data-age="high" data-id="hanja_survivors_8" data-scorekey="hanja_survivors_best">
-                 <span class="fav-star">☆</span>
-                 <div class="game-icon">🛡️</div>
-                 <div class="game-title">한자 수호전: 8급</div>
-                 <div class="game-desc">올바른 획순으로 8급 한자를 적어 다가오는 원령들을 물리치는 디펜스 게임!</div>
-            </a>
-            <a href="리듬 대시.html" class="game-card" data-category="music" data-age="high" data-id="high_rhythm_dash">
-                 <span class="fav-star">☆</span>
-                 <div class="game-icon">🎧</div>
-                 <div class="game-title">리듬 대시</div>
-                <div class="game-desc">비트에 맞춰 점프! 중력 반전, 템포 변화 등 다양한 음악 기믹과 포탈을 돌파하며 리듬 감각의 한계에 도전하세요!</div>
-            </a>
-            <a href="games/korea_puzzle/K-퍼즐 지도 맞추기.html?v=3" class="game-card" data-category="trivia" data-age="high" data-id="korea_puzzle">
-                <span class="fav-star">☆</span><div class="game-icon">🗺️</div><div class="game-title">K-퍼즐 지도 맞추기</div>
-                <div class="game-desc">우리나라부터 세계까지 퍼즐을 맞추고, 맞힌 나라로 비행기를 따라 여행하세요!</div>
-            </a>
-            <a href="games/laser_angle/거울아 각도기 써라.html" class="game-card" data-category="math" data-age="high" data-id="laser_angle">
-                <span class="fav-star">☆</span><div class="game-icon">🪞</div><div class="game-title">거울아 각도기 써라</div>
-                <div class="game-desc">거울 각도를 조절하여 레이저를 목표에 명중시켜요!</div>
-            </a>
-                    <!-- 타닥타닥 한글 타자연습 게임 카드 -->
-<a href="games/kor_typing_tadak/타닥타닥 한글 타자연습.html?v=2" class="game-card" data-category="korean" data-age="low" data-id="kor_typing_tadak" data-scorekey="tadak_bestSpeed2">
-   <span class="fav-star">☆</span>
-   <div class="game-icon">⌨️</div>
-   <div class="game-title">타닥타닥 한글 타자연습</div>
-   <div class="game-desc">19만 사전 낱말과 약점 집중 연습까지! 틀린 자모를 기억해 나에게 맞는 낱말로 다시 연습해요.</div>
-</a>
-            <a href="games/math_quiz/사칙연산 퀴즈.html" class="game-card" data-category="math" data-age="high" data-id="math_quiz" data-rankkey="mathSpeedQuizRank" data-scorekey="mathSpeedQuizBestScore">
-                <span class="fav-star">☆</span><div class="game-icon">➕</div><div class="game-title">사칙연산 퀴즈</div>
-                <div class="game-desc">초등 혼합계산, 누구보다 빠르게!</div>
-            </a>
-            <a href="games/fraction_quiz/약분과 통분 퀴즈.html" class="game-card" data-category="math" data-age="high" data-id="fraction_quiz" data-rankkey="fractionSpeedQuizRank" data-scorekey="fractionSpeedQuizBestScore">
-                <span class="fav-star">☆</span><div class="game-icon">➗</div><div class="game-title">약분과 통분 퀴즈</div>
-                <div class="game-desc">분수 계산의 핵심을 마스터해요.</div>
-            </a>
-            <a href="혼합 계산 스네이크.html" class="game-card" data-category="math" data-age="high" data-id="snake_math" data-rankkey="snakeMathRank" data-scorekey="snakeMathScore">
-                <span class="fav-star">☆</span><div class="game-icon">🐍</div><div class="game-title">혼합 계산 스네이크</div>
-                <div class="game-desc">스네이크와 사칙연산의 만남!</div>
-            </a>
-            <a href="games/threes/1+2=3 퍼즐.html" class="game-card" data-category="math" data-age="high" data-id="threes" data-rankkey="threesRank" data-scorekey="threesScore">
-                <span class="fav-star">☆</span><div class="game-icon">🔢</div><div class="game-title">1+2=3 퍼즐</div>
-                <div class="game-desc">숫자를 합쳐서 더 큰 숫자를!</div>
-            </a>
-            <a href="games/math_tower_defense/약수 타워 디펜스.html?v=9" class="game-card" data-category="math" data-age="high" data-id="math_tower_defense" data-scorekey="neonTowerBest">
-                <span class="fav-star">☆</span><div class="game-icon">🛡️</div><div class="game-title">약수 타워 디펜스</div>
-                <div class="game-desc">3D SF 포탑과 숫자 몬스터로 약수·배수 연산 전략을 펼쳐 중앙 코어를 지켜내세요!</div>
-            </a>
-            <a href="games/high_gugudan_stairs/구구단 천국의 계단.html" class="game-card" data-category="math" data-age="high" data-id="high_gugudan_stairs" data-scorekey="multiplicationHeavenStairsHighScore">
-                <span class="fav-star">☆</span>
-               <div class="game-icon">🧮</div>
-               <div class="game-title">구구단 천국의 계단</div>
-               <div class="game-desc">구구단 정답을 맞히면 꼬마 유령이 계단을 폴짝! 떨어지지 않게 방향을 전환하며 구구단 연산 속도와 순발력을 동시에 훈련하는 스릴 만점 게임!</div>
-            </a>
-            
-            <a href="games/joseon_janggu/신명나는 쿵덕장구!.html" class="game-card" data-category="music" data-age="high" data-id="joseon_janggu" data-rankkey="jangguRank" data-scorekey="jangguScore">
-                <span class="fav-star">☆</span><div class="game-icon">🥁</div><div class="game-title">신명나는 쿵덕장구!</div>
-                <div class="game-desc">우리 가락에 맞춰 장구를 쳐보세요! 덩 기덕 쿵 더러러러~ 신나는 국악 리듬 게임.</div>
-            </a>
-            <a href="games/alien_sandwich/우주 샌드위치 가게.html" class="game-card" data-category="math" data-age="high" data-id="alien_sandwich">
-                <span class="fav-star">☆</span><div class="game-icon">🥪</div><div class="game-title">우주 샌드위치 가게</div>
-                <div class="game-desc">자의 cm 눈금을 보고 재료를 직접 자른 뒤 샌드위치에 올리며 길이와 넓이를 익혀요!</div>
-            </a>
-            <a href="games/trash_runner/달려라! 분리수거 트럭.html?v=4" class="game-card" data-category="trivia" data-age="low" data-id="trash_runner" data-scorekey="trash_runner_high_score">
-                <span class="fav-star">☆</span><div class="game-icon">🚛</div><div class="game-title">달려라! 분리수거 트럭</div>
-                <div class="game-desc">길가에 나타나는 쓰레기를 줍고 알맞은 쓰레기통에 쏙! 순발력과 분리수거 상식을 동시에 기르는 러닝 게임입니다.</div>
-            </a>
-            <a href="games/korea_marble/K-트래블 마블.html" class="game-card" data-category="trivia" data-age="high" data-id="korea_marble">
-                <span class="fav-star">☆</span><div class="game-icon">✈️</div><div class="game-title">K-트래블 마블</div>
-                <div class="game-desc">실제 세계지도에서 항공·철도·항로를 따라 여행하고, 세계 각국에 투자해 랜드마크와 대륙 컬렉션을 완성하세요!</div>
-            </a>
-
-            <a href="코드 브레이커.html" class="game-card" data-category="math" data-age="high" data-id="code_breaker">
-                <span class="fav-star">☆</span><div class="game-icon">🕵️</div><div class="game-title">코드 브레이커</div>
-                <div class="game-desc">상대방의 숨겨진 타일 숫자를 논리적으로 추론하여 맞춰보세요. 최고의 두뇌 대결!</div>
-            </a>
-
-            <a href="games/world_boardgames/월드 보드게임 컬렉션.html" class="game-card" data-category="math" data-age="high" data-id="world_boardgames">
-                <span class="fav-star">☆</span><div class="game-icon">♟️</div><div class="game-title">월드 보드게임 컬렉션</div>
-                <div class="game-desc">바둑, 체스, 장기! 전 세계의 대표적인 전략 보드게임을 하나의 앱에서 즐겨보세요.</div>
-            </a>
-
-            <a href="games/alkkagi_janggi/장기 알까기 대전.html" class="game-card" data-category="trivia" data-age="low" data-id="alkkagi_janggi">
-                <span class="fav-star">☆</span><div class="game-icon">💥</div><div class="game-title">장기 알까기 대전</div>
-                <div class="game-desc">리얼한 물리엔진! 장기알들을 당겨서 상대방의 기물들을 장외로 날려버리세요.</div>
-            </a>
-
-            <a href="games/burger_master/버거 마스터： 스피드 타이쿤.html" class="game-card" data-category="trivia" data-age="high" data-id="burger_master">
-                <span class="fav-star">☆</span><div class="game-icon">🍔</div><div class="game-title">버거 마스터: 스피드 타이쿤</div>
-                <div class="game-desc">빠른 판단력과 순발력! 주문에 맞게 버거를 조립하고 매일매일 재료를 관리하여 가게를 운영하세요.</div>
-            </a>
-            <a href="games/word_snake/영어뱀： 지식 포식자.html" class="game-card" data-category="lang" data-age="high" data-id="word_snake" data-scorekey="wordSnakeHighScore">
-                <span class="fav-star">☆</span><div class="game-icon">🐍</div><div class="game-title">영어뱀: 지식 포식자</div>
-                <div class="game-desc">스펠링 순서대로 알파벳을 먹어 뱀을 키우고 다른 뱀들과 경쟁하는 영단어 서바이벌!</div>
-            </a>
-            <a href="games/sudoku/나른한 스도쿠.html" class="game-card" data-category="math" data-age="high" data-id="sudoku" data-scorekey="simpleSudokuBest" data-istime="true">
-                <span class="fav-star">☆</span><div class="game-icon">🧩</div><div class="game-title">나른한 스도쿠</div>
-                <div class="game-desc">머리가 좋아지는 숫자 퍼즐 게임!</div>
-            </a>
-            <a href="games/polygon_area/(사-1)각형 넓이.html" class="game-card" data-category="math" data-age="high" data-id="polygon_area">
-                <span class="fav-star">☆</span><div class="game-icon">📐</div><div class="game-title">(사-1)각형 넓이</div>
-                <div class="game-desc">다각형을 자르고 붙여 넓이를 구해요!</div>
-            </a>
-            <a href="인내의 탑.html" class="game-card" data-category="math" data-age="high" data-id="patience_tower" data-scorekey="patienceTowerBestM" data-scoreunit="m">
-    <span class="fav-star">☆</span>
-    <div class="game-icon">🗼</div>
-    <div class="game-title">인내의 탑</div>
-    <div class="game-desc">끈기의 숲 감성의 화나는 점핑 등반 게임! 떨어져도 끝나지 않는 탑에서 몇 m까지 올라갈 수 있는지 도전해 보세요.</div>
-</a>
-            <!-- 픽셀 킹덤: 코너 클래시 게임 카드 -->
-<a href="games/math_corner_clash/PIXEL KINGDOMS (코너 클래시).html" class="game-card" data-category="math" data-age="high" data-id="math_corner_clash">
-   <span class="fav-star">☆</span>
-   <div class="game-icon">👑</div>
-   <div class="game-title">PIXEL KINGDOMS<br>(코너 클래시)</div>
-   <div class="game-desc">나의 영토는 모서리로만 이어집니다! 타일을 회전하고 뒤집으며 상대방의 길목을 차단하고 영토를 넓히는 전략 보드게임. 친구들과 함께하거나 AI 왕국과 지능 대결을 펼쳐보세요.</div>
-</a>
-            <a href="games/cube3d/index.html?v=37" class="game-card" data-category="math" data-age="high" data-id="cube3d">
-                <span class="fav-star">☆</span><div class="game-icon">🏗️</div><div class="game-title">큐브 아키텍트</div>
-                <div class="game-desc">겨냥도 복원, 전개도 접기, 블록 월드 자유 건축까지!</div>
-            </a>
-            <a href="세계 국기 마스터.html" class="game-card" data-category="trivia" data-age="high" data-id="world_flag_master" data-scorekey="flagQuizHighScore">
-                <span class="fav-star">☆</span><div class="game-icon">🌍</div><div class="game-title">세계 국기 마스터</div>
-                <div class="game-desc">대륙 코스를 골라 15문제씩 도전하고, 헷갈린 국기를 자동 복습하며 나라와 수도를 익혀보세요!</div>
-            </a>
-            <a href="지능=새.html" class="game-card" data-category="math" data-age="high" data-id="jineung_bird" data-scorekey="jineungBirdBest_normal" data-istime="true">
-                <span class="fav-star">☆</span><div class="game-icon">🐦</div><div class="game-title">지능=새</div>
-                <div class="game-desc">계산과 컨트롤을 동시에! 조건에 맞는 숫자를 만들어 파이프를 통과해요.</div>
-            </a>
-            <a href="삼각한 상황.html" class="game-card" data-category="math" data-age="high" data-id="triangle_situation">
-                <span class="fav-star">☆</span><div class="game-icon">✏️</div><div class="game-title">삼각한 상황</div>
-                <div class="game-desc">몬스터를 피해 넓이가 같은 삼각형을!</div>
-            </a>
-            <a href="games/korean_vocab/초등 어휘력 퀴즈.html" class="game-card" data-category="korean" data-age="high" data-id="korean_vocab" data-rankkey="speedQuizRank" data-scorekey="speedQuizBestScore">
-                <span class="fav-star">☆</span><div class="game-icon">📖</div><div class="game-title">초등 어휘력 퀴즈</div>
-                <div class="game-desc">뜻·문맥·초성으로 익히는 적응형 어휘 탐험!</div>
-            </a>
-            <a href="마춤뻡 뀌주.html" class="game-card" data-category="korean" data-age="high" data-id="swipe_spelling" data-rankkey="swipeSpellingRank" data-scorekey="swipeSpellingScore">
-                <span class="fav-star">☆</span><div class="game-icon">👆</div><div class="game-title">마춤뻡 뀌주</div>
-                <div class="game-desc">헷갈리는 맞춤법, 스와이프로 맞춰보세요!</div>
-            </a>
-            <a href="games/language_arcade/월드 랭귀지 아케이드.html" class="game-card" data-category="lang" data-age="high" data-id="language_arcade" data-scorekey="languageArcadeBest">
-                <span class="fav-star">☆</span><div class="game-icon">🌏</div><div class="game-title">월드 랭귀지 아케이드</div>
-                <div class="game-desc">영어·일본어·중국어를 짧은 학습 길로 익혀요. 듣기·읽기·쓰기와 자동 복습, 배운 표현만 등장하는 언어 아케이드!</div>
-            </a>
-<!-- 넘버 시그널: 룬의 숲 게임 카드 -->
-<a href="games/math_rune_forest/넘버 시그널 (룬의 숲).html" class="game-card" data-category="math" data-age="high" data-id="math_rune_forest">
-   <span class="fav-star">☆</span>
-   <div class="game-icon">🔮</div>
-   <div class="game-title">넘버 시그널<br>(룬의 숲)</div>
-   <div class="game-desc">서바이버즈 방식의 신나는 약수·배수 수학 액션! 회전하는 2·3·5·7 약수 룬과 배수 무기를 전략적으로 교체하며 다가오는 골렘과 슬라임의 숫자를 '1'로 나누어 물리치고 숲의 저주를 풀어보세요.</div>
-</a>
-<a href="games/spelling_frog/스펠링 프로그.html" class="game-card" data-category="lang" data-age="high" data-id="spelling_frog" data-scorekey="spellingFrogHighScore">
-                <span class="fav-star">☆</span><div class="game-icon">🐸</div><div class="game-title">스펠링 프로그</div>
-                <div class="game-desc">실제 개구리·차량·알파벳 에셋과 효과음으로 도로·강·철길을 건너며 영단어를 한 글자씩 완성하는 2.5D 영어 어드벤처!</div>
-            </a>
-            <a href="games/tod_puzzle_time/똑똑 숫자 퍼즐 타임.html" class="game-card" data-category="math" data-age="toddler" data-id="tod_puzzle_time" data-scorekey="puzzleBestTime" data-istime="true">
-              <span class="fav-star">☆</span>
-              <div class="game-icon">🧩</div>
-              <div class="game-title">똑똑 숫자 퍼즐 타임</div>
-              <div class="game-desc">알록달록한 숫자 타일들을 1부터 순서대로 예쁘게 정렬해 보아요! 빈칸을 활용해 요리조리 퍼즐을 움직이며 지각 능력과 집중력을 기르는 게임!</div>
-            </a>
-<a href="games/hanja_test/한자 급수 테스트.html?v=2" class="game-card" data-category="lang" data-age="high" data-id="hanja_test" data-scorekey="hanjaScore">
-                <span class="fav-star">☆</span><div class="game-icon">🀄</div><div class="game-title">한자 급수 테스트</div>
-                <div class="game-desc">1급부터 8급까지, 3,500자 한자 카드로 뜻과 음을 직접 맞혀 보세요.</div>
-            </a>
-            
-            <a href="games/piano_studio/피아노 작곡 교실.html" class="game-card" data-category="music" data-age="low" data-id="piano_studio" data-scorekey="pianoHighScore">
-                <span class="fav-star">☆</span><div class="game-icon">🎹</div><div class="game-title">피아노 작곡 교실</div>
-                <div class="game-desc">나만의 곡을 만들고 신나게 연주해요!</div>
-            </a>
-            <a href="games/school_tower/수식의 첨탑.html" class="game-card" data-category="math" data-age="high" data-id="school_tower" data-scorekey="arithmeticSpireBest_v1">
-               <span class="fav-star">☆</span>
-               <div class="game-icon">🧙</div>
-               <div class="game-title">수식의 첨탑</div>
-               <div class="game-desc">숫자와 연산 카드로 공격을 키우고 적의 공격을 줄여 보세요! 분수·소수·괄호를 조합하고 유물을 모아 15층의 탑을 오르는 판타지 픽셀 카드 모험!</div>
-            </a>
-            <a href="games/pixel_editor/픽셀 그림판.html" class="game-card" data-category="music" data-age="high" data-id="pixel_editor">
-                <span class="fav-star">☆</span><div class="game-icon">🎨</div><div class="game-title">픽셀 그림판</div>
-                <div class="game-desc">나만의 귀여운 픽셀 아트를 그리고 저장해봐요!</div>
-            </a>
-            <a href="games/tod_emoji_pang/말랑말랑 이모지 팡팡.html" class="game-card" data-category="math" data-age="toddler" data-id="tod_emoji_pang" data-scorekey="emojiPangBestScore">
-             <span class="fav-star">☆</span>
-             <div class="game-icon">✨</div>
-             <div class="game-title">말랑말랑 이모지 팡팡</div>
-             <div class="game-desc">귀여운 과일과 동물 친구들이 쏙쏙! 똑같은 이모지 모양을 4개 이상 모아서 팡팡 터뜨리며 색깔과 형태 인지 능력을 길러보세요!</div>
-            </a>
-            <a href="games/tod_puzzle_bobble/알록달록 퍼즐 버블.html" class="game-card" data-category="math" data-age="toddler" data-id="tod_puzzle_bobble">
-             <span class="fav-star">☆</span>
-             <div class="game-icon">🔮</div>
-             <div class="game-title">알록달록 퍼즐 버블</div>
-             <div class="game-desc">동글동글 예쁜 색깔 방울들을 하늘로 슝슝 발사! 똑같은 색의 방울을 3개 이상 맞춰 터뜨리며 각도와 조준하는 재미를 배우는 공간 놀이!</div>
-            </a>
+                    <!-- KC_CATALOG_CARDS -->
+                    <div id="empty-message" class="hidden">
+                        🛠️ 이 연령대를 위한 재미있는 게임들을 열심히 만들고 있어요!<br>조금만 기다려주세요! 🚀
+                    </div>
                 </div>
             </section>
         </main>
@@ -1025,9 +351,6 @@
                 if (type === 'click') {
                     osc.type = 'sine'; osc.frequency.setValueAtTime(600, now); osc.frequency.exponentialRampToValueAtTime(1200, now + 0.1);
                     gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1); osc.start(now); osc.stop(now + 0.1);
-                } else if (type === 'coin') {
-                    osc.type = 'sine'; osc.frequency.setValueAtTime(800, now); osc.frequency.setValueAtTime(1200, now + 0.1);
-                    gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3); osc.start(now); osc.stop(now + 0.3);
                 } else if (type === 'open') {
                     osc.type = 'triangle'; osc.frequency.setValueAtTime(400, now); osc.frequency.linearRampToValueAtTime(800, now + 0.15);
                     gain.gain.setValueAtTime(0.1, now); gain.gain.linearRampToValueAtTime(0, now + 0.15); osc.start(now); osc.stop(now + 0.15);
@@ -1070,623 +393,26 @@
             let favorites = safeParseStorage('kidscade_favs', []);
             let recents = safeParseStorage('kidscade_recents', []);
             
-            let coins = window.KidscadeSeedWallet?.get?.() ?? Math.max(0, parseInt(localStorage.getItem('kidscade_coins') || '0', 10) || 0);
-            const initialShopState = window.KidscadeShopState?.load?.() || {
-                inventory: safeParseStorage('kidscade_inventory', {emoji:['e_basic'], title_p:['tp_basic'], title_n:['tn_basic'], theme:['th_basic'], land:['land_basic'], card:['card_basic'], badge:['badge_basic']}),
-                equipped: safeParseStorage('kidscade_equipped', {emoji:'e_basic', title_p:'tp_basic', title_n:'tn_basic', theme:'th_basic', land:'land_basic', card:'card_basic', badge:'badge_basic'})
-            };
-            let inventory = initialShopState.inventory;
-            let equipped = initialShopState.equipped;
-
             if (!Array.isArray(favorites)) favorites = [];
             if (!Array.isArray(recents)) recents = [];
-            if (!inventory || typeof inventory !== 'object' || Array.isArray(inventory)) inventory = {emoji:['e_basic'], title_p:['tp_basic'], title_n:['tn_basic'], theme:['th_basic'], land:['land_basic'], card:['card_basic'], badge:['badge_basic']};
-            if (!equipped || typeof equipped !== 'object' || Array.isArray(equipped)) equipped = {emoji:'e_basic', title_p:'tp_basic', title_n:'tn_basic', theme:'th_basic', land:'land_basic', card:'card_basic', badge:'badge_basic'};
-
-            if (window.KidscadeShopState?.ensureDefaults) {
-                const normalizedShopState = window.KidscadeShopState.ensureDefaults();
-                inventory = normalizedShopState.inventory;
-                equipped = normalizedShopState.equipped;
-            } else {
-                if (!inventory.land) inventory.land = ['land_basic'];
-                if (!inventory.card) inventory.card = ['card_basic'];
-                if (!inventory.badge) inventory.badge = ['badge_basic'];
-                if (!equipped.land) equipped.land = 'land_basic';
-                if (!equipped.card) equipped.card = 'card_basic';
-                if (!equipped.badge) equipped.badge = 'badge_basic';
-                localStorage.setItem('kidscade_inventory', JSON.stringify(inventory));
-                localStorage.setItem('kidscade_equipped', JSON.stringify(equipped));
-            }
 
             let activeGameId = null;
 
-            const coinDisplay = document.getElementById('coin-display');
             let activeGameCategory = "all"; 
             
-            const shopDB = {
-                land: [
-                    { id: 'land_basic', name: '기본 풀밭', desc: '쑥쑥이가 처음 쉬는 초록 풀밭입니다.', price: 0, icon: '🌼', className: '' },
-                    { id: 'land_desk', name: '책상 공부방', desc: '책과 연필이 놓인 차분한 학습 공간입니다.', price: 160, icon: '📚', className: 'land-desk' },
-                    { id: 'land_garden', name: '반짝 정원', desc: '게임을 할수록 꽃과 나무가 어울리는 공간입니다.', price: 220, icon: '🌳', className: 'land-garden' },
-                    { id: 'land_lab', name: '호기심 실험실', desc: '수학·과학·퍼즐 도전에 잘 어울리는 공간입니다.', price: 260, icon: '🧪', className: 'land-lab' },
-                    { id: 'land_stage', name: '무지개 무대', desc: '음악·예술 게임을 좋아하는 친구를 위한 무대입니다.', price: 260, icon: '🎹', className: 'land-stage' },
-                    { id: 'land_camp', name: '꿈 탐험 캠프', desc: '직업체험과 생활 게임을 즐긴 친구에게 어울립니다.', price: 320, icon: '⛺', className: 'land-camp' }
-                ],
-                card: [
-                    { id: 'card_basic', name: '기본 카드', desc: '깔끔한 기본 게임 카드입니다.', price: 0, icon: '🎮', className: '' },
-                    { id: 'card_rainbow', name: '무지개 카드', desc: '게임 카드 위에 알록달록 무지개 띠가 생깁니다.', price: 140, icon: '🌈', className: 'card-skin-rainbow' },
-                    { id: 'card_cloud', name: '구름 카드', desc: '몽실몽실 밝은 느낌의 카드 스킨입니다.', price: 140, icon: '☁️', className: 'card-skin-cloud' },
-                    { id: 'card_note', name: '공책 카드', desc: '학습장처럼 귀여운 줄무늬 카드 스킨입니다.', price: 180, icon: '📒', className: 'card-skin-note' },
-                    { id: 'card_forest', name: '숲속 카드', desc: '초록빛 성장 느낌의 카드 스킨입니다.', price: 180, icon: '🌿', className: 'card-skin-forest' },
-                    { id: 'card_neon', name: '네온 카드', desc: '도전 모드에 어울리는 반짝 카드 스킨입니다.', price: 260, icon: '✨', className: 'card-skin-neon' }
-                ],
-                badge: [
-                    { id: 'badge_basic', name: '신입생 게이머', desc: '기본으로 주어지는 배지입니다.', price: 0, icon: '🌱', prefix: '신입생', noun: '게이머' },
-                    { id: 'badge_grow', name: '쑥쑥 탐험가', desc: '오늘의 미션을 즐기는 친구에게 잘 어울립니다.', price: 120, icon: '🌱', prefix: '쑥쑥', noun: '탐험가' },
-                    { id: 'badge_math', name: '반짝 수학가', desc: '수학·퍼즐 게임을 좋아하는 친구를 위한 배지입니다.', price: 180, icon: '🧠', prefix: '반짝', noun: '수학가' },
-                    { id: 'badge_word', name: '말놀이 대장', desc: '국어와 언어 게임을 즐기는 친구에게 어울립니다.', price: 180, icon: '📖', prefix: '말놀이', noun: '대장' },
-                    { id: 'badge_artist', name: '무지개 예술가', desc: '음악·예술·창작 게임을 좋아하는 친구를 위한 배지입니다.', price: 220, icon: '🎨', prefix: '무지개', noun: '예술가' },
-                    { id: 'badge_dream', name: '꿈 찾는 모험가', desc: '직업체험 게임을 많이 해보고 싶은 친구에게 어울립니다.', price: 260, icon: '🚀', prefix: '꿈 찾는', noun: '모험가' }
-                ],
-                reward: [
-                    { id: 'daily_seed', name: '씨앗 한 줌', desc: '정원 시설과 캐릭터 꾸미기에 쓸 씨앗 40개를 받습니다.', price: 0, icon: '🌱', rewardType: 'seed', amount: 40 }
-                ],
-                emoji: [{ id: 'e_basic', name: '병아리', desc: '기본 지급', price: 0, val: '🐣' }],
-                title: [{ id: 'tp_basic', type: 'title_p', name: '[접두어] 신입생', desc: '기본 지급', price: 0, val: '신입생' }, { id: 'tn_basic', type: 'title_n', name: '[명사] 게이머', desc: '기본 지급', price: 0, val: '게이머' }],
-                theme: [{ id: 'th_basic', name: '기본 테마', desc: '기본', price: 0, val: '' }],
-                gacha: []
-            }
-
             const jokes = [
                 "세상에서 가장 가난한 왕은? 최저임금", "신발이 화나면? 신발끈", "우유가 넘어지면? 아야", "소나무가 삐지면? 칫솔",
                 "세상에서 가장 뜨거운 바다는? 열바다", "왕이 넘어지면? 킹콩", "자동차가 울면? 잉카", "얼음이 죽으면? 다이빙"
             ];
 
-            function readSeedBalance() {
-                if (window.KidscadeSeedWallet?.get) return window.KidscadeSeedWallet.get();
-                const stored = parseInt(localStorage.getItem('kidscade_coins') || '0', 10);
-                return Number.isFinite(stored) ? Math.max(0, stored) : 0;
-            }
-
-            function renderCoinUI() {
-                coinDisplay.innerText = `🌱 ${coins.toLocaleString()} 씨앗`;
-                if (typeof updateAvatarCurrency === 'function') updateAvatarCurrency();
-            }
-
-            function updateCoinUI() {
-                coins = readSeedBalance();
-                renderCoinUI();
-                return coins;
-            }
-
-            function getPersistedCoins() {
-                return readSeedBalance();
-            }
-
-            function changeSeeds(amount, reason = '', options = {}) {
-                const delta = Math.trunc(Number(amount) || 0);
-                if (delta === 0) return true;
-
-                const wallet = window.KidscadeSeedWallet;
-                if (wallet?.change) {
-                    const result = wallet.change(delta, { reason, source: 'index-base' });
-                    coins = Math.max(0, Math.round(Number(result.balance) || 0));
-                    renderCoinUI();
-                    if (!result.ok) return false;
-                } else {
-                    // seed-wallet.js가 누락된 직접 실행에서도 기존 저장값을 잃지 않는 최소 fallback.
-                    const persisted = getPersistedCoins();
-                    const next = persisted + delta;
-                    if (next < 0) return false;
-                    coins = next;
-                    localStorage.setItem('kidscade_coins', String(coins));
-                    renderCoinUI();
-                }
-
-                if (options.toast !== false && reason) {
-                    const sign = delta > 0 ? '+' : '';
-                    showToast(`${reason} (${sign}${delta.toLocaleString()} 씨앗)`, true);
-                }
-                return true;
-            }
-
-            function showToast(msg, isCoin = false) {
+            function showToast(msg) {
                 const container = document.getElementById('toast-container');
                 const toast = document.createElement('div');
                 toast.className = 'toast';
-                toast.innerHTML = isCoin ? `🪙 ${msg}` : `🔔 ${msg}`;
+                toast.textContent = `🔔 ${msg}`;
                 container.appendChild(toast);
-                if(isCoin) playUISound('coin');
                 setTimeout(() => toast.remove(), 3000);
             }
-
-            function addCoins(amount, reason) {
-                return changeSeeds(Math.abs(Math.trunc(Number(amount) || 0)), reason, { toast: true });
-            }
-
-            // 지갑이 모든 저장/동기화를 전담하고 index_base는 레거시 coins 미러만 유지합니다.
-            if (window.KidscadeSeedWallet?.subscribe) {
-                window.KidscadeSeedWallet.subscribe(detail => {
-                    const next = Math.max(0, Math.round(Number(detail?.balance) || 0));
-                    if (next === coins) return;
-                    coins = next;
-                    renderCoinUI();
-                }, { immediate: false });
-            } else {
-                // 직접 index_base.html을 여는 비정상/복구 경로의 호환 fallback.
-                window.addEventListener('storage', (event) => {
-                    if (event.key === 'kidscade_coins') {
-                        coins = Math.max(0, parseInt(event.newValue || '0', 10) || 0);
-                        renderCoinUI();
-                    }
-                });
-            }
-
-
-
-            // =====================================
-            // 👤 씨앗 아바타 옷장: 기존 게임/기록과 분리된 SVG 레이어 시스템
-            // =====================================
-            const avatarDB = {
-                skin: [
-                    { id:'skin_peach', name:'복숭아빛', desc:'기본 피부색', price:0, icon:'🙂', color:'#F1C27D' },
-                    { id:'skin_warm', name:'따뜻한 베이지', desc:'무료 피부색', price:0, icon:'🙂', color:'#DDA574' },
-                    { id:'skin_tan', name:'건강한 구릿빛', desc:'무료 피부색', price:0, icon:'🙂', color:'#B97850' },
-                    { id:'skin_deep', name:'짙은 브라운', desc:'무료 피부색', price:0, icon:'🙂', color:'#7A4A32' }
-                ],
-                hair: [
-                    { id:'hair_short', name:'깔끔 숏컷', desc:'가볍고 단정한 기본 머리', price:0, icon:'✂️', color:'#3b2b24', draw:'short' },
-                    { id:'hair_bob', name:'동글 단발', desc:'얼굴을 감싸는 귀여운 단발', price:260, icon:'💇', color:'#4b2e24', draw:'bob' },
-                    { id:'hair_curl', name:'몽글 곱슬', desc:'동글동글 풍성한 곱슬머리', price:360, icon:'🌀', color:'#2f241f', draw:'curl' },
-                    { id:'hair_pony', name:'높은 포니테일', desc:'활동적인 느낌의 묶은 머리', price:440, icon:'🎀', color:'#5a3426', draw:'pony' },
-                    { id:'hair_spike', name:'번개 스파이크', desc:'게임 주인공 같은 뾰족 머리', price:520, icon:'⚡', color:'#222831', draw:'spike' },
-                    { id:'hair_buns', name:'쌍둥이 번', desc:'양쪽으로 동그랗게 묶은 머리', price:620, icon:'🎀', color:'#2f241f', draw:'buns' },
-                    { id:'hair_wave', name:'찰랑 웨이브', desc:'어깨까지 자연스럽게 흐르는 웨이브', price:760, icon:'🌊', color:'#6b3f2a', draw:'wave' },
-                    { id:'hair_twin', name:'트윈테일', desc:'양쪽으로 통통하게 묶은 발랄한 헤어', price:820, icon:'🎀', color:'#45312a', draw:'twin' },
-                    { id:'hair_mushroom', name:'버섯 단정컷', desc:'동그랗고 귀여운 볼륨 컷', price:700, icon:'🍄', color:'#352722', draw:'mushroom' },
-                    { id:'hair_bluewave', name:'블루 웨이브', desc:'게임 세계에서 온 듯한 파란 웨이브', price:1120, icon:'💙', color:'#2563eb', draw:'wave' },
-                    { id:'hair_rainbow', name:'무지개 헤어', desc:'빛에 따라 색이 바뀌는 특별 헤어', price:1600, icon:'🌈', color:'url(#rainbowHair)', draw:'bob' }
-                ],
-                top: [
-                    { id:'top_tee', name:'민트 티셔츠', desc:'산뜻한 기본 상의', price:0, icon:'👕', color:'#5eead4', draw:'tee' },
-                    { id:'top_hoodie', name:'보라 후드티', desc:'편안한 오락실 후드', price:380, icon:'🧥', color:'#8b5cf6', draw:'hoodie' },
-                    { id:'top_soccer', name:'축구 유니폼', desc:'등번호가 들어간 스포츠 상의', price:580, icon:'⚽', color:'#2563eb', draw:'soccer' },
-                    { id:'top_uniform', name:'반듯한 셔츠', desc:'넥타이가 달린 깔끔한 셔츠', price:680, icon:'👔', color:'#f8fafc', draw:'uniform' },
-                    { id:'top_varsity', name:'바시티 재킷', desc:'오락실 챔피언 느낌의 배색 재킷', price:820, icon:'🧥', color:'#2563eb', draw:'varsity' },
-                    { id:'top_sailor', name:'세일러 상의', desc:'리본이 포인트인 산뜻한 세일러룩', price:900, icon:'🎀', color:'#f8fafc', draw:'sailor' },
-                    { id:'top_lab', name:'호기심 연구복', desc:'실험과 탐구에 어울리는 흰 가운', price:980, icon:'🥼', color:'#f8fafc', draw:'lab' },
-                    { id:'top_chef', name:'꼬마 셰프복', desc:'요리 게임에 딱 맞는 더블 버튼 셰프복', price:980, icon:'🧑‍🍳', color:'#fff7ed', draw:'chef' },
-                    { id:'top_wizard', name:'별빛 마법 로브', desc:'별무늬가 반짝이는 마법사 상의', price:1500, icon:'🧙', color:'#6d28d9', draw:'wizard' },
-                    { id:'top_armor', name:'용사 갑옷', desc:'반짝이는 판금 갑옷', price:1900, icon:'🛡️', color:'#94a3b8', draw:'armor' },
-                    { id:'top_space', name:'우주복 상의', desc:'미래형 조작 패널이 달린 우주복', price:2400, icon:'🚀', color:'#f8fafc', draw:'space' }
-                ],
-                bottom: [
-                    { id:'bottom_shorts', name:'편한 반바지', desc:'기본으로 입는 반바지', price:0, icon:'🩳', color:'#475569', draw:'shorts' },
-                    { id:'bottom_jeans', name:'청바지', desc:'어디에나 잘 어울리는 청바지', price:320, icon:'👖', color:'#2563eb', draw:'pants' },
-                    { id:'bottom_skirt', name:'플리츠 스커트', desc:'주름이 들어간 캐주얼 스커트', price:420, icon:'👗', color:'#fb7185', draw:'skirt' },
-                    { id:'bottom_track', name:'트랙 팬츠', desc:'운동할 때 좋은 줄무늬 바지', price:520, icon:'🏃', color:'#1f2937', draw:'track' },
-                    { id:'bottom_cargo', name:'탐험 카고팬츠', desc:'주머니가 달린 튼튼한 탐험 바지', price:650, icon:'🧭', color:'#64748b', draw:'cargo' },
-                    { id:'bottom_denimskirt', name:'데님 스커트', desc:'캐주얼한 청색 미니 스커트', price:640, icon:'🩵', color:'#3b82f6', draw:'denimskirt' },
-                    { id:'bottom_apron', name:'셰프 앞치마', desc:'요리할 때 입는 줄무늬 앞치마 하의', price:720, icon:'🍳', color:'#ef4444', draw:'apron' },
-                    { id:'bottom_wizard', name:'마법 로브 하의', desc:'긴 로브 자락이 이어지는 하의', price:900, icon:'🔮', color:'#4c1d95', draw:'robe' },
-                    { id:'bottom_armor', name:'용사 갑옷 하의', desc:'부츠까지 이어지는 갑옷 하의', price:1100, icon:'🛡️', color:'#64748b', draw:'armor' },
-                    { id:'bottom_space', name:'우주복 하의', desc:'튼튼한 우주 탐험용 하의', price:1300, icon:'🪐', color:'#e2e8f0', draw:'space' }
-                ],
-                head: [
-                    { id:'head_none', name:'장식 없음', desc:'머리 장식을 벗어요', price:0, icon:'➖', draw:'none' },
-                    { id:'head_cap', name:'게임 캡', desc:'챙이 살짝 올라간 야구모자', price:360, icon:'🧢', draw:'cap', color:'#2563eb', accent:'#1d4ed8' },
-                    { id:'head_headphones', name:'네온 헤드폰', desc:'리듬 게임 느낌의 큰 헤드폰', price:680, icon:'🎧', draw:'headphones', color:'#8b5cf6', accent:'#ec4899' },
-                    { id:'head_beanie', name:'말랑 비니', desc:'동그란 방울이 달린 포근한 비니', price:720, icon:'🧶', draw:'beanie', color:'#f97316' },
-                    { id:'head_bunny', name:'토끼 귀 머리띠', desc:'쫑긋한 토끼 귀가 달린 머리띠', price:840, icon:'🐰', draw:'bunny', color:'#f9a8d4' },
-                    { id:'head_tiara', name:'별빛 티아라', desc:'작고 반짝이는 별 장식 왕관', price:1150, icon:'👑', draw:'tiara' },
-                    { id:'head_chef', name:'셰프 모자', desc:'폭신폭신한 요리사 모자', price:980, icon:'🧑‍🍳', draw:'chef' },
-                    { id:'head_wizard', name:'마법사 모자', desc:'별 장식이 달린 뾰족 모자', price:1700, icon:'🧙', draw:'wizard' },
-                    { id:'head_crown', name:'황금 왕관', desc:'씨앗 부자의 상징 같은 왕관', price:2800, icon:'👑', draw:'crown' },
-                    { id:'head_halo', name:'빛나는 링', desc:'머리 위에 떠 있는 반짝 링', price:3200, icon:'😇', draw:'halo' },
-                    { id:'head_space', name:'우주 헬멧', desc:'투명 바이저가 달린 우주 헬멧', price:2600, icon:'🧑‍🚀', draw:'space' }
-                ],
-                face: [
-                    { id:'face_none', name:'얼굴 장식 없음', desc:'안경을 벗어요', price:0, icon:'🙂', draw:'none' },
-                    { id:'face_round', name:'동그란 안경', desc:'차분한 원형 안경', price:360, icon:'👓', draw:'round' },
-                    { id:'face_sun', name:'검은 선글라스', desc:'시크한 검은 선글라스', price:680, icon:'😎', draw:'sun' },
-                    { id:'face_heart', name:'하트 안경', desc:'팝스타처럼 통통 튀는 하트 안경', price:820, icon:'💖', draw:'heart' },
-                    { id:'face_goggles', name:'실험 고글', desc:'호기심 연구원을 위한 보호 고글', price:880, icon:'🥽', draw:'goggles' },
-                    { id:'face_star', name:'별 안경', desc:'무대에서 빛나는 별 모양 안경', price:1100, icon:'⭐', draw:'star' }
-                ],
-                hand: [
-                    { id:'hand_none', name:'손 비우기', desc:'손에 아무것도 들지 않아요', price:0, icon:'👐', draw:'none' },
-                    { id:'hand_book', name:'탐험 노트', desc:'모험 기록을 적는 작은 책', price:460, icon:'📘', draw:'book' },
-                    { id:'hand_ball', name:'축구공', desc:'언제든 경기를 시작할 수 있어요', price:580, icon:'⚽', draw:'ball' },
-                    { id:'hand_camera', name:'미니 카메라', desc:'재미있는 순간을 찍는 작은 카메라', price:720, icon:'📷', draw:'camera' },
-                    { id:'hand_magnifier', name:'탐정 돋보기', desc:'단서를 찾아내는 큼지막한 돋보기', price:760, icon:'🔎', draw:'magnifier' },
-                    { id:'hand_brush', name:'무지개 붓', desc:'예술가의 손에 꼭 맞는 알록달록 붓', price:780, icon:'🖌️', draw:'brush' },
-                    { id:'hand_mic', name:'무대 마이크', desc:'노래와 발표에 어울리는 반짝 마이크', price:900, icon:'🎤', draw:'mic' },
-                    { id:'hand_gamepad', name:'미니 게임패드', desc:'진짜 오락실 게이머를 위한 패드', price:980, icon:'🎮', draw:'gamepad' },
-                    { id:'hand_guitar', name:'미니 기타', desc:'무대 위 스타를 위한 기타', price:1200, icon:'🎸', draw:'guitar' },
-                    { id:'hand_sword', name:'빛나는 용사의 검', desc:'판타지 용사 세트의 핵심 장비', price:1900, icon:'⚔️', draw:'sword' },
-                    { id:'hand_wand', name:'별빛 지팡이', desc:'별을 그리는 마법 지팡이', price:2100, icon:'🪄', draw:'wand' }
-                ],
-                background: [
-                    { id:'bg_basic', name:'파스텔 스튜디오', desc:'기본 밝은 배경', price:0, icon:'🎨', draw:'basic' },
-                    { id:'bg_class', name:'방과 후 교실', desc:'칠판과 창문이 있는 교실', price:900, icon:'🏫', draw:'class' },
-                    { id:'bg_park', name:'햇살 공원', desc:'구름과 잔디가 있는 공원', price:1250, icon:'🌳', draw:'park' },
-                    { id:'bg_library', name:'비밀 도서관', desc:'책이 가득한 따뜻한 독서 공간', price:1450, icon:'📚', draw:'library' },
-                    { id:'bg_beach', name:'여름 해변', desc:'파도와 모래사장이 펼쳐진 바닷가', price:1550, icon:'🏖️', draw:'beach' },
-                    { id:'bg_city', name:'네온 시티', desc:'밤의 불빛이 반짝이는 미래 도시', price:1750, icon:'🌃', draw:'city' },
-                    { id:'bg_arcade', name:'네온 오락실', desc:'빛나는 게임기가 가득한 오락실', price:1900, icon:'🕹️', draw:'arcade' },
-                    { id:'bg_space', name:'별빛 우주', desc:'행성과 별이 떠 있는 우주', price:3200, icon:'🌌', draw:'space' },
-                    { id:'bg_castle', name:'구름 성', desc:'최상위 컬렉터를 위한 판타지 성', price:4800, icon:'🏰', draw:'castle' }
-                ],
-                aura: [
-                    { id:'aura_none', name:'효과 없음', desc:'주변 효과를 끕니다', price:0, icon:'➖', draw:'none' },
-                    { id:'aura_star', name:'반짝 별가루', desc:'작은 별이 주변을 천천히 돌아요', price:1300, icon:'✨', draw:'star' },
-                    { id:'aura_heart', name:'두근 하트', desc:'하트가 통통 떠오르는 효과', price:1600, icon:'💗', draw:'heart' },
-                    { id:'aura_bubble', name:'몽글 비눗방울', desc:'투명한 방울이 둥실둥실 떠올라요', price:1650, icon:'🫧', draw:'bubble' },
-                    { id:'aura_music', name:'리듬 음표', desc:'주변에서 알록달록 음표가 춤춰요', price:1850, icon:'🎵', draw:'music' },
-                    { id:'aura_leaf', name:'초록 바람', desc:'작은 잎이 빙글빙글 도는 효과', price:1900, icon:'🍃', draw:'leaf' },
-                    { id:'aura_snow', name:'눈꽃 반짝임', desc:'차가운 눈꽃이 사르르 흩날려요', price:2200, icon:'❄️', draw:'snow' },
-                    { id:'aura_fire', name:'불꽃 오라', desc:'도전자를 둘러싼 뜨거운 불꽃', price:2700, icon:'🔥', draw:'fire' },
-                    { id:'aura_rainbow', name:'무지개 오라', desc:'캐릭터 뒤에 무지개 링이 빛나요', price:4200, icon:'🌈', draw:'rainbow' },
-                    { id:'aura_lightning', name:'번개 폭풍', desc:'가장 비싼 전설급 번개 효과', price:5200, icon:'⚡', draw:'lightning' }
-                ]
-            };
-            const avatarCategoryLabels = {
-                skin:'🙂 피부', hair:'💇 머리', top:'👕 상의', bottom:'👖 하의', head:'🧢 머리장식', face:'👓 안경', hand:'🪄 손아이템', background:'🖼️ 배경', aura:'✨ 오라'
-            };
-            const avatarDefaultEquipped = {
-                skin:'skin_peach', hair:'hair_short', top:'top_tee', bottom:'bottom_shorts', head:'head_none', face:'face_none', hand:'hand_none', background:'bg_basic', aura:'aura_none'
-            };
-            const avatarSetDB = [
-                { id:'set_school', name:'방과 후 모범생', desc:'셔츠·청바지·안경·노트·교실 배경', equip:{ top:'top_uniform', bottom:'bottom_jeans', face:'face_round', hand:'hand_book', background:'bg_class' } },
-                { id:'set_soccer', name:'운동장 에이스', desc:'유니폼·트랙팬츠·캡·축구공·공원', equip:{ top:'top_soccer', bottom:'bottom_track', head:'head_cap', hand:'hand_ball', background:'bg_park' } },
-                { id:'set_detective', name:'꼬마 탐정단', desc:'바시티 재킷·카고팬츠·돋보기·도서관', equip:{ top:'top_varsity', bottom:'bottom_cargo', hand:'hand_magnifier', background:'bg_library' } },
-                { id:'set_science', name:'호기심 연구원', desc:'연구복·실험 고글·카메라·도서관', equip:{ top:'top_lab', bottom:'bottom_jeans', face:'face_goggles', hand:'hand_camera', background:'bg_library', aura:'aura_bubble' } },
-                { id:'set_chef', name:'오늘은 내가 셰프', desc:'셰프복·앞치마·셰프 모자·하트 효과', equip:{ top:'top_chef', bottom:'bottom_apron', head:'head_chef', aura:'aura_heart' } },
-                { id:'set_popstar', name:'네온 팝스타', desc:'트윈테일·세일러룩·하트 안경·마이크·음표', equip:{ hair:'hair_twin', top:'top_sailor', bottom:'bottom_denimskirt', face:'face_heart', hand:'hand_mic', aura:'aura_music', background:'bg_city' } },
-                { id:'set_wizard', name:'별빛 마법사', desc:'마법 로브·모자·지팡이·별가루', equip:{ top:'top_wizard', bottom:'bottom_wizard', head:'head_wizard', hand:'hand_wand', aura:'aura_star', background:'bg_castle' } },
-                { id:'set_space', name:'은하 탐험대장', desc:'우주복·헬멧·별빛 우주·번개 오라', equip:{ top:'top_space', bottom:'bottom_space', head:'head_space', background:'bg_space', aura:'aura_lightning' } }
-            ];
-            const avatarInventoryKey = 'kidscade_avatar_inventory';
-            const avatarEquippedKey = 'kidscade_avatar_equipped';
-            let avatarInventory = {};
-            let avatarEquipped = {};
-            let avatarActiveCategory = 'hair';
-
-            function loadAvatarData() {
-                try { avatarInventory = JSON.parse(localStorage.getItem(avatarInventoryKey) || '{}') || {}; } catch(e) { avatarInventory = {}; }
-                try { avatarEquipped = JSON.parse(localStorage.getItem(avatarEquippedKey) || '{}') || {}; } catch(e) { avatarEquipped = {}; }
-                Object.keys(avatarDB).forEach(category => {
-                    if (!Array.isArray(avatarInventory[category])) avatarInventory[category] = [];
-                    avatarDB[category].filter(item => item.price === 0).forEach(item => {
-                        if (!avatarInventory[category].includes(item.id)) avatarInventory[category].push(item.id);
-                    });
-                    const equippedId = avatarEquipped[category];
-                    const valid = avatarDB[category].some(item => item.id === equippedId);
-                    avatarEquipped[category] = valid ? equippedId : avatarDefaultEquipped[category];
-                    if (!avatarInventory[category].includes(avatarEquipped[category])) avatarInventory[category].push(avatarEquipped[category]);
-                });
-                saveAvatarData();
-            }
-            function saveAvatarData() {
-                localStorage.setItem(avatarInventoryKey, JSON.stringify(avatarInventory));
-                localStorage.setItem(avatarEquippedKey, JSON.stringify(avatarEquipped));
-            }
-            function avatarItem(category, id) { return avatarDB[category]?.find(item => item.id === id) || avatarDB[category]?.[0]; }
-            function isAvatarOwned(category, id) { return (avatarInventory[category] || []).includes(id); }
-            function getAvatarOwnedCount() { return Object.keys(avatarDB).reduce((sum, cat) => sum + (avatarInventory[cat] || []).length, 0); }
-            function getAvatarTotalCount() { return Object.values(avatarDB).reduce((sum, arr) => sum + arr.length, 0); }
-            function escSvg(value) { return String(value || '').replace(/[&<>\"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[m])); }
-
-            function avatarBackground(draw) {
-                if (draw === 'class') return `<rect width="240" height="260" fill="#fef3c7"/><rect y="177" width="240" height="83" fill="#d6b38a"/><rect x="18" y="28" width="92" height="72" rx="8" fill="#14532d" stroke="#f8fafc" stroke-width="5"/><path d="M31 57h54M31 75h36" stroke="#d1fae5" stroke-width="4" stroke-linecap="round"/><rect x="146" y="23" width="70" height="82" rx="6" fill="#bae6fd" stroke="#fff" stroke-width="6"/><path d="M181 25v78M148 64h66" stroke="#fff" stroke-width="4"/>`;
-                if (draw === 'park') return `<rect width="240" height="260" fill="#bae6fd"/><circle cx="197" cy="42" r="24" fill="#fde047"/><path d="M0 170Q48 135 95 166T240 158V260H0Z" fill="#86efac"/><circle cx="40" cy="151" r="28" fill="#22c55e"/><rect x="34" y="149" width="13" height="52" rx="6" fill="#92400e"/><path d="M24 56c18-20 40-4 43 11-19 8-38 9-56 2 1-6 5-10 13-13zM92 38c14-14 34-5 36 9-16 7-30 7-44 2 1-5 4-8 8-11z" fill="#fff" opacity=".88"/>`;
-                if (draw === 'library') return `<rect width="240" height="260" fill="#fef3c7"/><rect y="198" width="240" height="62" fill="#b7794b"/><rect x="15" y="32" width="58" height="156" rx="5" fill="#7c2d12"/><rect x="167" y="32" width="58" height="156" rx="5" fill="#7c2d12"/><path d="M23 55h42M23 83h42M23 111h42M23 139h42M23 167h42M175 55h42M175 83h42M175 111h42M175 139h42M175 167h42" stroke="#fcd34d" stroke-width="4"/><rect x="84" y="40" width="72" height="66" rx="8" fill="#dbeafe" stroke="#fff" stroke-width="5"/><path d="M120 42v62M86 72h68" stroke="#fff" stroke-width="3"/><ellipse cx="120" cy="218" rx="50" ry="13" fill="#92400e"/>`;
-                if (draw === 'beach') return `<rect width="240" height="260" fill="#bae6fd"/><circle cx="195" cy="42" r="24" fill="#fde047"/><path d="M0 145Q62 125 122 145T240 142V190H0Z" fill="#38bdf8"/><path d="M0 188Q70 173 130 188T240 185V260H0Z" fill="#fde68a"/><path d="M22 75q18-20 40-4" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M195 192q-11-31-31-58" stroke="#92400e" stroke-width="7"/><path d="M163 133q25-13 38 10-18 4-34-1M166 133q-6-25 14-34 7 20 1 35" fill="#22c55e"/>`;
-                if (draw === 'city') return `<rect width="240" height="260" fill="#0f172a"/><rect y="205" width="240" height="55" fill="#111827"/><rect x="12" y="72" width="46" height="133" fill="#1e3a8a"/><rect x="65" y="45" width="52" height="160" fill="#312e81"/><rect x="123" y="85" width="44" height="120" fill="#164e63"/><rect x="173" y="58" width="55" height="147" fill="#4c1d95"/><g fill="#fde047"><rect x="22" y="88" width="10" height="9"/><rect x="38" y="112" width="10" height="9"/><rect x="78" y="64" width="11" height="9"/><rect x="95" y="92" width="11" height="9"/><rect x="137" y="104" width="10" height="9"/><rect x="186" y="80" width="11" height="9"/><rect x="204" y="110" width="11" height="9"/></g><path d="M0 219h240" stroke="#22d3ee" stroke-width="3" opacity=".7"/>`;
-                if (draw === 'arcade') return `<rect width="240" height="260" fill="#111827"/><path d="M0 195H240V260H0Z" fill="#312e81"/><path d="M0 196H240M40 196V260M80 196V260M120 196V260M160 196V260M200 196V260" stroke="#7c3aed" stroke-width="2" opacity=".7"/><rect x="18" y="52" width="50" height="91" rx="8" fill="#1f2937" stroke="#22d3ee" stroke-width="4"/><rect x="27" y="63" width="32" height="29" rx="3" fill="#0f172a"/><circle cx="35" cy="112" r="5" fill="#fb7185"/><path d="M47 112h10" stroke="#fde047" stroke-width="5" stroke-linecap="round"/><rect x="172" y="45" width="50" height="98" rx="8" fill="#1f2937" stroke="#f472b6" stroke-width="4"/><text x="197" y="85" text-anchor="middle" font-size="25">🎮</text>`;
-                if (draw === 'space') return `<rect width="240" height="260" fill="#090b2b"/><circle cx="190" cy="55" r="32" fill="#7dd3fc" opacity=".9"/><circle cx="199" cy="45" r="32" fill="#090b2b"/><circle cx="42" cy="44" r="3" fill="#fff"/><circle cx="72" cy="79" r="2" fill="#fde68a"/><circle cx="125" cy="37" r="3" fill="#fff"/><circle cx="155" cy="90" r="2" fill="#f9a8d4"/><circle cx="215" cy="115" r="3" fill="#fff"/><circle cx="31" cy="132" r="2" fill="#c4b5fd"/><path d="M0 218Q63 178 120 215T240 202V260H0Z" fill="#312e81"/><ellipse cx="63" cy="205" rx="27" ry="9" fill="#6d28d9" opacity=".75"/>`;
-                if (draw === 'castle') return `<rect width="240" height="260" fill="#dbeafe"/><path d="M0 178Q58 144 118 172T240 161V260H0Z" fill="#e0e7ff"/><path d="M40 160V82H73V54L89 70L105 54V160ZM105 160V99H139V70L154 86L169 70V160ZM169 160V89H202V63L217 78L232 63V160Z" fill="#c4b5fd" stroke="#8b5cf6" stroke-width="3"/><rect x="79" y="118" width="16" height="42" rx="8" fill="#6d28d9"/><rect x="143" y="123" width="16" height="37" rx="8" fill="#6d28d9"/><circle cx="33" cy="42" r="18" fill="#fff" opacity=".86"/>`;
-                return `<defs><linearGradient id="avatarBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dbeafe"/><stop offset=".52" stop-color="#dcfce7"/><stop offset="1" stop-color="#fce7f3"/></linearGradient></defs><rect width="240" height="260" fill="url(#avatarBg)"/><circle cx="32" cy="38" r="18" fill="#fff" opacity=".55"/><circle cx="208" cy="56" r="28" fill="#fde68a" opacity=".38"/>`;
-            }
-            function avatarAura(draw) {
-                if (draw === 'star') return `<g class="avatar-aura-spin" fill="#fbbf24"><text x="50" y="90" font-size="22">✦</text><text x="181" y="82" font-size="18">✦</text><text x="42" y="175" font-size="18">✧</text><text x="186" y="182" font-size="24">✦</text></g>`;
-                if (draw === 'heart') return `<g class="avatar-aura-pulse" fill="#ec4899"><text x="48" y="94" font-size="21">♥</text><text x="181" y="89" font-size="18">♥</text><text x="45" y="178" font-size="15">♥</text><text x="188" y="174" font-size="24">♥</text></g>`;
-                if (draw === 'bubble') return `<g class="avatar-aura-pulse" fill="none" stroke="#67e8f9" stroke-width="3" opacity=".78"><circle cx="47" cy="85" r="10"/><circle cx="190" cy="72" r="14"/><circle cx="43" cy="177" r="7"/><circle cx="196" cy="171" r="9"/></g>`;
-                if (draw === 'music') return `<g class="avatar-aura-pulse" fill="#a855f7"><text x="43" y="92" font-size="24">♪</text><text x="184" y="80" font-size="24" fill="#ec4899">♫</text><text x="42" y="184" font-size="20" fill="#3b82f6">♫</text><text x="188" y="178" font-size="22" fill="#f59e0b">♪</text></g>`;
-                if (draw === 'snow') return `<g class="avatar-aura-spin" fill="#e0f2fe" stroke="#60a5fa" stroke-width="1"><text x="43" y="88" font-size="21">❄</text><text x="184" y="81" font-size="18">❄</text><text x="39" y="181" font-size="17">❄</text><text x="190" y="176" font-size="22">❄</text></g>`;
-                if (draw === 'leaf') return `<g class="avatar-aura-spin" fill="#22c55e"><ellipse cx="52" cy="86" rx="7" ry="13" transform="rotate(-35 52 86)"/><ellipse cx="190" cy="90" rx="7" ry="13" transform="rotate(35 190 90)"/><ellipse cx="45" cy="178" rx="6" ry="12" transform="rotate(20 45 178)"/><ellipse cx="195" cy="175" rx="6" ry="12" transform="rotate(-20 195 175)"/></g>`;
-                if (draw === 'fire') return `<g class="avatar-aura-pulse" fill="#f97316" opacity=".9"><path d="M36 205c-9-23 8-31 8-48 12 9 18 20 11 38 12-7 14-16 14-27 15 17 13 35 1 46z"/><path d="M204 205c9-23-8-31-8-48-12 9-18 20-11 38-12-7-14-16-14-27-15 17-13 35-1 46z" fill="#ef4444"/></g>`;
-                if (draw === 'rainbow') return `<path class="avatar-aura-pulse" d="M42 174a80 80 0 0 1 156 0" fill="none" stroke="url(#rainbowHair)" stroke-width="14" stroke-linecap="round" opacity=".72"/>`;
-                if (draw === 'lightning') return `<g class="avatar-aura-pulse" fill="#fde047" stroke="#fff" stroke-width="2"><path d="M42 72l20 9-12 21 17 3-28 37 8-28-17-4z"/><path d="M198 72l-20 9 12 21-17 3 28 37-8-28 17-4z"/></g>`;
-                return '';
-            }
-            // 머리카락은 얼굴 뒤쪽과 앞쪽을 분리해서 그립니다.
-            // 한 덩어리를 얼굴 위에 올리던 이전 방식은 단발/곱슬/묶은 머리가
-            // 얼굴과 눈을 뚫고 지나가는 것처럼 보일 수 있었습니다.
-            function avatarHairBack(item) {
-                const c = item.color || '#3b2b24';
-                if (item.draw === 'bob') {
-                    return `<path d="M73 89C70 52 89 25 120 25s50 27 47 64l-4 30c-5 9-13 15-24 19l-5-25h-28l-5 25c-11-4-19-11-24-20z" fill="${c}"/>`;
-                }
-                if (item.draw === 'curl') {
-                    return `<g fill="${c}"><circle cx="82" cy="62" r="20"/><circle cx="99" cy="43" r="20"/><circle cx="120" cy="37" r="21"/><circle cx="142" cy="43" r="20"/><circle cx="159" cy="62" r="20"/><circle cx="78" cy="87" r="17"/><circle cx="162" cy="87" r="17"/></g>`;
-                }
-                if (item.draw === 'pony') {
-                    return `<ellipse cx="169" cy="76" rx="24" ry="36" fill="${c}" transform="rotate(-8 169 76)"/><path d="M78 82C77 47 96 25 121 25c29 0 47 23 44 59-15-16-31-23-45-24-14 1-28 8-42 22z" fill="${c}"/>`;
-                }
-                if (item.draw === 'buns') {
-                    return `<circle cx="79" cy="51" r="22" fill="${c}"/><circle cx="161" cy="51" r="22" fill="${c}"/><path d="M78 81C78 46 95 25 120 25s42 21 42 56c-13-14-27-21-42-21s-29 7-42 21z" fill="${c}"/>`;
-                }
-                if (item.draw === 'wave') {
-                    return `<path d="M72 88C68 49 88 23 120 23s52 25 48 66l4 50c-12 10-25 15-38 16l-3-43h-22l-4 43c-14-2-26-8-37-17z" fill="${c}"/><path d="M73 103q12 18 3 38M166 103q-12 18-3 38" fill="none" stroke="${c}" stroke-width="15" stroke-linecap="round"/>`;
-                }
-                if (item.draw === 'twin') {
-                    return `<path d="M79 80C78 46 96 24 120 24s42 22 41 56c-14-13-28-19-41-19s-27 6-41 19z" fill="${c}"/><ellipse cx="66" cy="91" rx="19" ry="38" fill="${c}" transform="rotate(18 66 91)"/><ellipse cx="174" cy="91" rx="19" ry="38" fill="${c}" transform="rotate(-18 174 91)"/>`;
-                }
-                if (item.draw === 'mushroom') {
-                    return `<path d="M74 76C75 41 94 22 120 22s45 19 46 54c-10-6-18-9-24-10-5 14-16 22-22 22s-17-8-22-22c-7 1-15 4-24 10z" fill="${c}"/><path d="M78 78v32M162 78v32" stroke="${c}" stroke-width="15" stroke-linecap="round"/>`;
-                }
-                if (item.draw === 'spike') {
-                    return `<path d="M77 77l7-31 14 10 8-29 16 22 14-28 9 31 19-17-2 43c-14-15-29-21-43-21-15 0-29 7-42 20z" fill="${c}"/>`;
-                }
-                // 숏컷도 뒤쪽 볼륨을 조금 깔아 두어 머리가 머리통과 자연스럽게 붙습니다.
-                return `<path d="M79 78C79 45 96 25 120 25s42 20 43 54c-13-13-27-20-43-20-15 0-29 6-41 19z" fill="${c}"/>`;
-            }
-
-            function avatarHairFront(item) {
-                const c = item.color || '#3b2b24';
-                if (item.draw === 'curl') {
-                    return `<g fill="${c}"><circle cx="91" cy="52" r="14"/><circle cx="108" cy="44" r="15"/><circle cx="126" cy="43" r="15"/><circle cx="145" cy="51" r="14"/><circle cx="82" cy="69" r="11"/><circle cx="158" cy="69" r="11"/></g>`;
-                }
-                if (item.draw === 'spike') {
-                    return `<path d="M78 72l10-27 13 12 7-27 15 21 13-26 9 30 17-16-2 34c-13-10-26-17-39-27-11 12-24 21-43 26z" fill="${c}"/>`;
-                }
-                if (item.draw === 'pony') {
-                    return `<path d="M80 73C84 43 99 29 121 29c25 0 40 17 43 45-16-8-29-17-42-29-11 13-24 22-42 28z" fill="${c}"/><circle cx="158" cy="47" r="7" fill="#fb7185"/>`;
-                }
-                if (item.draw === 'buns') {
-                    return `<path d="M80 73C83 43 99 29 120 29c23 0 39 16 41 45-16-9-29-17-42-29-10 12-23 21-39 28z" fill="${c}"/>`;
-                }
-                if (item.draw === 'wave') {
-                    return `<path d="M80 72C84 42 99 28 120 28c24 0 40 17 43 45-13-7-25-15-36-25-8 11-18 18-29 22-6 2-12 3-18 2z" fill="${c}"/><path d="M92 54q8 10 1 21M147 53q-8 11-1 22" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="4"/>`;
-                }
-                if (item.draw === 'twin') {
-                    return `<path d="M80 72C84 43 99 29 120 29c24 0 40 17 43 45-16-8-29-17-42-29-11 13-24 22-41 27z" fill="${c}"/><circle cx="75" cy="62" r="6" fill="#fb7185"/><circle cx="165" cy="62" r="6" fill="#fb7185"/>`;
-                }
-                if (item.draw === 'mushroom') {
-                    return `<path d="M78 69C82 39 99 27 120 27s38 12 42 42c-14-8-28-12-42-12-15 0-29 4-42 12z" fill="${c}"/><path d="M93 61q8 10 15 13M147 61q-8 10-15 13" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="4"/>`;
-                }
-                if (item.draw === 'bob') {
-                    return `<path d="M80 72C84 43 99 29 120 29c24 0 40 17 43 45-16-8-29-17-42-29-11 13-24 22-41 27z" fill="${c}"/>`;
-                }
-                return `<path d="M80 71C84 43 99 29 120 29c24 0 40 17 43 45-16-8-29-17-42-29-10 12-23 21-41 26z" fill="${c}"/>`;
-            }
-            function avatarTop(item) {
-                const c=item.color || '#5eead4';
-                let extra='';
-                if (item.draw==='hoodie') extra=`<path d="M95 133q25-24 50 0" fill="none" stroke="#c4b5fd" stroke-width="8"/><path d="M116 132v18M124 132v18" stroke="#fff" stroke-width="2"/>`;
-                if (item.draw==='soccer') extra=`<path d="M100 139h40" stroke="#fff" stroke-width="4"/><text x="120" y="172" text-anchor="middle" fill="#fff" font-size="22" font-weight="900">10</text>`;
-                if (item.draw==='uniform') extra=`<path d="M105 132l15 18 15-18" fill="#e2e8f0"/><path d="M120 147l8 28-8 10-8-10z" fill="#ef4444"/>`;
-                if (item.draw==='varsity') extra=`<path d="M93 139h54" stroke="#f8fafc" stroke-width="5"/><path d="M99 136v54M141 136v54" stroke="#f8fafc" stroke-width="7" opacity=".92"/><text x="120" y="170" text-anchor="middle" fill="#fde047" font-size="18" font-weight="900">K</text>`;
-                if (item.draw==='sailor') extra=`<path d="M96 136l24 19 24-19" fill="none" stroke="#2563eb" stroke-width="8"/><path d="M120 151l9 10-9 11-9-11z" fill="#fb7185"/>`;
-                if (item.draw==='lab') extra=`<path d="M96 136l24 22 24-22M120 155v39" fill="none" stroke="#94a3b8" stroke-width="3"/><rect x="132" y="164" width="15" height="13" rx="2" fill="#bfdbfe"/><circle cx="111" cy="169" r="3" fill="#334155"/>`;
-                if (item.draw==='chef') extra=`<path d="M120 138v54" stroke="#cbd5e1" stroke-width="3"/><circle cx="108" cy="154" r="3" fill="#ef4444"/><circle cx="132" cy="154" r="3" fill="#ef4444"/><circle cx="108" cy="171" r="3" fill="#ef4444"/><circle cx="132" cy="171" r="3" fill="#ef4444"/>`;
-                if (item.draw==='wizard') extra=`<circle cx="104" cy="154" r="3" fill="#fde047"/><path d="M135 145l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#fde047"/>`;
-                if (item.draw==='armor') extra=`<path d="M95 136l25 13 25-13v51l-25 12-25-12z" fill="#cbd5e1" stroke="#475569" stroke-width="3"/><path d="M120 149v48M97 166h46" stroke="#64748b" stroke-width="3"/>`;
-                if (item.draw==='space') extra=`<rect x="101" y="148" width="38" height="28" rx="6" fill="#334155"/><circle cx="111" cy="158" r="4" fill="#22c55e"/><circle cx="122" cy="158" r="4" fill="#ef4444"/><path d="M106 168h27" stroke="#60a5fa" stroke-width="3"/>`;
-                return `<path d="M83 135q37-18 74 0l12 61H71z" fill="${c}" stroke="rgba(15,23,42,.18)" stroke-width="2"/>${extra}`;
-            }
-            function avatarBottom(item, skin) {
-                const c=item.color || '#475569';
-                if (item.draw==='skirt') return `<path d="M91 191h58l10 28H81z" fill="${c}"/><rect x="93" y="217" width="17" height="29" rx="8" fill="${skin}"/><rect x="130" y="217" width="17" height="29" rx="8" fill="${skin}"/><path d="M90 213h60" stroke="#fff" stroke-width="2" opacity=".6"/>`;
-                if (item.draw==='robe') return `<path d="M87 190h66l18 56H69z" fill="${c}"/><path d="M120 193v51" stroke="#a78bfa" stroke-width="3"/>`;
-                if (item.draw==='denimskirt') return `<path d="M91 191h58l10 28H81z" fill="${c}"/><path d="M94 198h52M120 192v25" stroke="#bfdbfe" stroke-width="2"/><rect x="93" y="217" width="17" height="29" rx="8" fill="${skin}"/><rect x="130" y="217" width="17" height="29" rx="8" fill="${skin}"/>`;
-                if (item.draw==='apron') return `<path d="M88 190h64l11 54H77z" fill="#fff7ed" stroke="#fecaca" stroke-width="3"/><path d="M92 192l56 0" stroke="${c}" stroke-width="10"/><rect x="98" y="208" width="44" height="23" rx="5" fill="${c}" opacity=".9"/>`;
-                if (item.draw==='cargo') return `<path d="M86 190h68l-5 54h-28l-1-23-2 23H91z" fill="${c}"/><rect x="91" y="204" width="18" height="15" rx="3" fill="#475569"/><rect x="132" y="204" width="18" height="15" rx="3" fill="#475569"/><path d="M101 191v53M139 191v53" stroke="rgba(255,255,255,.25)" stroke-width="2"/>`;
-                const extra = item.draw==='track' ? `<path d="M102 194v51M138 194v51" stroke="#f8fafc" stroke-width="3" opacity=".8"/>` : item.draw==='armor' ? `<path d="M89 214h27M124 214h27" stroke="#cbd5e1" stroke-width="5"/>` : item.draw==='space' ? `<path d="M91 226h26M123 226h26" stroke="#94a3b8" stroke-width="5"/>` : '';
-                const shortY = item.draw==='shorts' ? 222 : 244;
-                return `<path d="M86 190h68l-5 ${shortY-190}h-28l-1-23-2 23H91z" fill="${c}"/>${item.draw==='shorts'?`<rect x="94" y="221" width="18" height="25" rx="8" fill="${skin}"/><rect x="129" y="221" width="18" height="25" rx="8" fill="${skin}"/>`:''}${extra}`;
-            }
-            function avatarHead(item) {
-                const c=item.color || '#2563eb', a=item.accent || '#1d4ed8';
-                if (item.draw==='cap') return `<path d="M82 50q39-28 76 0v20H82z" fill="${c}"/><path d="M148 63h30q-7 13-30 8z" fill="${a}"/>`;
-                if (item.draw==='headphones') return `<path d="M78 66a42 42 0 0 1 84 0" fill="none" stroke="${c}" stroke-width="9"/><rect x="72" y="65" width="16" height="35" rx="8" fill="${a}"/><rect x="152" y="65" width="16" height="35" rx="8" fill="${a}"/>`;
-                if (item.draw==='beanie') return `<path d="M82 55q5-35 38-35t38 35v17H82z" fill="${c}"/><rect x="78" y="55" width="84" height="18" rx="9" fill="#fb923c"/><circle cx="120" cy="18" r="10" fill="#fde68a"/>`;
-                if (item.draw==='bunny') return `<path d="M92 56q-10-39 4-50 16 14 15 48M148 56q10-39-4-50-16 14-15 48" fill="${c}" stroke="#ec4899" stroke-width="3"/><path d="M88 58q32-15 64 0" fill="none" stroke="#db2777" stroke-width="7"/>`;
-                if (item.draw==='tiara') return `<path d="M95 57l8-19 16 12 14-20 10 20 15-12 7 19z" fill="#f9a8d4" stroke="#f59e0b" stroke-width="2"/><circle cx="120" cy="43" r="5" fill="#60a5fa"/>`;
-                if (item.draw==='chef') return `<path d="M91 54q-2-18 14-23 7-18 22-6 15-11 23 7 17 3 13 22z" fill="#fff" stroke="#cbd5e1" stroke-width="3"/><rect x="91" y="51" width="72" height="20" rx="7" fill="#fff" stroke="#cbd5e1" stroke-width="3"/>`;
-                if (item.draw==='wizard') return `<path d="M90 55l30-48 31 48z" fill="#4c1d95"/><ellipse cx="120" cy="57" rx="46" ry="11" fill="#6d28d9"/><text x="118" y="39" text-anchor="middle" fill="#fde047" font-size="17">★</text>`;
-                if (item.draw==='crown') return `<path d="M88 55l7-31 18 18 9-28 10 28 18-18 5 31z" fill="#fbbf24" stroke="#d97706" stroke-width="3"/><circle cx="122" cy="28" r="5" fill="#ef4444"/>`;
-                if (item.draw==='halo') return `<ellipse cx="120" cy="28" rx="39" ry="10" fill="none" stroke="#fde047" stroke-width="7" filter="url(#glow)"/>`;
-                if (item.draw==='space') return `<circle cx="120" cy="79" r="58" fill="rgba(224,242,254,.28)" stroke="#e2e8f0" stroke-width="9"/><path d="M75 54q44-34 90 0" fill="none" stroke="#94a3b8" stroke-width="6"/>`;
-                return '';
-            }
-            function avatarFace(item) {
-                if (item.draw==='round') return `<g fill="none" stroke="#334155" stroke-width="4"><circle cx="103" cy="86" r="13"/><circle cx="137" cy="86" r="13"/><path d="M116 86h8"/></g>`;
-                if (item.draw==='sun') return `<path d="M88 76h30l-4 20H94zM122 76h30l-6 20h-20z" fill="#111827"/><path d="M116 82h9" stroke="#111827" stroke-width="4"/>`;
-                if (item.draw==='heart') return `<g fill="#fb7185" stroke="#be123c" stroke-width="2"><path d="M91 80c0-9 12-12 13-2 2-10 14-7 14 2 0 9-14 17-14 17S91 89 91 80z"/><path d="M123 80c0-9 12-12 13-2 2-10 14-7 14 2 0 9-14 17-14 17s-13-8-13-17z"/></g><path d="M116 84h8" stroke="#be123c" stroke-width="3"/>`;
-                if (item.draw==='goggles') return `<g fill="rgba(186,230,253,.55)" stroke="#0369a1" stroke-width="4"><rect x="88" y="76" width="31" height="22" rx="9"/><rect x="121" y="76" width="31" height="22" rx="9"/><path d="M116 85h8"/></g>`;
-                if (item.draw==='star') return `<g fill="#fde047" stroke="#f59e0b" stroke-width="2"><path d="M102 72l5 9 10 1-7 7 2 10-10-5-9 5 2-10-8-7 11-1z"/><path d="M138 72l5 9 10 1-7 7 2 10-10-5-9 5 2-10-8-7 11-1z"/></g>`;
-                return '';
-            }
-            function avatarHand(item, skin) {
-                if (item.draw==='book') return `<rect x="159" y="161" width="34" height="43" rx="4" fill="#2563eb" transform="rotate(-8 176 182)"/><path d="M176 164v38" stroke="#bfdbfe" stroke-width="3"/>`;
-                if (item.draw==='ball') return `<circle cx="183" cy="190" r="23" fill="#f8fafc" stroke="#111827" stroke-width="2"/><path d="M183 178l10 7-4 12h-12l-4-12z" fill="#111827"/><path d="M183 167v11M160 183l13 2M166 206l11-9M200 205l-11-8M204 182l-11 3" stroke="#111827" stroke-width="2"/>`;
-                if (item.draw==='camera') return `<rect x="160" y="166" width="42" height="31" rx="7" fill="#334155" transform="rotate(-8 181 181)"/><circle cx="181" cy="181" r="9" fill="#93c5fd" stroke="#e2e8f0" stroke-width="3"/><rect x="166" y="160" width="14" height="8" rx="2" fill="#64748b"/>`;
-                if (item.draw==='magnifier') return `<circle cx="187" cy="164" r="17" fill="rgba(186,230,253,.35)" stroke="#475569" stroke-width="6"/><path d="M175 177l-21 27" stroke="#92400e" stroke-width="8" stroke-linecap="round"/>`;
-                if (item.draw==='brush') return `<path d="M174 199l25-55" stroke="#92400e" stroke-width="7" stroke-linecap="round"/><path d="M197 143q10-16 16-3-1 13-12 14z" fill="#ec4899"/><path d="M201 149l6-8" stroke="#fde047" stroke-width="3"/>`;
-                if (item.draw==='mic') return `<circle cx="198" cy="150" r="12" fill="#475569" stroke="#94a3b8" stroke-width="3"/><path d="M192 160l-24 40" stroke="#334155" stroke-width="8" stroke-linecap="round"/><circle cx="201" cy="147" r="3" fill="#ec4899"/>`;
-                if (item.draw==='gamepad') return `<path d="M158 168q22-12 44 0l7 24q2 10-8 11l-13-10h-17l-13 10q-10-1-8-11z" fill="#7c3aed" stroke="#4c1d95" stroke-width="3"/><path d="M167 181h12M173 175v12" stroke="#fff" stroke-width="3"/><circle cx="195" cy="179" r="3" fill="#fde047"/><circle cx="201" cy="186" r="3" fill="#fb7185"/>`;
-                if (item.draw==='guitar') return `<ellipse cx="181" cy="189" rx="20" ry="27" fill="#f97316" transform="rotate(-16 181 189)"/><circle cx="178" cy="190" r="7" fill="#7c2d12"/><path d="M187 169l21-39" stroke="#92400e" stroke-width="9" stroke-linecap="round"/><path d="M207 129l7-9" stroke="#1f2937" stroke-width="8" stroke-linecap="round"/>`;
-                if (item.draw==='sword') return `<path d="M178 192l28-66 8 4-28 66z" fill="#dbeafe" stroke="#475569" stroke-width="2"/><path d="M173 184l22 10" stroke="#fbbf24" stroke-width="7" stroke-linecap="round"/><circle cx="180" cy="198" r="6" fill="#7c3aed"/>`;
-                if (item.draw==='wand') return `<path d="M177 194l28-52" stroke="#a78bfa" stroke-width="7" stroke-linecap="round"/><path d="M207 128l5 10 11 1-8 8 2 11-10-6-10 6 2-11-8-8 11-1z" fill="#fde047" stroke="#f59e0b" stroke-width="2"/>`;
-                return '';
-            }
-            function renderAvatarSVG(equipment = avatarEquipped) {
-                const skin = avatarItem('skin', equipment.skin);
-                const hair = avatarItem('hair', equipment.hair);
-                const top = avatarItem('top', equipment.top);
-                const bottom = avatarItem('bottom', equipment.bottom);
-                const head = avatarItem('head', equipment.head);
-                const face = avatarItem('face', equipment.face);
-                const hand = avatarItem('hand', equipment.hand);
-                const bg = avatarItem('background', equipment.background);
-                const aura = avatarItem('aura', equipment.aura);
-                const s = skin.color || '#F1C27D';
-                return `<svg viewBox="0 0 240 260" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="나의 Kidscade 아바타" style="width:100%;height:100%;max-width:100%;max-height:100%;display:block">
-                    <defs>
-                        <linearGradient id="rainbowHair" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fb7185"/><stop offset=".25" stop-color="#fbbf24"/><stop offset=".5" stop-color="#34d399"/><stop offset=".75" stop-color="#60a5fa"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
-                        <filter id="glow"><feGaussianBlur stdDeviation="2.2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-                    </defs>
-                    ${avatarBackground(bg.draw)}
-                    ${avatarAura(aura.draw)}
-                    <ellipse cx="120" cy="244" rx="55" ry="9" fill="rgba(15,23,42,.16)"/>
-                    ${avatarBottom(bottom, s)}
-                    <path d="M82 149q-15 9-21 34" fill="none" stroke="${s}" stroke-width="16" stroke-linecap="round"/><path d="M158 149q15 9 21 34" fill="none" stroke="${s}" stroke-width="16" stroke-linecap="round"/>
-                    <rect x="108" y="117" width="24" height="29" rx="10" fill="${s}"/>
-                    ${avatarTop(top)}
-                    ${avatarHairBack(hair)}
-                    <circle cx="120" cy="83" r="44" fill="${s}" stroke="rgba(15,23,42,.12)" stroke-width="2"/>
-                    <path d="M81 82q-8 2-7 12t10 9" fill="${s}" stroke="rgba(15,23,42,.10)" stroke-width="2"/><path d="M159 82q8 2 7 12t-10 9" fill="${s}" stroke="rgba(15,23,42,.10)" stroke-width="2"/>
-                    ${avatarHairFront(hair)}
-                    <circle cx="104" cy="87" r="4.5" fill="#1f2937"/><circle cx="136" cy="87" r="4.5" fill="#1f2937"/><path d="M111 104q9 8 18 0" fill="none" stroke="#9f4f4f" stroke-width="3" stroke-linecap="round"/>
-                    <circle cx="93" cy="101" r="7" fill="#fb7185" opacity=".20"/><circle cx="147" cy="101" r="7" fill="#fb7185" opacity=".20"/>
-                    ${avatarFace(face)}
-                    ${avatarHead(head)}
-                    ${avatarHand(hand, s)}
-                </svg>`;
-            }
-            function getAvatarItemSwatch(category, item) {
-                if (category === 'skin') return `<span style="display:block;width:46px;height:46px;border-radius:50%;background:${item.color};box-shadow:inset 0 0 0 3px rgba(255,255,255,.65),0 4px 10px rgba(15,23,42,.12)"></span>`;
-                if (category === 'hair') return `<span style="font-size:2.1rem">${item.icon}</span><span style="display:block;width:28px;height:28px;margin-left:-8px;border-radius:50%;background:${item.color.startsWith('url')?'linear-gradient(135deg,#fb7185,#fbbf24,#34d399,#60a5fa,#a78bfa)':item.color};border:2px solid white"></span>`;
-                return `<span>${item.icon || '✨'}</span>`;
-            }
-            function updateAvatarCurrency() {
-                const text = `🌱 ${coins.toLocaleString()} 씨앗`;
-                const modalSeed = document.getElementById('avatar-modal-seeds');
-                const plazaSeed = document.getElementById('avatar-plaza-seeds');
-                if (modalSeed) modalSeed.textContent = text;
-                if (plazaSeed) plazaSeed.textContent = `${text} 보유`;
-            }
-            function renderAvatarPlaza() {
-                const preview = document.getElementById('avatar-plaza-preview');
-                if (preview) preview.innerHTML = renderAvatarSVG();
-                const owned = getAvatarOwnedCount(), total = getAvatarTotalCount();
-                const collection = document.getElementById('avatar-collection-summary');
-                if (collection) collection.textContent = `컬렉션 ${owned}/${total}`;
-                const summary = document.getElementById('avatar-equipped-summary');
-                if (summary) {
-                    const top = avatarItem('top', avatarEquipped.top)?.name || '기본 상의';
-                    const aura = avatarItem('aura', avatarEquipped.aura)?.name || '효과 없음';
-                    summary.textContent = `${top} · ${aura}`;
-                }
-                updateAvatarCurrency();
-            }
-            function renderAvatarTabs() {
-                const el = document.getElementById('avatar-tabs');
-                if (!el) return;
-                el.innerHTML = Object.keys(avatarDB).map(cat => `<button type="button" class="avatar-tab ${cat===avatarActiveCategory?'active':''}" data-avatar-tab="${cat}">${avatarCategoryLabels[cat]}</button>`).join('');
-                el.querySelectorAll('[data-avatar-tab]').forEach(btn => btn.addEventListener('click', () => {
-                    playUISound('click');
-                    avatarActiveCategory = btn.dataset.avatarTab;
-                    renderAvatarTabs(); renderAvatarItems();
-                }));
-            }
-            function renderAvatarItems() {
-                const grid = document.getElementById('avatar-item-grid');
-                if (!grid) return;
-                const category = avatarActiveCategory;
-                grid.innerHTML = avatarDB[category].map(item => {
-                    const owned = isAvatarOwned(category, item.id);
-                    const equippedNow = avatarEquipped[category] === item.id;
-                    let actionClass = equippedNow ? 'on' : owned ? 'wear' : item.price === 0 ? 'free' : '';
-                    let actionText = equippedNow ? '착용 중' : owned ? '착용' : item.price === 0 ? '무료 받기' : '구매';
-                    return `<article class="avatar-item-card ${owned?'owned':''} ${equippedNow?'equipped':''}">
-                        ${equippedNow?'<span class="avatar-item-badge">사용 중</span>':owned?'<span class="avatar-item-badge">보유</span>':''}
-                        <div class="avatar-item-swatch">${getAvatarItemSwatch(category,item)}</div>
-                        <div class="avatar-item-name">${escSvg(item.name)}</div>
-                        <div class="avatar-item-desc">${escSvg(item.desc)}</div>
-                        <div class="avatar-item-footer">
-                            <span class="avatar-item-price">${item.price===0?'무료':`🌱 ${item.price.toLocaleString()}`}</span>
-                            <button type="button" class="avatar-item-action ${actionClass}" data-avatar-item="${item.id}" ${equippedNow?'disabled':''}>${actionText}</button>
-                        </div>
-                    </article>`;
-                }).join('');
-                grid.querySelectorAll('[data-avatar-item]').forEach(btn => btn.addEventListener('click', () => handleAvatarItem(category, btn.dataset.avatarItem)));
-            }
-            function renderAvatarSets() {
-                const el = document.getElementById('avatar-set-list');
-                if (!el) return;
-                el.innerHTML = avatarSetDB.map(set => {
-                    const missing=[];
-                    Object.entries(set.equip).forEach(([cat,id]) => { if (!isAvatarOwned(cat,id)) missing.push(avatarItem(cat,id)); });
-                    const raw = missing.reduce((sum,item)=>sum+(item?.price||0),0);
-                    const price = missing.length ? Math.ceil((raw*.82)/10)*10 : 0;
-                    return `<button type="button" class="avatar-set-btn" data-avatar-set="${set.id}"><span>${set.name}<small>${set.desc}</small></span><span class="avatar-set-price">${price?`🌱 ${price.toLocaleString()}`:'세트 착용'}</span></button>`;
-                }).join('');
-                el.querySelectorAll('[data-avatar-set]').forEach(btn => btn.addEventListener('click',()=>buyOrWearAvatarSet(btn.dataset.avatarSet)));
-            }
-            function renderAvatarWardrobe() {
-                const large = document.getElementById('avatar-large-preview');
-                if (large) large.innerHTML = renderAvatarSVG();
-                const box = document.getElementById('avatar-collection-box');
-                if (box) {
-                    const owned=getAvatarOwnedCount(), total=getAvatarTotalCount();
-                    const paidOwned=Object.keys(avatarDB).reduce((sum,cat)=>sum+(avatarInventory[cat]||[]).filter(id => (avatarItem(cat,id)?.price||0)>0).length,0);
-                    box.innerHTML = `🎒 <strong>${owned}/${total}개</strong> 수집 · 구매한 특별 파츠 ${paidOwned}개<br>구매한 파츠는 사라지지 않고 언제든 다시 갈아입을 수 있어요.`;
-                }
-                renderAvatarTabs(); renderAvatarItems(); renderAvatarSets(); updateAvatarCurrency();
-            }
-            function handleAvatarItem(category, itemId) {
-                const item = avatarItem(category,itemId);
-                if (!item) return;
-                if (isAvatarOwned(category,itemId)) {
-                    avatarEquipped[category]=itemId; saveAvatarData();
-                    playUISound('click'); showToast(`${item.name} 착용 완료!`);
-                } else {
-                    if (coins < item.price) { playUISound('click'); showToast(`씨앗이 부족해요! (${item.price.toLocaleString()}개 필요)`); return; }
-                    if (!changeSeeds(-item.price, '', { toast: false })) return;
-                    avatarInventory[category].push(itemId);
-                    avatarEquipped[category]=itemId;
-                    saveAvatarData(); playUISound('print');
-                    showToast(`${item.name}을(를) 얻고 바로 착용했어요!`);
-                }
-                renderAvatarWardrobe(); renderAvatarPlaza();
-            }
-            function buyOrWearAvatarSet(setId) {
-                const set=avatarSetDB.find(s=>s.id===setId); if(!set) return;
-                const missing=[];
-                Object.entries(set.equip).forEach(([cat,id])=>{ if(!isAvatarOwned(cat,id)) missing.push({cat,id,item:avatarItem(cat,id)}); });
-                const raw=missing.reduce((sum,row)=>sum+(row.item?.price||0),0);
-                const price=missing.length?Math.ceil((raw*.82)/10)*10:0;
-                if(price>coins){ playUISound('click'); showToast(`세트 구매에 씨앗이 부족해요! (${price.toLocaleString()}개 필요)`); return; }
-                if(price>0){
-                    if (!changeSeeds(-price, '', { toast: false })) return;
-                    missing.forEach(row=>{ if(!avatarInventory[row.cat].includes(row.id)) avatarInventory[row.cat].push(row.id); });
-                    playUISound('print'); showToast(`${set.name} 세트를 할인 가격으로 모았어요!`);
-                } else { playUISound('click'); showToast(`${set.name} 세트로 갈아입었어요!`); }
-                Object.entries(set.equip).forEach(([cat,id])=>avatarEquipped[cat]=id);
-                saveAvatarData(); renderAvatarWardrobe(); renderAvatarPlaza();
-            }
-            function openAvatarWardrobe() {
-                playUISound('open');
-                renderAvatarWardrobe();
-                document.getElementById('avatar-modal')?.classList.remove('hidden');
-                document.body.style.overflow='hidden';
-            }
-            function closeAvatarWardrobe() {
-                playUISound('close');
-                document.getElementById('avatar-modal')?.classList.add('hidden');
-                document.body.style.overflow='';
-                renderAvatarPlaza();
-            }
-            loadAvatarData();
-            document.getElementById('avatar-open-btn')?.addEventListener('click', openAvatarWardrobe);
-            document.getElementById('avatar-close-btn')?.addEventListener('click', closeAvatarWardrobe);
-            document.getElementById('avatar-modal')?.addEventListener('click', e => { if(e.target?.id==='avatar-modal') closeAvatarWardrobe(); });
-            document.addEventListener('keydown', e => { if(e.key==='Escape' && !document.getElementById('avatar-modal')?.classList.contains('hidden')) closeAvatarWardrobe(); });
-            renderAvatarPlaza();
-
 
             function dailyUiContext() {
                 return {
@@ -1696,307 +422,12 @@
                     localStorage,
                     document,
                     categoryNames,
-                    changeSeeds,
                     showToast,
-                    addPetExp(amount) {
-                        pet.exp += amount;
-                        savePet();
-                        checkPetEvolution();
-                    },
-                    addPetAffection(amount) {
-                        pet.affection = Math.min(100, pet.affection + amount);
-                        savePet();
-                        updatePetUI();
-                    },
-                    renderShop,
-                    updatePetUI
                 };
             }
 
-            function claimDailyReward(item) {
-                return window.KidscadeDailyUI.claimDailyReward(item, dailyUiContext());
-            }
-
-            let shopController = null;
-
-            function shopUiContext() {
-                return {
-                    document,
-                    localStorage,
-                    shopState: window.KidscadeShopState,
-                    shopDB,
-                    getCoins: () => coins,
-                    changeSeeds,
-                    showToast,
-                    playSound: playUISound,
-                    getMirrors: () => ({ inventory, equipped }),
-                    syncMirrors(state) {
-                        if (!state) return;
-                        if (state.inventory) inventory = state.inventory;
-                        if (state.equipped) equipped = state.equipped;
-                    },
-                    claimDailyReward,
-                    isDailyRewardClaimed: () => window.KidscadeDailyUI?.isDailyRewardClaimed?.(dailyUiContext()) === true,
-                    updatePetUI
-                };
-            }
-
-            function getShopController() {
-                if (!shopController) {
-                    shopController = window.KidscadeShopUI.create(shopUiContext());
-                }
-                return shopController;
-            }
-
-            function openShopTab(tab, options) {
-                return getShopController().openTab(tab, options);
-            }
-
-            function renderShop() {
-                return getShopController().render();
-            }
-
-            function applyEquipped() {
-                return getShopController().applyEquipped();
-            }
-
             // =====================================
-            // 🐾 쑥쑥 친구 성장 기록 시스템
-            // =====================================
-            const animalDB = [
-                { id: 1, type: "견과", stages: ["🐶", "🐕", "🐺"] },
-                { id: 2, type: "묘과", stages: ["🐱", "🐈", "🐯"] },
-                { id: 3, type: "맹금류", stages: ["🐤", "🦅", "🦚"] },
-                { id: 4, type: "양서류", stages: ["🐟", "🐸", "🐊"] },
-                { id: 5, type: "곰", stages: ["🧸", "🐼", "🐻"] },
-                { id: 6, type: "영장류", stages: ["🐵", "🐒", "🦍"] },
-                { id: 7, type: "야생돼지", stages: ["🐷", "🐖", "🐗"] },
-                { id: 8, type: "설치류", stages: ["🐭", "🐀", "🐿️"] },
-                { id: 9, type: "도약동물", stages: ["🐰", "🐇", "🦘"] },
-                { id: 10, type: "유제류", stages: ["🐴", "🐎", "🦄"] },
-                { id: 11, type: "곤충", stages: ["🐛", "🦋", "🐝"] },
-                { id: 12, type: "어류", stages: ["🐟", "🐠", "🦈"] },
-                { id: 13, type: "파충류", stages: ["🦎", "🐢", "🐉"] },
-                { id: 14, type: "해양포유류", stages: ["🐧", "🦭", "🐋"] },
-                { id: 15, type: "소목", stages: ["🐮", "🐂", "🐃"] },
-                { id: 16, type: "고대동물", stages: ["🐍", "🦕", "🦖"] },
-                { id: 17, type: "맹수", stages: ["🦊", "🐆", "🦁"] },
-                { id: 18, type: "양털동물", stages: ["🐑", "🐏", "🦙"] },
-                { id: 19, type: "연체동물", stages: ["🦐", "🦑", "🐙"] },
-                { id: 20, type: "물새", stages: ["🪿", "🦆", "🦢"] }
-            ];
 
-            const defaultPet = {
-                name: "쑥쑥 친구", level: 2, exp: 0,
-                fullness: 100, affection: 50, cleanliness: 100, fatigue: 0,
-                isSick: false, poops: 0, animalId: 0,
-                expTracks: { math: 0, korean: 0, lang: 0, trivia: 0, music: 0 }
-            };
-            let pet = safeParseStorage('kidscade_pet', {});
-            pet = { ...defaultPet, ...pet, expTracks: { ...defaultPet.expTracks, ...(pet.expTracks || {}) } };
-
-            function clampNumber(value, min, max, fallback = 0) {
-                const num = Number(value);
-                if (!Number.isFinite(num)) return fallback;
-                return Math.max(min, Math.min(max, num));
-            }
-
-            function normalizePet() {
-                pet.level = Math.round(clampNumber(pet.level, 1, 4, 1));
-                pet.exp = Math.max(0, Number(pet.exp) || 0);
-                pet.fullness = clampNumber(pet.fullness, 0, 100, 100);
-                pet.affection = clampNumber(pet.affection, 0, 100, 50);
-                pet.cleanliness = clampNumber(pet.cleanliness, 0, 100, 100);
-                pet.fatigue = clampNumber(pet.fatigue, 0, 100, 0);
-                pet.poops = Math.round(clampNumber(pet.poops, 0, 8, 0));
-                pet.animalId = Math.round(clampNumber(pet.animalId, 0, animalDB.length, 0));
-                pet.isSick = Boolean(pet.isSick);
-                pet.expTracks = { ...defaultPet.expTracks, ...(pet.expTracks || {}) };
-            }
-
-            function savePet() {
-                normalizePet();
-                localStorage.setItem('kidscade_pet', JSON.stringify(pet));
-            }
-
-            normalizePet(); savePet();
-
-            function getPetAvatar() {
-                let saved = {};
-                try { saved = JSON.parse(localStorage.getItem('kidscade_sook_canvas_pet') || '{}'); } catch(e) { saved = {}; }
-                const icons = { fish: '🐟', hamster: '🐹', iguana: '🦎' };
-                return icons[saved.type || 'fish'] || '🐟';
-            }
-
-            function getLevelName() {
-                if (pet.level === 1) return "새 친구";
-                if (pet.level === 2) return "익숙한 친구";
-                if (pet.level === 3) return "든든한 친구";
-                return "베테랑 친구";
-            }
-
-            function getMaxExp() {
-                if (pet.level === 1) return 50;
-                if (pet.level === 2) return 150;
-                if (pet.level === 3) return 400;
-                return 10000;
-            }
-
-            function updatePetUI() {
-                const avatar = getPetAvatar();
-                const maxExp = getMaxExp();
-                const expPercent = pet.level < 4 ? Math.min(100, (pet.exp / maxExp) * 100) : 100;
-                const dominantInfo = getDominantPetCategory();
-
-                const widgetAvatar = document.getElementById('pet-widget-avatar');
-                const widget = document.getElementById('pet-widget');
-                const widgetBubble = document.getElementById('pet-widget-bubble');
-                const widgetBadge = document.getElementById('pet-widget-badge');
-                if (widgetAvatar) widgetAvatar.innerText = avatar;
-                if (widget) widget.style.background = `conic-gradient(var(--exp-color) ${expPercent}%, var(--card-bg) 0)`;
-                if (widgetBadge) widgetBadge.style.display = 'none';
-                if (widgetBubble) widgetBubble.innerText = '오늘 게임을 같이 골라줄게! 🌱';
-
-                const roomAvatar = document.getElementById('pet-room-avatar');
-                if (roomAvatar) roomAvatar.innerText = avatar;
-
-                const displayName = document.getElementById('pet-display-name');
-                const animalText = getLevelName();
-                if (displayName) displayName.innerText = `나의 쑥쑥 친구 [${animalText} · ${dominantInfo.label}]`;
-
-                const barExp = document.getElementById('bar-exp');
-                const txtExp = document.getElementById('txt-exp');
-                if (barExp) barExp.style.width = `${expPercent}%`;
-                if (txtExp) txtExp.innerText = pet.level < 4 ? `${Math.floor(pet.exp)} / ${maxExp}` : 'MAX';
-
-                const seedChip = document.getElementById('sook-seed-chip');
-                const trackChip = document.getElementById('sook-track-chip');
-                if (seedChip) seedChip.innerText = `🌱 씨앗 ${coins.toLocaleString()}개`;
-                if (trackChip) trackChip.innerText = `🧭 ${dominantInfo.label}`;
-
-                const smartNote = document.getElementById('pet-smart-note');
-                if (smartNote) smartNote.innerHTML = `🌱 ${getEvolutionHintText()}<br>🎯 게임을 하면 씨앗을 얻고, 미션을 완료하면 쑥쑥랜드를 더 빨리 꾸밀 수 있어요.`;
-                const roomHint = document.getElementById('pet-room-hint');
-                if (roomHint) roomHint.innerHTML = `💡 쑥쑥이는 이제 <strong>오늘의 추천</strong>과 <strong>미션 보상</strong>을 도와주는 오락실 친구예요.`;
-
-                // Legacy care UI no longer owns the sidebar. World v3 Cube Pets does.
-                window.KidscadeLifeWorld?.syncCubePetsSidebar?.();
-
-                renderDailyMissions();
-            }
-
-
-            function getDominantPetCategory() {
-                const tracks = pet.expTracks || {};
-                const entries = Object.entries(tracks).filter(([key]) => key !== 'all');
-                if (!entries.length) return { key: 'all', label: '균형형', value: 0 };
-                entries.sort((a, b) => (Number(b[1]) || 0) - (Number(a[1]) || 0));
-                const [key, value] = entries[0];
-                const labels = { math: '수학·퍼즐형', korean: '국어형', lang: '외국어·한자형', trivia: '상식·생활형', music: '음악·예술형' };
-                return { key, label: labels[key] || '균형형', value: Number(value) || 0 };
-            }
-
-            function pickPetAnimalByStudyTrack() {
-                const dominant = getDominantPetCategory();
-                const evolutionMap = {
-                    math: [2, 10, 13, 16],
-                    korean: [17, 8, 11, 20],
-                    lang: [14, 12, 9, 10],
-                    trivia: [1, 5, 15, 19],
-                    music: [3, 11, 18, 20]
-                };
-                const pool = dominant.value > 0 ? (evolutionMap[dominant.key] || []) : [];
-                if (pool.length === 0) return Math.floor(Math.random() * animalDB.length) + 1;
-                return pool[Math.floor(Math.random() * pool.length)];
-            }
-
-            function getEvolutionHintText() {
-                const dominant = getDominantPetCategory();
-                if (dominant.value <= 0) return '아직 대표 성향이 정해지지 않았어요. 여러 분야의 게임을 해보면 추천이 더 똑똑해져요.';
-                return `지금은 ${dominant.label} 성향이 가장 강해요. 이 성향은 추천 게임과 쑥쑥랜드 안내에 반영돼요.`;
-            }
-
-            function checkPetEvolution() {
-                let max = getMaxExp();
-                if (pet.level < 4 && pet.exp >= max) {
-                    pet.exp = 0;
-                    pet.level++;
-                    playUISound('print');
-                    alert(`🎉 축하합니다! 쑥쑥 친구가 [${getLevelName()}] 단계가 되었어요!
-더 많은 게임과 미션으로 쑥쑥랜드를 꾸며보세요.`);
-                }
-                savePet(); updatePetUI();
-            }
-
-            function switchSookTab(tabName) {
-                document.querySelectorAll('.sook-main-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.sookTab === tabName));
-                document.querySelectorAll('.sook-tab-panel').forEach(panel => panel.classList.toggle('active', panel.dataset.sookPanel === tabName));
-                if (tabName === 'missions') renderDailyMissions();
-                if (tabName === 'recommend' && document.getElementById('pet-talk-panel')?.classList.contains('hidden')) startPetTalk();
-            }
-            document.querySelectorAll('.sook-main-tab').forEach(btn => btn.addEventListener('click', () => {
-                playUISound('click');
-                switchSookTab(btn.dataset.sookTab);
-            }));
-            document.getElementById('pet-modal-close')?.addEventListener('click', () => {
-                playUISound('close');
-                document.getElementById('pet-modal').classList.add('hidden');
-                document.body.style.overflow = '';
-            });
-            document.getElementById('pet-widget')?.addEventListener('click', () => {
-                playUISound('open');
-                switchSookTab('room');
-                document.getElementById('pet-modal').classList.remove('hidden');
-                document.body.style.overflow = 'hidden';
-                updatePetUI();
-            });
-
-            function openSookFromSidebar(tabName = 'room') {
-                playUISound('open');
-                if (tabName === 'room') {
-                    window.openKidscadeLifeWorld?.();
-                    return;
-                }
-                switchSookTab(tabName);
-                document.getElementById('pet-modal').classList.remove('hidden');
-                document.body.style.overflow = 'hidden';
-                updatePetUI();
-                if (tabName === 'recommend') startPetTalk();
-            }
-            document.getElementById('sidebar-recommend')?.addEventListener('click', (e) => { e.stopPropagation(); openSookFromSidebar('recommend'); });
-            document.getElementById('sidebar-mission-card')?.addEventListener('click', () => openSookFromSidebar('missions'));
-            document.getElementById('sidebar-mission-card')?.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSookFromSidebar('missions'); } });
-
-            document.getElementById('btn-pet-talk').addEventListener('click', () => {
-                playUISound('open');
-                switchSookTab('recommend');
-                startPetTalk();
-            });
-
-            document.getElementById('btn-pet-feed').addEventListener('click', () => {
-                playUISound('click');
-                switchSookTab('missions');
-            });
-
-            document.getElementById('btn-pet-stroke').addEventListener('click', () => {
-                openShopTab('land');
-            });
-
-            document.getElementById('btn-pet-clean').addEventListener('click', () => {
-                openShopTab('reward');
-            });
-
-            // =====================================
-            // 상점 UI: 상태는 shop-state.js, 화면/행동은 shop-ui.js가 소유
-            // =====================================
-            getShopController().bind();
-
-            document.getElementById('btn-open-shop')?.addEventListener('click', (event) => {
-                event?.stopPropagation?.();
-                window.openKidscadeLifeWorld?.();
-            });
-
-            // =====================================
             // 메인 UI 필터링 및 로직
             // =====================================
             let currentAgeGroup = ''; // Initialized by KidscadeAgeNavigation after validation.
@@ -2008,162 +439,6 @@
             const ageNames = window.KidscadeAgeNavigation.names;
             const categoryNames = { all: '전체', math: '수학·퍼즐', korean: '국어', lang: '외국어·한자', trivia: '상식·생활', music: '음악·예술', job: '직업' };
             const subjectNames = { all: '전체', math: '수학', korean: '국어', language: '외국어·한자', social: '사회', science: '과학·환경', arts: '예술', career: '진로', thinking: '사고력' };
-
-            function renderDailyMissions() {
-                return window.KidscadeDailyUI.renderDailyMissions(dailyUiContext());
-            }
-
-            function updateMissionProgress(category, gameId) {
-                return window.KidscadeDailyUI.updateMissionProgress(category, gameId, dailyUiContext());
-            }
-
-            const visibleGameCount = document.getElementById('visible-game-count');
-            let petTalkState = { answers: {} };
-
-            function appendPetTalkMessage(type, html) {
-                const log = document.getElementById('pet-talk-log');
-                if (!log) return;
-                const msg = document.createElement('div');
-                msg.className = `pet-msg ${type}`;
-                msg.innerHTML = html;
-                log.appendChild(msg);
-                log.scrollTop = log.scrollHeight;
-            }
-
-            function setPetTalkChoices(choices) {
-                const choiceBox = document.getElementById('pet-talk-choices');
-                if (!choiceBox) return;
-                choiceBox.innerHTML = '';
-                choices.forEach(choice => {
-                    const btn = document.createElement('button');
-                    btn.className = 'pet-choice-btn';
-                    btn.type = 'button';
-                    btn.innerText = choice.label;
-                    btn.onclick = () => {
-                        playUISound('click');
-                        appendPetTalkMessage('user', choice.label);
-                        choice.action();
-                    };
-                    choiceBox.appendChild(btn);
-                });
-            }
-
-            function startPetTalk() {
-                const panel = document.getElementById('pet-talk-panel');
-                const log = document.getElementById('pet-talk-log');
-                const recBox = document.getElementById('pet-recommendations');
-                if (!panel || !log || !recBox) return;
-                panel.classList.remove('hidden');
-                log.innerHTML = '';
-                recBox.innerHTML = '';
-                recBox.classList.add('hidden');
-                petTalkState = { answers: {} };
-                appendPetTalkMessage('sook', '안녕! 키즈케이드 게임 도우미야. 몇 가지 물어보고 오늘 하기 좋은 게임을 골라줄게.');
-                askPetTalkCategory();
-            }
-
-            function askPetTalkCategory() {
-                appendPetTalkMessage('sook', '오늘은 어떤 느낌의 게임으로 시작해볼까?');
-                setPetTalkChoices([
-                    { label: '🧠 머리 쓰는 수학·퍼즐', action: () => { petTalkState.answers.category = 'math'; askPetTalkMood(); } },
-                    { label: '📖 말과 글, 국어', action: () => { petTalkState.answers.category = 'korean'; askPetTalkMood(); } },
-                    { label: '🔠 영어·한자·외국어', action: () => { petTalkState.answers.category = 'lang'; askPetTalkMood(); } },
-                    { label: '💡 상식·생활·직업체험', action: () => { petTalkState.answers.category = 'trivia'; askPetTalkMood(); } },
-                    { label: '🎨 음악·예술·창작', action: () => { petTalkState.answers.category = 'music'; askPetTalkMood(); } },
-                    { label: '🎲 쑥쑥이가 골라줘', action: () => { petTalkState.answers.category = 'any'; askPetTalkMood(); } }
-                ]);
-            }
-
-            function askPetTalkMood() {
-                appendPetTalkMessage('sook', '좋아! 오늘의 플레이 스타일도 골라줘.');
-                setPetTalkChoices([
-                    { label: '⚡ 짧고 가볍게', action: () => { petTalkState.answers.style = 'short'; showPetRecommendations(); } },
-                    { label: '🏆 최고기록 도전', action: () => { petTalkState.answers.style = 'challenge'; showPetRecommendations(); } },
-                    { label: '🌱 최근 안 한 새 느낌', action: () => { petTalkState.answers.style = 'fresh'; showPetRecommendations(); } },
-                    { label: '⭐ 내가 좋아한 게임 위주', action: () => { petTalkState.answers.style = 'favorite'; showPetRecommendations(); } }
-                ]);
-            }
-
-            function scoreCardForPetTalk(card) {
-                const answers = petTalkState.answers || {};
-                const gameId = card.getAttribute('data-id');
-                const game = window.KidscadeGames?.get?.(gameId);
-                const delegated = window.KidscadeRecommendations?.scoreCurrent?.(game, {
-                    answers,
-                    dominantCategory: getDominantPetCategory()
-                });
-                if (Number.isFinite(delegated)) return delegated;
-
-                // Safe startup fallback until game-recommendations.js is available.
-                const category = card.getAttribute('data-category');
-                let score = 0;
-                if (answers.category && answers.category !== 'any' && category === answers.category) score += 12;
-                if (answers.category === 'any') {
-                    const dominant = getDominantPetCategory();
-                    if (dominant.value > 0 && category === dominant.key) score += 6;
-                }
-                if (answers.style === 'favorite' && favorites.includes(gameId)) score += 10;
-                if (answers.style === 'fresh' && !recents.includes(gameId)) score += 5;
-                if (answers.style === 'fresh' && recents.includes(gameId)) score -= 4;
-                if (answers.style === 'challenge' && (card.getAttribute('data-scorekey') || card.getAttribute('data-rankkey'))) score += 4;
-                if (answers.style === 'short') {
-                    const descLen = (card.querySelector('.game-desc')?.innerText || '').length;
-                    if (descLen < 60) score += 2;
-                }
-                score += Math.random() * 2;
-                return score;
-            }
-
-            function showPetRecommendations() {
-                const choiceBox = document.getElementById('pet-talk-choices');
-                const recBox = document.getElementById('pet-recommendations');
-                if (choiceBox) choiceBox.innerHTML = '';
-                if (!recBox) return;
-
-                let candidates = Array.from(gameCards).filter(card => {
-                    if (card.classList.contains('disabled')) return false;
-                    if (card.getAttribute('data-age') !== currentAgeGroup) return false;
-                    const wanted = petTalkState.answers.category;
-                    return !wanted || wanted === 'any' || card.getAttribute('data-category') === wanted;
-                });
-                if (candidates.length === 0) {
-                    candidates = Array.from(gameCards).filter(card => !card.classList.contains('disabled') && card.getAttribute('data-age') === currentAgeGroup);
-                }
-                candidates = candidates
-                    .map(card => ({ card, score: scoreCardForPetTalk(card) }))
-                    .sort((a, b) => b.score - a.score)
-                    .slice(0, 3)
-                    .map(entry => entry.card);
-
-                const categoryLabel = categoryNames[petTalkState.answers.category] || '전체';
-                appendPetTalkMessage('sook', `좋아. ${categoryLabel} 느낌으로 골라봤어! 마음에 드는 게임을 바로 시작해도 돼.`);
-                recBox.innerHTML = '';
-                if (candidates.length === 0) {
-                    recBox.classList.remove('hidden');
-                    recBox.innerHTML = '<div class="pet-rec-card"><div><div class="pet-rec-title">추천할 게임을 찾지 못했어요</div><div class="pet-rec-desc">현재 연령 모드에서 추천할 게임을 찾지 못했어요.</div></div></div>';
-                    return;
-                }
-                candidates.forEach(card => {
-                    const title = card.querySelector('.game-title')?.innerText || '추천 게임';
-                    const desc = card.querySelector('.game-desc')?.innerText || '쑥쑥이가 추천한 게임이에요.';
-                    const row = document.createElement('div');
-                    row.className = 'pet-rec-card';
-                    row.innerHTML = `<div><div class="pet-rec-title">${card.querySelector('.game-icon')?.innerText || '🎮'} ${title}</div><div class="pet-rec-desc">${desc}</div></div>`;
-                    const btn = document.createElement('button');
-                    btn.className = 'pet-rec-btn';
-                    btn.type = 'button';
-                    btn.innerText = '시작';
-                    btn.onclick = () => {
-                        document.getElementById('pet-modal').classList.add('hidden');
-                        openGameModal({ target: btn, preventDefault() {}, stopPropagation() {} }, card);
-                    };
-                    row.appendChild(btn);
-                    recBox.appendChild(row);
-                });
-                recBox.classList.remove('hidden');
-                pet.exp += 1;
-                savePet(); updatePetUI();
-            }
 
             function decorateGameCards() {
                 gameCards.forEach(card => {
@@ -2198,6 +473,7 @@
 
                 // Safe startup fallback until game-filter.js is available.
                 let visibleCount = 0;
+                const visibleGameCount = document.getElementById('visible-game-count');
                 let ageTotalCount = 0;
                 const keyword = searchKeyword.trim().toLowerCase();
                 gameCards.forEach(card => {
@@ -2232,7 +508,7 @@
             window.KidscadeAgeNavigation.init({
                 onAgeChange(age) {
                     currentAgeGroup = age;
-                    applyFilters(); applyEquipped(); updateCoinUI(); updatePetUI();
+                    applyFilters();
                 },
                 onSelect() { playUISound('open'); },
                 onEntered() { checkAttendance(); },
@@ -2249,10 +525,14 @@
             }
             if (clearSearchBtn) {
                 clearSearchBtn.addEventListener('click', function() {
-                    if (gameSearchInput) gameSearchInput.value = '';
-                    searchKeyword = '';
-                    applyFilters();
-                    if (gameSearchInput) gameSearchInput.focus();
+                    if (gameSearchInput) {
+                        gameSearchInput.value = '';
+                        gameSearchInput.dispatchEvent(new Event('input', { bubbles:true }));
+                        gameSearchInput.focus();
+                    } else {
+                        searchKeyword = '';
+                        applyFilters();
+                    }
                 });
             }
 
@@ -2346,7 +626,7 @@
                 getGame: (id) => window.KidscadeGames?.get?.(id) || null,
                 getCard: (id) => window.KidscadeGames?.getCard?.(id) || document.querySelector(`#game-list .game-card[data-id="${CSS.escape(String(id || ''))}"]`),
                 playSound: (sound) => playUISound(sound),
-                alert: (message) => window.alert(message),
+                alert: (message) => window.KidscadeDialog.notice(message),
                 showToast: (message) => showToast(message),
                 now: () => Date.now(),
                 minRewardPlaySec: MIN_REWARD_PLAY_SEC,
@@ -2401,15 +681,7 @@
                 },
                 checkpointPlayTime: (at) => checkpointPlayTime(at),
                 recordPlay: () => enqueueEligiblePlay(),
-                addCoins: (amount, reason) => addCoins(amount, reason),
                 addSproutPower: (amount, reason) => window.KidscadeSproutPower?.earn?.(amount, reason),
-                updateMission: (category, id) => updateMissionProgress(category, id),
-                recordGardenSession: (payload) => {
-                    const result = window.KidscadeSeedWorldMeta?.recordGameSession?.(payload);
-                    if (result?.parcelCreated) showToast('📬 씨앗 월드에 ' + (result.parcel?.name || '게임 선물') + ' 도착!');
-                    window.KidscadeWorld?.syncWorldEntryStatus?.();
-                    return result;
-                },
                 resetSession: () => {
                     playStartTime = 0;
                     playCheckpointTime = 0;
@@ -2447,6 +719,9 @@
             document.addEventListener('kidscade:game-stage-cancel', () => {
                 window.KidscadeGameLauncher.close(gameLauncherBridge);
             });
+            document.addEventListener('kidscade:account-changed', () => {
+                try { gameIframe.contentWindow?.postMessage({type:'kidscade:result-awards-clear'}, location.origin); } catch (_) {}
+            });
             window.addEventListener('message', (event) => {
                 if (event.origin !== location.origin || event.source !== gameIframe.contentWindow) return;
                 if (event.data?.type === 'kidscade:close-game') {
@@ -2454,9 +729,14 @@
                     return;
                 }
                 if (event.data?.type === 'kidscade:game-event') {
-                    document.dispatchEvent(new CustomEvent('kidscade:game-event', {
-                        detail: event.data?.detail || {}
-                    }));
+                    const detail = event.data?.detail || {};
+                    const dispatch = () => document.dispatchEvent(new CustomEvent('kidscade:game-event', { detail }));
+                    const capture = window.KidscadeGameLauncher?.captureResultAwards;
+                    if (!capture) { dispatch(); return; }
+                    const awards = capture(detail, activeGameId, dispatch, window.KidscadeAchievements, window.KidscadeAvatarRewards);
+                    if (awards) {
+                        try { event.source.postMessage({type:'kidscade:result-awards', ...awards}, location.origin); } catch (_) {}
+                    }
                     return;
                 }
                 if (event.data?.type === 'kidscade:game-error' && event.data?.detail?.fatal !== false) {
@@ -2521,8 +801,7 @@
 
                     if (achievement.highRank && !achievement.rewardClaimed) {
                         const gameTitle = card.querySelector('.game-title')?.innerText || gameId;
-                        if (addCoins(1000, `[${gameTitle}] 최고 등급 달성!`)) {
-                            window.KidscadeSproutPower?.earn?.(100, '최고 등급 달성 · ' + gameTitle);
+                        if (window.KidscadeSproutPower?.earn?.(100, '최고 등급 달성 · ' + gameTitle)?.ok) {
                             if (window.KidscadeAchievements?.markRewardClaimed) {
                                 window.KidscadeAchievements.markRewardClaimed(gameId);
                             } else {
@@ -2556,16 +835,20 @@
                 });
             }
 
-            function issueCertificate(gameName, rankName) {
-                playUISound('print'); let userName = prompt("상장에 들어갈 닉네임이나 이름을 입력해주세요!", "홍길동");
+            async function issueCertificate(gameName, rankName) {
+                playUISound('print');
+                const userName = await window.KidscadeDialog.certificate();
                 if(!userName) return;
                 document.getElementById('cert-user-name').innerText = userName; document.getElementById('cert-game-name').innerText = gameName; document.getElementById('cert-rank-name').innerText = rankName;
                 const now = new Date(); document.getElementById('cert-date').innerText = `${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일`;
                 const certArea = document.getElementById('certificate-area');
-                html2canvas(certArea, { scale: 2 }).then(canvas => {
+                try {
+                    const canvas = await html2canvas(certArea, { scale: 2 });
                     let link = document.createElement('a'); link.download = `${userName}_${gameName}_상장.png`; link.href = canvas.toDataURL(); link.click();
-                    alert("축하합니다! 상장 이미지가 다운로드 되었습니다. 프린터로 인쇄해 보세요!");
-                });
+                    window.KidscadeDialog.notice('상장 다운로드를 시작했어요. 다운로드 목록을 확인해 주세요.');
+                } catch {
+                    window.KidscadeDialog.notice('상장을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+                }
             }
 
             // =====================================
@@ -2630,8 +913,6 @@
                     openGameModal(e, this);
                 });
             });
-
-
 
             syncBadgesAndProfile();
             

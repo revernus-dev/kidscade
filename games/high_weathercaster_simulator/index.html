@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>기상캐스터 시뮬레이터</title>
+<script src="../../app/features/avatar/avatar-v4-runtime.js?v=46"></script>
+<script src="../../app/features/avatar/game-avatar-bridge.js?v=4"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="high_weathercaster_simulator" data-title="기상캐스터 시뮬레이터" data-shell="true" data-orientation="landscape"></script>
 <style>
 :root{--navy:#071827;--panel:#102b40;--panel2:#163b54;--line:#2d607a;--sky:#69c9ef;--ink:#edf9ff;--muted:#a7c7d8;--yellow:#ffd66b;--green:#7ee3a5;--red:#ff7f83}
@@ -122,6 +124,66 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
 
 @media(max-width:850px){.hero,.studio{grid-template-columns:1fr}.map-wrap{min-height:390px}#mapSvg{height:390px}.forecast-grid{grid-template-columns:1fr}.stage{min-height:430px}.broadcast-side{min-height:auto}.tutorial-grid{grid-template-columns:1fr 1fr}.presenter{width:34%}.lower-third{right:35%}}
 @media(max-width:520px){.map-hotspot{width:58px;min-height:38px;font-size:9px}.verify-stage{min-height:340px}.timeline{grid-template-columns:repeat(2,1fr)}main{padding:9px}.topbar{grid-template-columns:1fr auto}.day{display:none}.hud{gap:4px}.pill{font-size:10px;padding:6px}.hero{gap:9px}.map-wrap{min-height:330px}#mapSvg{height:330px}.brief h1{font-size:22px}.step-title h1{font-size:23px}.studio-map{width:66%;height:56%}.presenter{width:42%;right:-1%}.lower-third{right:30%;font-size:12px}.tutorial-grid{grid-template-columns:1fr 1fr}.alert-options,.result-actions{grid-template-columns:1fr}.meter{grid-template-columns:90px 1fr 38px}.weather-badge{font-size:11px;padding:6px}.b-seoul{left:27%}.b-cheongju{left:46%}.b-busan{right:17%}}
+/* v8: newsroom shift, evidence desk and debrief */
+:root{--ink:#f4f7fa;--muted:#b4c6d1}
+#app{background:#101b25}.topbar{background:#101b25;border-top-color:#e34c55;box-shadow:none}
+.panel{border-radius:10px;background:#172735;border-color:#344958;box-shadow:none}.panel-head{background:#14212d;border-color:#344958}
+.primary{background:#f6d16b;color:#17222b;border-radius:8px;box-shadow:none}.primary:disabled{opacity:.5;cursor:not-allowed}.secondary{border-radius:8px}
+.shift-rail{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 0 14px;padding:0;list-style:none}
+.shift-rail li{padding:9px 6px;border-bottom:3px solid #425460;color:#b0c1cd;text-align:center;font-size:12px;font-weight:800}
+.shift-rail li[aria-current="step"]{color:#fff;border-color:#f6d16b;background:#253645}.shift-rail li.done{border-color:#7ee3a5}
+.brief:before{display:none}.data-card{background:#14212d;border-color:#344958}.ai-desk{background:#14212d;border-radius:8px;box-shadow:none}
+.evidence{margin:12px 0;padding:12px;background:#101b25;border:1px solid #344958;border-radius:8px}
+.evidence h3{font-size:14px;margin:0 0 8px}.evidence p{font-size:12px;margin:6px 0;color:#b4c6d1}
+.evidence table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}.evidence th,.evidence td{text-align:right;padding:6px 3px;border-bottom:1px solid #344958}.evidence th:first-child,.evidence td:first-child{text-align:left}.evidence thead th{color:#b4c6d1;font-weight:600}
+.evidence tr.focus{color:#f6d16b;font-weight:900}.tab small{display:block;font-size:10px;line-height:1.2;margin-top:3px}
+.forecast-actions{display:flex;gap:10px;align-items:stretch;margin-top:12px}.forecast-actions .primary{flex:1;margin:0}.forecast-actions .secondary{flex:0 1 35%}
+.stage{background:#142b3c}.stage:before{content:"WEATHER DESK / LIVE";color:#c7dbe840;font-size:clamp(16px,3vw,32px)}
+.studio-map{background:#205571;border-radius:8px}.lower-third{right:4%;bottom:3%;background:#101b25f5;border-top-color:#e34c55;z-index:5}.live-tag{top:4%;bottom:auto;left:auto;right:4%;z-index:5}.presenter{bottom:19%;height:68%}
+.prompt-card{border-radius:8px}.prompt-card.current{border-color:#f6d16b;background:#253645}
+.debrief-grid{display:grid;gap:8px;margin:14px 0}.debrief-row{display:grid;grid-template-columns:90px 1fr 1fr;gap:10px;padding:10px;background:#14212d;border-left:4px solid #e97777;border-radius:5px;font-size:13px}.debrief-row.good{border-left-color:#7ee3a5}.debrief-row small{display:block;color:#b4c6d1;margin-bottom:3px}.debrief-row strong{overflow-wrap:anywhere}
+.verify-reading{position:absolute;right:14px;top:14px;background:#101b25e8;border:1px solid #92b4c6;padding:10px;border-radius:8px;font-weight:900;z-index:2;font-variant-numeric:tabular-nums}.verify-sky{z-index:1;pointer-events:none;justify-content:flex-end;padding-right:10%;font-size:clamp(60px,16vw,140px)}
+.alert,.tutorial{overflow:auto}.alert-card,.tutorial-card{max-height:calc(100dvh - 36px);overflow:auto}.map-hotspot,.region,.option,.tab,.obs-control{min-height:44px}
+@media(max-width:520px){.shift-rail li{font-size:10px;padding:7px 2px}.tabs{display:grid;grid-template-columns:repeat(2,1fr)}.debrief-row{grid-template-columns:1fr 1fr}.debrief-row> b{grid-column:1/-1}.forecast-actions{flex-direction:column}.verify-reading{font-size:12px}.presenter{height:62%;bottom:22%}.lower-third{right:4%}.brand{font-size:11px}}
+@media(prefers-reduced-motion:reduce){#avatarImg,.avatar-fallback{animation:none}.toast,.verify-sky{transition:none}}
+/* v9 · rotating assignments and live data challenge */
+.assignment{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 12px;background:#14212d;border-bottom:1px solid #344958;color:#b4c6d1;font-size:12px;font-weight:800}.assignment strong{color:#f6d16b}
+.live-data{margin:0 14px 12px;padding:10px;border:1px solid #456477;border-radius:8px;background:#101b25}.live-data[hidden]{display:none}.live-data b{display:block;font-size:12px;margin-bottom:8px}.live-data-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.live-data-grid span{padding:7px;background:#253645;border-radius:5px;font-size:12px}.live-data-grid span.excluded{color:#b4c6d1;border:1px dashed #7893a4}.live-data p{margin:8px 0 0;color:#c1d4de;font-size:12px;line-height:1.5}
+/* v10 · shared simulation field and station readings */
+.precip-board{padding:10px 12px;border-top:1px solid #344958;background:#101b25}
+.precip-board[hidden]{display:none}.precip-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:#b4c6d1;margin-bottom:8px}.precip-head b{color:#fff}
+.precip-stations{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.precip-station{padding:7px;background:#253645;border-radius:5px;min-width:0;font-size:11px}.precip-station strong{display:block;font-size:15px;font-variant-numeric:tabular-nums;margin-top:3px}.precip-station.target{outline:1px solid #f6d16b}
+.precip-track{height:5px;background:#101b25;border-radius:3px;margin-top:6px;overflow:hidden}.precip-track i{display:block;height:100%;background:#65d0ed}
+.radar-station{font-size:14px;font-weight:900;fill:#fff;paint-order:stroke;stroke:#102839;stroke-width:3px;stroke-linejoin:round}
+.verify-map{width:min(65%,480px);opacity:1}.verify-reading{max-width:53%;line-height:1.45;text-align:right}.verify-reading small{display:block;color:#b4c6d1;font-size:11px}
+.forecast-evidence{margin:0 0 12px;padding:12px;background:#172735;border:1px solid #344958;border-radius:8px}.forecast-evidence b{font-size:13px}.forecast-evidence p{margin:6px 0 0;color:#b4c6d1;font-size:12px}.forecast-evidence ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 0;padding:0;list-style:none}.forecast-evidence li{background:#101b25;border-radius:5px;padding:8px;font-size:11px;color:#b4c6d1}.forecast-evidence strong{display:block;color:white;font-size:14px;margin-top:3px}
+@media(max-width:520px){.precip-stations{grid-template-columns:repeat(2,minmax(0,1fr))}.verify-reading{font-size:11px}.forecast-evidence li{padding:5px}}
+.wind-station{font-size:12px;color:#b4c6d1}.wind-arrow{display:inline-block;transform-origin:center;font-size:17px;color:#8fd7f2;margin-right:4px}.forecast-evidence li small{display:block;color:#c1d4de;line-height:1.5}.wind-note{font-size:11px;color:#b4c6d1;margin:6px 0 0}
+/* v12 · producer controls and three-shift newsroom campaign */
+.career-strip{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.career-strip small{color:#bacbd5;font-size:11px}.career-strip strong{color:#f6d16b}
+.producer-desk{padding:10px;margin:0 14px 12px;background:#101b25;border:1px solid #456477;border-radius:8px}.producer-desk[hidden]{display:none}.producer-head{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#b4c6d1}.producer-head b{color:#fff}.producer-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.producer-buttons button{min-height:44px;background:#253645;color:#e6f4ff;border:1px solid #4e6c80;border-radius:6px;font:inherit;font-size:12px;font-weight:800;padding:5px}.producer-buttons button[aria-pressed="true"]{background:#164d5b;border-color:#6bd8df;color:#fff}.producer-desk p{font-size:12px;color:#c1d4de;margin:8px 0 0;line-height:1.45}
+.onair-graphic{position:absolute;left:4%;top:11%;right:4%;max-width:92%;z-index:4;pointer-events:none;display:flex;gap:8px;align-items:center;color:#fff;background:#101b25ed;border-left:4px solid #6bd8df;padding:7px 10px;border-radius:4px;font-size:12px;line-height:1.3}.onair-graphic[hidden]{display:none}.onair-graphic b{color:#96e6f1;flex-shrink:0}.onair-graphic span{overflow-wrap:anywhere}
+.career-report{margin:12px 0;padding:13px;text-align:left;background:#142534;border:1px solid #456477;border-radius:8px}.career-report h3{margin:0 0 6px;font-size:16px}.career-report p{color:#c5d6e0;font-size:12px;line-height:1.55;margin:8px 0}.career-history{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}.career-history div{background:#0e1b25;padding:8px;border-radius:6px;min-width:0}.career-history small{display:block;color:#b4c6d1;font-size:11px}.career-history strong{display:block;font-size:18px;color:#f6d16b;margin:3px 0}.career-history span{font-size:11px;color:#c5d6e0}.career-trust{height:7px;background:#0e1b25;border-radius:4px;overflow:hidden}.career-trust i{display:block;height:100%;background:#6bd8df}.career-report .career-end{color:#f6d16b;font-weight:800}
+@media(max-width:520px){.onair-graphic{font-size:10px;top:10%;padding:5px 7px}.career-strip{gap:4px}.career-strip small{font-size:10px}}
+/* v13 · broadcast monitor, camera cuts and actual map graphics */
+.stage{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);grid-template-areas:"header header" "graphic graphic" "map caster" "caption caption";grid-template-rows:auto auto minmax(0,1fr) auto;gap:8px;padding:12px;min-height:0;align-content:start;background:radial-gradient(ellipse at 75% 30%,#31566f,#152e42 48%,#0c1b28 90%);border-color:#476478}
+.studio-monitor-head{grid-area:header;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#e6f1f6;font-size:12px;letter-spacing:.06em}.studio-monitor-head b{color:#8fe2ed}.studio-monitor-head .live-tag{position:static;box-shadow:none;font-size:11px;padding:5px 9px;flex-shrink:0}
+.stage .studio-map{grid-area:map;position:relative;inset:auto;width:100%;height:auto;aspect-ratio:520/470;align-self:center;overflow:hidden;background:linear-gradient(155deg,#29617b,#17394f);border-radius:6px;box-shadow:none}
+.stage .studio-map>svg{display:block;width:100%;height:100%}.stage .map-hotspot{width:auto;min-width:46px;min-height:36px;padding:4px 7px;white-space:nowrap;font-size:10px;box-shadow:none;z-index:3}
+.stage .hot-north{left:47.79%;top:21.38%}.stage .hot-central{left:53.56%;top:37.96%}.stage .hot-south{left:68.42%;top:67.04%}.stage .hot-jeju{left:49.04%;top:84.4%}
+.stage .presenter{grid-area:caster;position:relative;inset:auto;width:100%;height:auto;min-height:0;align-self:stretch;overflow:hidden;background:linear-gradient(165deg,#1c3b50,#0d1f2e);border:1px solid #36566b;border-radius:6px;display:flex;align-items:flex-end;justify-content:center}.stage .presenter img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom}.stage .presenter img[hidden]{display:none}.stage .avatar-fallback{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(48px,9vw,104px);margin:auto}.stage .avatar-fallback[hidden]{display:none}
+.stage .onair-graphic{grid-area:graphic;position:static;max-width:none;min-height:34px;z-index:auto;font-size:12px;align-self:start}.stage .onair-graphic[hidden]{display:none}
+.stage .lower-third{grid-area:caption;position:static;padding:10px 12px;min-height:54px;font-size:clamp(12px,1.4vw,16px);border-top:3px solid #f4ca55;box-shadow:none;align-self:end}
+.stage.camera-map{grid-template-columns:minmax(0,1fr);grid-template-areas:"header" "graphic" "map" "caption"}.stage.camera-map .presenter{display:none}.stage.camera-map .studio-map{max-width:520px;justify-self:center}
+.stage.camera-anchor{grid-template-columns:minmax(0,1fr);grid-template-areas:"header" "graphic" "caster" "caption"}.stage.camera-anchor .studio-map{display:none}.stage.camera-anchor .presenter{height:clamp(180px,35vw,370px)}
+.camera-controls{display:flex;flex-wrap:wrap;gap:5px;margin:8px 14px}.camera-controls button{flex:1;min-width:62px;min-height:38px;border:1px solid #4c6b80;border-radius:5px;background:#253645;color:#fff;font-weight:800;font-size:11px}.camera-controls button[aria-pressed="true"]{border-color:#7bdce6;background:#185264}.camera-controls button:focus-visible{outline:2px solid #f4ca55;outline-offset:2px}
+.production-checklist{display:flex;gap:5px;flex-wrap:wrap;margin:8px 14px;font-size:11px}.production-checklist span{background:#172735;color:#b4c6d1;border:1px solid #456477;border-radius:5px;padding:5px 7px}.production-checklist span.ready{background:#184b4b;color:#d8ffef;border-color:#6bd8c7}.broadcast-marker-label{font-size:14px;font-weight:900;fill:white;paint-order:stroke;stroke:#102839;stroke-width:3px;stroke-linejoin:round}
+@media(max-width:600px){.stage{padding:8px;gap:5px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.stage .map-hotspot{font-size:9px;min-height:32px;min-width:40px;padding:3px}.stage .lower-third{min-height:48px}.stage .onair-graphic{font-size:11px}.studio-monitor-head{font-size:10px}}
+/* v14 · readable broadcast rundown and sign-off */
+.studio-monitor-head .live-tag{background:#b72e3a;display:inline-flex;gap:4px;align-items:center}
+.stage .lower-third{display:grid;gap:5px}.caption-kicker{font-size:10px;font-weight:800;color:#a9cbdc;letter-spacing:.04em}.caption-copy{font-weight:800;line-height:1.55}
+.broadcast-signoff{padding:11px 13px;margin:0 0 12px;border:1px solid #43677b;border-radius:6px;background:#152b3c;color:#e6f1f6;text-align:left;font-size:13px;line-height:1.6}.broadcast-signoff b{display:block;color:#9ee4e9;margin-bottom:3px}.broadcast-signoff[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){.stage .onair-graphic:not([hidden]){animation:graphic-in .18s ease-out}@keyframes graphic-in{from{opacity:.5;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}}
 </style>
 </head>
 <body>
@@ -157,8 +219,9 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
   <div class="day" id="dayLabel">오늘의 예보</div>
   <div class="hud"><span class="pill" id="phasePill">관측 1/5</span><span class="pill" id="bestPill">최고 0</span></div>
 </header>
-<div class="news-strip" aria-live="polite"><span class="news-strip-label">WEATHER NOW</span><span class="news-strip-text" id="tickerText">기상 관측 자료를 불러오는 중입니다.</span></div>
+<div class="assignment"><div class="career-strip"><span id="assignmentLabel">방송 편성 준비</span><small id="careerLabel">신입 캐스터 · 3회 근무 과정</small></div><strong id="assignmentTarget"></strong></div><div class="news-strip" aria-live="polite"><span class="news-strip-label">가상 기상 자료</span><span class="news-strip-text" id="tickerText">기상 관측 자료를 불러오는 중입니다.</span></div>
 <main>
+<ol class="shift-rail" id="shiftRail" aria-label="방송 진행 단계"><li>01 관측</li><li>02 예보</li><li>03 생방송</li><li>04 검증</li><li>05 방송평가</li></ol>
 <section id="observe" class="screen active">
   <div class="hero">
     <div class="panel">
@@ -190,7 +253,8 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
         <div class="weather-badge b-busan"><small>부산</small><span id="tempBusan">21℃</span></div>
         <div class="weather-badge b-jeju"><small>제주</small><span id="tempJeju">22℃</span></div>
       </div>
-      <div class="obs-console" aria-label="관측 시간 재생">
+      <div class="precip-board" id="precipBoard"><div class="precip-head"><b id="precipTitle">관측소 강수 강도</b><span id="stationUnit">가상 자료 · mm/h (눈은 녹인 물 기준)</span></div><div class="precip-stations" id="precipStations"></div><p id="stationNote" class="wind-note" hidden></p></div>
+<div class="obs-console" aria-label="관측 시간 재생">
         <div class="obs-controls">
           <button class="obs-control" id="obsPrev" aria-label="이전 관측">◀</button>
           <button class="obs-control" id="obsPlay" aria-label="관측 재생">▶</button>
@@ -213,10 +277,15 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
         <div class="data-card"><b>바람</b><strong id="windData">서풍 4 m/s</strong></div>
         <div class="data-card"><b>핵심 관측</b><strong id="hintData">서해에서 비구름 접근</strong></div>
       </div>
-      <div class="coach" id="coachText">💡 레이더를 보면 비구름이 어느 방향으로 움직이는지 알 수 있어요.</div>
+      <div class="evidence" id="evidenceDesk">
+<h3>관측 노트 · <span id="evidenceCount">0/4</span> 자료 확인</h3>
+<p>07시와 10시 자료를 비교하세요. 네 자료를 열고 마지막 시각까지 확인하면 예보할 수 있습니다.</p>
+<table aria-label="지역별 7시와 현재 기온"><thead><tr><th>지역</th><th>07:00</th><th id="evidenceTime">현재</th><th>변화</th></tr></thead><tbody id="evidenceRows"></tbody></table>
+<p id="evidenceStatus" role="status"></p></div>
+<div class="coach" id="coachText">💡 레이더를 보면 비구름이 어느 방향으로 움직이는지 알 수 있어요.</div>
       <div class="ai-desk" id="aiDesk">
-        <div class="ai-desk-head"><span class="ai-orb">AI</span><div><b>AI 기상 데스크</b><small>현재 상황을 방송 문장으로 정리해 줘요</small></div><span class="ai-status" id="aiDeskStatus">관측 중</span></div>
-        <p id="aiDeskText">관측 자료를 확인하면 AI 데스크가 현재 상황을 한 문장으로 정리합니다.</p>
+        <div class="ai-desk-head"><span class="ai-orb">WX</span><div><b>관측 해설</b><small>가상 자료의 현재 상황을 정리해 줘요</small></div><span class="ai-status" id="aiDeskStatus">관측 중</span></div>
+        <p id="aiDeskText">관측 자료를 확인하면 현재 상황을 한 문장으로 정리합니다.</p>
         <div class="voice-row">
           <button class="voice-btn" type="button" data-voice-mode="female">👩 여성 음성</button>
           <button class="voice-btn" type="button" data-voice-mode="male">👨 남성 음성</button>
@@ -230,7 +299,8 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
 
 <section id="forecast" class="screen">
   <div class="step-title"><span class="eyebrow">FORECAST DESK</span><h1>방송 예보를 작성하세요</h1><p>세 가지 판단을 모두 선택하면 방송 대본이 만들어져요.</p></div>
-  <div class="forecast-grid">
+  <div class="forecast-evidence" id="forecastEvidence"><b id="forecastEvidenceTitle"></b><ol id="forecastEvidenceRows"></ol><p>07~10시 관측값만 표시됩니다. 오후는 직접 예측하세요.</p></div>
+<div class="forecast-grid">
     <div class="panel question"><h3>① 오후의 핵심 날씨</h3><p>레이더와 현재 하늘을 보고 가장 중요한 현상을 고르세요.</p><div class="options" data-group="weather">
       <button class="option" data-value="sun"><span>☀️</span>맑고 햇빛이 강해요</button>
       <button class="option" data-value="cloud"><span>☁️</span>구름이 많거나 흐려요</button>
@@ -252,13 +322,13 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
     </div></div>
   </div>
   <div class="forecast-summary" id="forecastSummary">아직 방송 대본을 작성하는 중이에요.</div>
-  <button class="primary wide" id="toLive" disabled>🔴 생방송 스튜디오 입장</button>
+  <div class="forecast-actions"><button class="secondary" id="backObserve">← 관측 자료 다시 보기</button><button class="primary" id="toLive" disabled>생방송 스튜디오 입장 →</button></div>
 </section>
 
 <section id="live" class="screen">
   <div class="step-title"><span class="eyebrow">LIVE STUDIO</span><h1>이제 직접 방송해요</h1><p>현재 멘트에 맞는 지역을 가리키고 다음 멘트로 넘어가세요.</p></div>
   <div class="studio">
-    <div class="panel stage">
+    <div class="panel stage camera-wide" id="broadcastStage"><div class="studio-monitor-head"><span><b>KIDSCADE</b> · WEATHER NEWS</span><span id="cameraLabel">와이드 화면</span><div class="live-tag">● LIVE</div></div>
       <div class="studio-map">
         <svg viewBox="0 0 520 470" aria-label="대한민국 방송 지도">
           <text class="sea-label" x="54" y="235">서해</text>
@@ -269,7 +339,7 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
             <text class="city-label" x="409" y="314">청주</text>
             <text class="city-label" x="551" y="565">부산</text>
             <text class="city-label" x="366" y="715">제주</text>
-          </svg>
+          </svg><g id="broadcastOverlay" pointer-events="none"></g>
         </svg>
         <button class="map-hotspot hot-north" data-region="north">수도권</button>
         <button class="map-hotspot hot-central" data-region="central">충청</button>
@@ -277,23 +347,24 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
         <button class="map-hotspot hot-jeju" data-region="jeju">제주</button>
       </div>
       <div class="presenter"><img id="avatarImg" alt="내 키즈케이드 아바타" hidden><div id="avatarFallback" class="avatar-fallback">🧑‍💼</div></div>
-      <div class="live-tag">● LIVE</div>
-      <div class="lower-third" id="lowerThird">오늘의 날씨를 전해드립니다.</div>
+      <div class="onair-graphic" id="onairGraphic" hidden><b id="onairType"></b><span id="onairText"></span></div>
+      <div class="lower-third"><small class="caption-kicker" id="captionKicker">기상뉴스 · 방송 준비</small><span class="caption-copy" id="lowerThird">오늘의 날씨를 전해드립니다.</span></div>
     </div>
     <aside class="panel broadcast-side">
       <div class="panel-head"><h3>프롬프터</h3><strong id="liveCount">1 / 4</strong></div>
-      <div class="prompter" id="prompter"></div>
-      <div class="live-controls">
+      <div class="camera-controls" aria-label="방송 카메라 선택"><button type="button" data-camera="auto" aria-pressed="true">자동</button><button type="button" data-camera="wide" aria-pressed="false">와이드</button><button type="button" data-camera="map" aria-pressed="false">지도</button><button type="button" data-camera="anchor" aria-pressed="false">캐스터</button></div><div class="production-checklist" id="productionChecklist" aria-live="polite"></div><div class="prompter" id="prompter"></div><div class="live-data" id="liveData" hidden><b id="liveDataTitle">10:00 관측표 · 비교 지점 찾기</b><div class="live-data-grid" id="liveDataGrid"></div><p id="liveDataInstruction"></p></div>
+      <div class="producer-desk" id="producerDesk" hidden><div class="producer-head"><b>송출 그래픽 선택</b><span>방송 제작 · 연습</span></div><div class="producer-buttons"><button type="button" data-graphic="forecast" aria-pressed="false">날씨 예보</button><button type="button" data-graphic="data" aria-pressed="false">관측 자료</button><button type="button" data-graphic="safety" aria-pressed="false">생활 안내</button></div><p id="producerStatus" role="status"></p></div>
+<div class="live-controls">
         <small style="color:#9fc8da;font-weight:800">방송 지도에서 지역을 직접 가리켜 보세요. 아래 버튼은 작은 화면용 보조 조작이에요.</small>
         <div class="live-voice">
-          <b>🎧 AI 시범방송 · <span id="liveVoiceNow">여성 음성</span></b>
+          <b>🎧 시범 낭독 · <span id="liveVoiceNow">여성 음성</span></b>
           <div class="voice-row">
             <button class="voice-btn" type="button" data-voice-mode="female">👩 여성</button>
             <button class="voice-btn" type="button" data-voice-mode="male">👨 남성</button>
             <button class="voice-btn listen" type="button" id="readLine">🔊 현재 멘트</button>
             <button class="voice-btn" type="button" id="autoTts">자동 읽기: 꺼짐</button>
           </div>
-          <small>AI 음성은 시범 낭독이에요. 직접 읽고 싶다면 자동 읽기를 끈 채 프롬프터를 따라 방송하면 됩니다.</small>
+          <small>기기의 음성 합성 기능으로 시범 낭독을 들어요. 직접 읽고 싶다면 자동 읽기를 끈 채 프롬프터를 따라 방송하면 됩니다.</small>
         </div>
         <div class="region-buttons">
           <button class="region" data-region="north">수도권</button><button class="region" data-region="central">충청</button>
@@ -306,12 +377,12 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
 </section>
 
 <section id="verify" class="screen">
-  <div class="step-title"><span class="eyebrow">FORECAST CHECK</span><h1>내 예보 뒤에 실제 날씨는?</h1><p>시간을 보내며 관측한 구름과 바람이 실제로 어떻게 변했는지 확인해요.</p></div>
-  <div class="verify-wrap panel verify-card">
+  <div class="step-title"><span class="eyebrow">FORECAST CHECK</span><h1>내 예보 뒤에 가상 날씨는?</h1><p>시뮬레이션 시간에 따라 발표한 예보와 실제로 설정된 날씨를 비교하세요.</p></div>
+  <div class="verify-wrap panel verify-card"><div class="broadcast-signoff"><b>방송 종료 · OFF AIR</b><span id="signoffText">지금까지 키즈케이드 날씨였습니다. 이제 오후 날씨를 확인합니다.</span></div>
     <div class="verify-stage">
       <div class="verify-sky" id="verifySky">🌤️</div>
-      <div class="verify-map"><svg viewBox="80 65 560 690" aria-label="대한민국 지도"><use href="#krProvinceMap" class="korea-land"/></svg></div>
-      <div class="verify-time" id="verifyTime">07:00</div>
+      <div class="verify-map"><svg viewBox="0 0 520 470" aria-label="가상 강수 변화 지도"><svg x="108" y="18" width="305" height="420" viewBox="80 65 560 690" preserveAspectRatio="xMidYMid meet"><use href="#krProvinceMap" class="korea-land"/></svg><g id="verifyRadar"></g></svg></div>
+      <div class="verify-time" id="verifyTime">07:00</div><div class="verify-reading" id="verifyReading"></div>
       <div class="verify-caption" id="verifyCaption">아침 관측을 마쳤습니다.</div>
     </div>
     <div class="timeline"><div class="time-node active">07:00<br>관측</div><div class="time-node">10:00</div><div class="time-node">13:00</div><div class="time-node">16:00</div></div>
@@ -329,7 +400,8 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
       <div class="meter"><b>지도 설명</b><div class="track"><div class="fill" id="mapMeter"></div></div><strong id="mapScore">0</strong></div>
       <div class="meter"><b>긴급방송</b><div class="track"><div class="fill" id="alertMeter"></div></div><strong id="alertScore">0</strong></div>
     </div>
-    <div class="feedback" id="feedbackText"></div>
+    <div class="career-report" id="careerReport"><h3 id="careerTitle">방송국 근무 평가</h3><p id="careerSummary"></p><div class="career-trust" aria-hidden="true"><i id="careerTrustFill"></i></div><div class="career-history" id="careerHistory"></div><p id="careerGoal"></p></div>
+<div class="debrief-grid" id="debriefGrid" aria-label="내 예보와 가상 실제 날씨 비교"></div><div class="feedback" id="feedbackText"></div>
     <div class="result-actions"><button class="secondary" id="reviewBtn">관측자료 다시 보기</button><button class="primary" id="againBtn">새로운 날씨 도전</button></div>
   </div>
 </section>
@@ -347,7 +419,7 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
       <p class="emergency-question" id="alertText"></p>
       <div class="emergency-stars" id="emergencyStars" aria-label="긴급방송 별 점수">☆☆☆</div>
       <div class="alert-options" id="alertOptions"></div>
-      <div class="emergency-help" id="emergencyHelp">전문용어는 필요 없어요. 보이는 변화와 안전한 행동만 생각하면 돼요.</div>
+      <div class="emergency-help" id="emergencyHelp" role="status">전문용어는 필요 없어요. 보이는 변화와 안전한 행동만 생각하면 돼요.</div><button class="primary wide" id="emergencyNext" disabled>다음 속보 확인 →</button>
     </div>
   </div>
 </div>
@@ -356,7 +428,7 @@ main{width:min(1180px,100%);margin:0 auto;padding:16px;flex:1}
   <div class="tut"><span>🧠</span><b>2. 판단</b><small>오후 날씨와 준비물을 예보해요.</small></div>
   <div class="tut"><span>🎙️</span><b>3. 방송</b><small>지도에서 지역을 가리키며 설명해요.</small></div>
   <div class="tut"><span>🚨</span><b>4. 긴급방송</b><small>달라진 날씨를 보고 안전한 행동을 골라요.</small></div>
-</div><p style="color:#bdd8e5;line-height:1.6">어려운 날씨 말을 외울 필요 없어요. <b style="color:white">그림이 어떻게 달라지는지 보고 안전하게 알려 주면</b> 됩니다.</p><button class="primary wide" id="startBtn">기상센터 출근하기</button></div></div>
+</div><p style="color:#bdd8e5;line-height:1.6">한 과정은 서로 다른 날씨 3회 방송입니다. 한 번씩 평가받고 마지막에 방송국 직급을 확인해요. 어려운 날씨 말을 외울 필요 없어요. <b style="color:white">그림이 어떻게 달라지는지 보고 안전하게 알려 주면</b> 됩니다.</p><button class="primary wide" id="startBtn">기상센터 출근하기</button></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -410,6 +482,7 @@ var observationProfiles={
  ]
 };
 function observationFrames(s){
+ if(s.frames)return s.frames;
  return observationProfiles[s.id]||[
   {time:"07:00",temps:s.temps.slice(),step:0,note:s.hint},
   {time:"08:00",temps:s.temps.slice(),step:1,note:s.hint},
@@ -467,9 +540,140 @@ var emergencyProfiles={
   report:"충청 내륙에 안개가 짙게 남아 있습니다. 앞을 잘 보고 천천히 이동하세요."
  }
 };
-function emergencyFor(s){return emergencyProfiles[s.id]||emergencyProfiles.autumn_rain}
+function emergencyFor(s){
+ var base=emergencyProfiles[s.id]||emergencyProfiles.autumn_rain;
+ if(s.id!=="summer_heat"||!s.offsets)return base;
+ var offset=s.offsets[regionIndex(s)];
+ return Object.assign({},base,{before:"🌤️ "+(29+offset)+"℃",after:"☀️ "+(33+offset)+"℃"});
+}
 
-var state={scenario:null,choice:{weather:"",trend:"",advice:""},tab:"radar",viewed:{radar:true,temperature:false,wind:false,air:false},observation:{frameIndex:0,playing:false,timer:null},line:0,mapResults:{},alertDone:false,alertCorrect:false,alertStep:0,alertStars:0,alertTriggerLine:1,verifyStep:0,started:false,voiceMode:loadVoiceMode(),autoTts:false};
+var state={deck:[],assignment:0,career:[],graphic:null,graphicLine:-1,camera:"auto",mapSelections:{},comparisonSelection:null,completed:false,seenEnd:false,emergencyAnswered:false,ttsTimer:null,scenario:null,choice:{weather:"",trend:"",advice:""},tab:"radar",viewed:{radar:true,temperature:false,wind:false,air:false},observation:{frameIndex:0,playing:false,timer:null},line:0,mapResults:{},alertDone:false,alertCorrect:false,alertStep:0,alertStars:0,alertTriggerLine:1,verifyStep:0,started:false,voiceMode:loadVoiceMode(),autoTts:false};
+// Simulated afternoon temperatures at the target city; trend is relative to 07:00.
+var afternoonTemps={autumn_rain:[15,14],summer_heat:[35,34],winter_snow:[-5,-6],spring_dust:[23,22],typhoon:[27,27],morning_fog:[19,18]};
+var cityNames=["서울","청주","부산","제주"],regionKeys=["north","central","south","jeju"];
+function regionIndex(s){return regionKeys.indexOf(s.region)}
+function verifyTemp(s,step){var i=regionIndex(s),frames=observationFrames(s);return step<2?frames[step===0?0:frames.length-1].temps[i]:(s.afternoon||afternoonTemps[s.id])[step-2]}
+function observedDelta(a,b){var d=b-a;return (d>0?"+":"")+d+"℃"}
+// Three bounded regional temperature patterns per base case. Preserve time trends and weather type.
+var temperaturePatterns=[[0,0,0,0],[-1,1,-1,1],[1,-1,1,-1]];
+function makeAssignment(base,variant,kind){
+ var offsets=temperaturePatterns[variant].slice(),i=regionIndex(base);
+ // Heat case remains hot, and snow case retains subzero central temperatures.
+ var frames=observationFrames(base).map(function(f){return Object.assign({},f,{temps:f.temps.map(function(t,j){return t+offsets[j]})})});
+ return Object.assign({},base,{variant:variant,offsets:offsets,frames:frames,temps:frames[0].temps.slice(),afternoon:afternoonTemps[base.id].map(function(t){return t+offsets[i]}),comparisonKind:kind});
+}
+// Compact moving precipitation field; not a numerical weather forecast.
+// Coordinates use the existing map's 520×470 viewBox and city projection.
+var radarStations=[[248.5,100.5],[278.5,178.4],[355.8,315.1],[255,396.7]];
+// Direction is where the wind comes FROM (meteorological convention).
+// Ten hourly samples are interpolated from 07/10/13/16 anchor values.
+var windProfiles={
+ autumn_rain:{speed:[4,6,6,4],dir:[270,270,275,280]},
+ summer_heat:{speed:[2,3,4,3],dir:[225,225,235,240]},
+ winter_snow:{speed:[6,8,8,6],dir:[300,300,300,310]},
+ spring_dust:{speed:[6,9,10,7],dir:[270,270,275,280]},
+ typhoon:{speed:[12,17,23,19],dir:[135,120,100,80]},
+ morning_fog:{speed:[1,2,4,3],dir:[180,180,195,210]}
+};
+function interpolateWind(values,hour){
+ var t=Math.max(0,Math.min(9,Number(hour)||0)),a=Math.min(2,Math.floor(t/3)),f=(t-a*3)/3;
+ return values[a]+(values[a+1]-values[a])*f;
+}
+function windReading(s,hour,index){
+ var p=windProfiles[s.id],v=s.variant||0,offsets=[[0,1,2,3],[2,1,0,3],[1,2,3,0]][v];
+ var base=interpolateWind(p.speed,hour),dir=interpolateWind(p.dir,hour),target=regionIndex(s);
+ // Storm winds strongest near Jeju; other cases use small regional differences.
+ var speed=s.id==="typhoon"?base-[7,5,2,0][index]+(v-1):base+(offsets[index]-offsets[target])*.5+(v-1)*.5;
+ return {speed:Math.max(0,Math.round(speed*10)/10),dir:(Math.round(dir+(index-target)*4)%360+360)%360};
+}
+function windReadings(s,hour){return radarStations.map(function(_,i){return windReading(s,hour,i)})}
+function windName(dir){return ["북풍","북동풍","동풍","남동풍","남풍","남서풍","서풍","북서풍"][Math.round(dir/45)%8]}
+function windLabel(w){return windName(w.dir)+" "+w.speed.toFixed(1)+" m/s"}
+function windVector(dir){var a=dir*Math.PI/180;return {x:-Math.sin(a),y:Math.cos(a)}}
+function steeringDisplacement(s,hour){
+ // Rain/snow follow the modeled prevailing wind; cyclone track is separate from local circulation.
+ var t=Math.max(0,Math.min(9,Number(hour)||0)),v=s.variant||0,dx=0,dy=0,scale=s.radar==="snow"?[24,22,26][v]/7:[24,22,26][v]/5;
+ for(var k=0;k<t;k++){var dt=Math.min(1,t-k),w=windReading(s,k+dt/2,regionIndex(s)),vec=windVector(w.dir);dx+=vec.x*w.speed*scale*dt;dy+=vec.y*w.speed*scale*dt}
+ return {x:dx,y:dy};
+}
+function windSvg(s,hour){
+ var svg="";
+ windReadings(s,hour).forEach(function(w,i){var p=radarStations[i],vec=windVector(w.dir),length=16+Math.min(30,w.speed*1.3),x=p[0]+vec.x*length,y=p[1]+vec.y*length;
+ var ax=x-vec.x*9,ay=y-vec.y*9;
+ svg+='<path d="M'+p[0]+' '+p[1]+' L'+x.toFixed(1)+' '+y.toFixed(1)+' M'+(ax-vec.y*5).toFixed(1)+' '+(ay+vec.x*5).toFixed(1)+' L'+x.toFixed(1)+' '+y.toFixed(1)+' L'+(ax+vec.y*5).toFixed(1)+' '+(ay-vec.x*5).toFixed(1)+'" fill="none" stroke="#8fd7f2" stroke-width="3" stroke-linecap="round"/><circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="#fff"/><text class="radar-station" x="'+(p[0]+10)+'" y="'+(p[1]+17)+'">'+cityNames[i]+' '+w.speed.toFixed(1)+'</text>';
+ });
+ return svg;
+}
+function precipitationField(s,hour){
+ var t=Math.max(0,Math.min(9,Number(hour)||0)),v=s.variant||0;
+ if(s.radar==="west"||s.radar==="snow"){
+   var d=steeringDisplacement(s,t),snow=s.radar==="snow";
+   return {x:125+d.x,y:(snow?77:145)+d.y,rx:snow?150:145,ry:snow?135:112,peak:snow?[5,7,9][v]:[12,16,20][v],snow:snow};
+ }
+ if(s.radar==="typhoon")return {x:255+t*[1,2,3][v],y:510-t*[16,15,17][v],rx:115,ry:130,peak:[24,30,36][v],snow:false};
+ return null;
+}
+function precipitationAt(field,x,y){
+ if(!field)return 0;
+ var distance=Math.hypot((x-field.x)/field.rx,(y-field.y)/field.ry);
+ return Math.max(0,Math.round(field.peak*(1-distance)*10)/10);
+}
+function precipitationReadings(s,hour){
+ var field=precipitationField(s,hour);
+ return radarStations.map(function(p){return precipitationAt(field,p[0],p[1])});
+}
+function precipLabel(n){return n.toFixed(1)+" mm/h"}
+function precipitationSvg(s,hour,withLabels){
+ var f=precipitationField(s,hour),svg="";
+ if(f){
+   var colors=f.snow?["#9ad8f2","#58aee1","#4c71d6"]:["#48b7e6","#46bc81","#f0c45b"];
+   [0.1,2,8].forEach(function(level,i){var scale=1-level/f.peak;if(scale>0)svg+='<ellipse cx="'+f.x+'" cy="'+f.y+'" rx="'+(f.rx*scale).toFixed(1)+'" ry="'+(f.ry*scale).toFixed(1)+'" fill="'+colors[i]+'" fill-opacity=".65" stroke="'+colors[i]+'" stroke-width="1.5"/>'});
+   if(s.radar==="typhoon")svg+='<circle cx="'+f.x+'" cy="'+f.y+'" r="5" fill="#fff" stroke="#172735" stroke-width="2"/>';
+ }
+ if(withLabels)precipitationReadings(s,hour).forEach(function(n,i){var p=radarStations[i];svg+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="5" fill="#172735" stroke="white" stroke-width="2"/><text class="radar-station" x="'+(p[0]+10)+'" y="'+(p[1]+17)+'">'+cityNames[i]+' '+n.toFixed(1)+'</text>'});
+ return svg;
+}
+function renderPrecipitation(s,hour){
+ var readings=precipitationReadings(s,hour);
+ $("precipBoard").hidden=state.tab!=="radar";$("stationUnit").textContent="가상 자료 · mm/h (눈은 녹인 물 기준)";$("stationNote").hidden=true;
+ $("precipTitle").textContent=(7+hour)+":00 · "+(s.radar==="snow"?"눈의 물 환산 강도":"관측소 강수 강도");
+ $("precipStations").innerHTML=readings.map(function(n,i){return '<div class="precip-station'+(i===regionIndex(s)?' target':'')+'">'+cityNames[i]+'<strong>'+n.toFixed(1)+'</strong><div class="precip-track"><i style="width:'+Math.min(100,n/36*100)+'%"></i></div></div>'}).join("");
+}
+function renderWindStations(s,hour){
+ var values=windReadings(s,hour);
+ $("precipBoard").hidden=false;$("precipTitle").textContent=(7+hour)+":00 · 관측소 풍향·풍속";$("stationUnit").textContent="가상 자료 · m/s";
+ $("stationNote").hidden=false;$("stationNote").textContent="풍향은 바람이 불어오는 방향, 화살표는 이동하는 방향입니다."+(s.radar==="typhoon"?" 태풍의 중심 이동은 지상 바람과 다를 수 있습니다.":"");
+ $("precipStations").innerHTML=values.map(function(w,i){return '<div class="precip-station'+(i===regionIndex(s)?' target':'')+'">'+cityNames[i]+'<strong>'+w.speed.toFixed(1)+' m/s</strong><div class="wind-station">'+windName(w.dir)+'</div><div class="precip-track"><i style="width:'+Math.min(100,w.speed/30*100)+'%"></i></div></div>'}).join("");
+}
+function renderForecastEvidence(){
+ var s=state.scenario,i=regionIndex(s),frames=observationFrames(s);
+ $("forecastEvidenceTitle").textContent=cityNames[i]+" · 주요 예보 지역 관측 기록";
+ $("forecastEvidenceRows").innerHTML=frames.map(function(f,j){return '<li>'+f.time+'<strong>'+f.temps[i]+'℃</strong>'+precipLabel(precipitationReadings(s,j)[i])+'<small>'+windLabel(windReading(s,j,i))+'</small></li>'}).join("");
+}
+function nextAssignment(){
+ if(!state.deck.length){
+   state.deck=shuffled(scenarios);
+   if(state.scenario&&state.deck[0].id===state.scenario.id){var swap=state.deck[1];state.deck[1]=state.deck[0];state.deck[0]=swap}
+ }
+ var base=state.deck.shift();
+ var variant=Math.floor(Math.random()*temperaturePatterns.length),kinds=base.radar==="clear"?["warm","cold","wind"]:["warm","cold","precip","wind"];
+ return makeAssignment(base,variant,kinds[Math.floor(Math.random()*kinds.length)]);
+}
+function comparisonRegions(s){
+ if(s.comparisonKind==="wind"){var speeds=windReadings(s,3).map(function(w){return w.speed}),max=Math.max.apply(null,speeds);return regionKeys.filter(function(k,j){return speeds[j]===max})}
+ if(s.comparisonKind==="precip"){var rates=precipitationReadings(s,3),max=Math.max.apply(null,rates);return regionKeys.filter(function(k,j){return rates[j]===max})}
+ var i=regionIndex(s),temps=observationFrames(s).slice(-1)[0].temps,eligible=temps.filter(function(t,j){return j!==i}),value=s.comparisonKind==="cold"?Math.min.apply(null,eligible):Math.max.apply(null,eligible);
+ return regionKeys.filter(function(k,j){return j!==i&&temps[j]===value});
+}
+function comparisonRegion(s){return regionKeys.indexOf(comparisonRegions(s)[0])}
+function comparisonInstruction(s){if(s.comparisonKind==="wind")return "10시 풍속이 가장 빠른 도시의 권역을 지목하세요. 공동 순위는 모두 정답입니다.";if(s.comparisonKind==="precip")return "10시 관측소 중 강수 강도가 가장 높은 도시의 권역을 지목하세요. 공동 순위는 모두 정답입니다.";return "주요 예보 지역("+cityNames[regionIndex(s)]+")을 제외하고 10시 기온이 가장 "+(s.comparisonKind==="cold"?"낮은":"높은")+" 도시의 권역을 지목하세요. 공동 순위는 모두 정답입니다."}
+function renderLiveData(){
+ var s=state.scenario,frame=observationFrames(s).slice(-1)[0];
+ var precip=s.comparisonKind==="precip",wind=s.comparisonKind==="wind",values=wind?windReadings(s,3).map(function(w){return w.speed}):precip?precipitationReadings(s,3):frame.temps;
+ $("liveDataTitle").textContent=wind?"10:00 바람 관측표 · 최대 풍속":precip?"10:00 강수 관측표 · 최대 강도":"10:00 기온 관측표 · 비교 지점";
+ $("liveData").hidden=state.line!==2;$("liveDataGrid").innerHTML=cityNames.map(function(city,i){var excluded=!precip&&!wind&&i===regionIndex(s);return '<span'+(excluded?' class="excluded"':'')+'>'+city+' <strong>'+(wind?values[i].toFixed(1)+' m/s':precip?precipLabel(values[i]):values[i]+'℃')+'</strong>'+(excluded?' · 제외':'')+'</span>'}).join("");
+ $("liveDataInstruction").textContent=comparisonInstruction(s);
+}
 var labels={
  weather:{sun:"맑고 햇빛이 강함",cloud:"구름 많음·흐림",rain:"비",snow:"눈"},
  trend:{up:"기온 상승",same:"기온 비슷",down:"기온 하락"},
@@ -479,21 +683,21 @@ var labels={
 function $(id){return document.getElementById(id)}
 function toast(msg){var el=$("toast");el.textContent=msg;el.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(function(){el.classList.remove("show")},1500)}
 function sdk(name,arg){try{if(window.KidscadeGame&&typeof window.KidscadeGame[name]==="function")window.KidscadeGame[name](arg)}catch(e){}}
-var bgmHandle=null,bgmMode="";
+var bgmHandle=null,bgmMode="",bgmRequest=0;
 function audioApi(){try{return window.KidscadeAudio||(parent&&parent!==window?parent.KidscadeAudio:null)}catch(e){return window.KidscadeAudio||null}}
 function sfx(key,options){try{var audio=audioApi();if(audio&&typeof audio.play==="function")return audio.play(key,options||{}).catch(function(){})}catch(e){}}
 function preloadWeatherAudio(){try{var audio=audioApi();if(audio&&typeof audio.preload==="function")audio.preload(["music.weather_newsroom","music.weather_breaking","ui.click","ui.select","ui.tick","ui.open","ui.confirm","ui.error","success.victory_fanfare"]).catch(function(){})}catch(e){}}
-function stopBgm(){try{if(bgmHandle&&typeof bgmHandle.stop==="function")bgmHandle.stop()}catch(e){}bgmHandle=null;bgmMode=""}
+function stopBgm(){bgmRequest++;try{if(bgmHandle&&typeof bgmHandle.stop==="function")bgmHandle.stop()}catch(e){}bgmHandle=null;bgmMode=""}
 async function playBgm(mode){
  var next=mode==="breaking"?"breaking":"newsroom";
- if(bgmHandle&&bgmMode===next)return;
- stopBgm();
+ if(bgmMode===next)return;
+ stopBgm();var request=bgmRequest;bgmMode=next;
  try{
-  var audio=audioApi();if(!audio||typeof audio.play!=="function"||(audio.getSettings&&audio.getSettings().muted))return;
+  var audio=audioApi();if(!audio||typeof audio.play!=="function"||(audio.getSettings&&audio.getSettings().muted)){if(request===bgmRequest)bgmMode="";return}
   var key=next==="breaking"?"music.weather_breaking":"music.weather_newsroom";
   var result=await audio.play(key,{loop:true,volume:next==="breaking"?.085:.055,cooldownMs:350});
-  if(result&&result.ok){bgmHandle=result;bgmMode=next}
- }catch(e){}
+  if(request!==bgmRequest){if(result&&typeof result.stop==="function")result.stop();return}if(result&&result.ok){bgmHandle=result}else bgmMode="";
+ }catch(e){if(request===bgmRequest)bgmMode=""}
 }
 function loadVoiceMode(){try{var v=localStorage.getItem("kidscade_weathercaster_voice_v1");return v==="male"?"male":"female"}catch(e){return "female"}}
 function saveVoiceMode(mode){try{localStorage.setItem("kidscade_weathercaster_voice_v1",mode)}catch(e){}}
@@ -511,7 +715,7 @@ function updateVoiceUi(){
 function setVoiceMode(mode){
  state.voiceMode=mode==="male"?"male":"female";saveVoiceMode(state.voiceMode);updateVoiceUi();sfx("ui.select",{volume:.18,cooldownMs:80})
 }
-function cancelSpeech(){try{if(window.speechSynthesis)window.speechSynthesis.cancel()}catch(e){}}
+function cancelSpeech(){clearTimeout(state.ttsTimer);state.ttsTimer=null;try{if(window.speechSynthesis)window.speechSynthesis.cancel()}catch(e){}}
 function speakText(text){
  var value=String(text||"").trim();if(!value||!window.speechSynthesis||typeof window.SpeechSynthesisUtterance!=="function"){toast("이 기기에서는 TTS 음성을 사용할 수 없어요.");return}
  cancelSpeech();
@@ -523,9 +727,9 @@ function aiDeskSummary(){
  var s=state.scenario,frame=currentObservationFrame(),kind="watch",status="관측 중",text=frame.note;
  if(state.tab==="radar"){
   if(s.radar==="clear"){kind="normal";status="NORMAL";text="현재 뚜렷한 강수 신호가 없습니다. "+frame.note}
-  else text="강수 자료입니다. "+frame.note;
+  else {var rates=precipitationReadings(s,frame.step),max=Math.max.apply(null,rates);text=max>0?"현재 네 관측소의 최대 강수 강도는 "+precipLabel(max)+"입니다. 시간에 따라 강수 영역이 어디로 움직이는지 비교하세요.":"현재 네 관측소에는 강수가 기록되지 않았습니다. 지도에서 접근하는 강수 영역을 확인하세요.";}
  }else if(state.tab==="temperature")text=frame.time+" 지역별 기온을 비교해 보세요. "+frame.note;
- else if(state.tab==="wind")text=s.wind+"이 관측됩니다. 바람의 방향과 세기를 오후 변화와 연결해 보세요.";
+ else if(state.tab==="wind")text=cityNames[regionIndex(s)]+"에서 "+windLabel(windReading(s,frame.step,regionIndex(s)))+"가 관측됩니다. 풍향은 불어오는 쪽입니다. 시간에 따른 풍속 변화를 비교하세요.";
  else if(state.tab==="air"){
   if(s.air==="normal"){kind="normal";status="NORMAL";text="대기와 시야에 큰 특이사항이 없습니다. 다른 관측 자료와 함께 확인하세요."}
   else if(s.air==="dust")text="서쪽에서 뿌연 대기가 이동하고 있습니다. 강수 자료와 따로 살펴보세요.";
@@ -545,13 +749,36 @@ function toggleAutoTts(){
 }
 function best(){try{return Number(localStorage.getItem("kidscade_weathercaster_best_v1")||0)}catch(e){return 0}}
 function setBest(v){try{localStorage.setItem("kidscade_weathercaster_best_v1",String(v))}catch(e){}}
-function show(id){document.querySelectorAll(".screen").forEach(function(x){x.classList.remove("active")});$(id).classList.add("active");window.scrollTo(0,0)}
+function show(id){document.querySelectorAll(".screen").forEach(function(x){x.classList.remove("active")});$(id).classList.add("active");var step=["observe","forecast","live","verify","result"].indexOf(id);Array.from($("shiftRail").children).forEach(function(el,i){el.classList.toggle("done",i<step);if(i===step)el.setAttribute("aria-current","step");else el.removeAttribute("aria-current")});window.scrollTo(0,0)}
 function phase(text){$("phasePill").textContent=text}
+function careerEvaluation(history){
+ var count=history.length,mean=count?history.reduce(function(sum,row){return sum+row.score},0)/count:null,trust=mean===null?null:Math.round(mean*10)/10;
+ var allClear=count===3&&history.every(function(row){return row.score>=70});
+ var rank=count<3?"신입 캐스터":allClear&&mean>=85?"메인 기상캐스터":mean>=70?"지역 방송 캐스터":"신입 캐스터";
+ return {count:count,trust:trust,rank:rank,done:count===3};
+}
+function recordCareer(score){
+ if(state.assignment<1||state.assignment>3||state.career.length!==state.assignment-1)return false;
+ state.career.push({id:state.scenario.id,title:state.scenario.title,score:score});return true;
+}
+function renderCareerHeader(){
+ var e=careerEvaluation(state.career);
+ $("careerLabel").textContent=e.rank+" · 신뢰도 "+(e.trust===null?"미평가":e.trust+"/100")+" (이번 과정)";
+}
+function renderCareerReport(){
+ var e=careerEvaluation(state.career);
+ $("careerTitle").textContent=e.done?"3회 근무 평가 · "+e.rank:"방송국 근무 평가 · "+e.count+"/3";
+ $("careerSummary").textContent="가상 시청자 신뢰도: "+(e.trust===null?"미평가":e.trust+"/100")+" · 완료한 방송 점수의 평균";
+ $("careerTrustFill").style.width=(e.trust||0)+"%";
+ $("careerHistory").innerHTML=[0,1,2].map(function(i){var row=state.career[i];return '<div><small>'+(i+1)+'회 방송</small><strong>'+(row?row.score+'점':'—')+'</strong><span>'+(row?row.title:'편성 대기')+'</span></div>'}).join("");
+ $("careerGoal").textContent=e.done?(e.rank==="메인 기상캐스터"?"승진 성공! 세 방송 모두 70점 이상, 평균 85점 이상을 달성했어요.":e.rank==="지역 방송 캐스터"?"지역 방송 캐스터 달성! 다음 과정에서 모든 방송 70점 이상, 평균 85점 이상에 도전하세요.":"다음 과정에서 평균 70점 이상을 목표로 다시 도전해요."):"목표: 3회 평균 70점 이상이면 지역 방송 캐스터, 모든 방송 70점 이상이고 평균 85점 이상이면 메인 기상캐스터.";
+ $("careerGoal").classList.toggle("career-end",e.done);
+ $("againBtn").textContent=e.done?"새로운 3회 근무 과정 →":"다음 방송 출근 →";
+ renderCareerHeader();
+}
 function pickScenario(){
- stopObservation();
- var previous=state.scenario&&state.scenario.id;
- var pool=scenarios.filter(function(x){return x.id!==previous});
- state.scenario=pool[Math.floor(Math.random()*pool.length)];
+ stopObservation();state.completed=false;state.seenEnd=false;state.emergencyAnswered=false;
+ state.scenario=nextAssignment();state.comparisonSelection=null;state.graphic=null;state.graphicLine=-1;state.camera="auto";state.mapSelections={};
  state.choice={weather:"",trend:"",advice:""};state.tab="radar";
  state.viewed={radar:true,temperature:false,wind:false,air:false};
  state.observation.frameIndex=0;state.line=0;state.mapResults={};state.alertDone=false;state.alertCorrect=false;state.alertStep=0;state.alertStars=0;state.alertTriggerLine=Math.random()<.5?1:2;state.verifyStep=0;
@@ -560,12 +787,22 @@ function pickScenario(){
 }
 function renderObservation(){
  var s=state.scenario;
+ $("assignmentLabel").textContent="방송 편성 · "+(state.assignment||1)+"/3 근무";renderCareerHeader();$("assignmentTarget").textContent="주요 예보: "+labels.region[s.region];
  $("scenarioTitle").textContent=s.title;$("scenarioIntro").textContent=s.intro;$("skyData").textContent=s.sky;$("windData").textContent=s.wind;$("hintData").textContent=s.hint;$("coachText").textContent="💡 "+s.coach;
  $("tickerText").textContent=s.title+"  |  "+s.hint;
  setObservationFrame(state.observation.frameIndex,true);
  updateAiDesk();updateObservationGate()
 }
-function updateObservationGate(){var done=state.viewed.radar&&state.viewed.temperature&&state.viewed.wind&&state.viewed.air;$("toForecast").disabled=!done;$("toForecast").textContent=done?"자료 분석 완료 →":"강수 · 기온 · 바람 · 대기 자료를 모두 확인하세요"}
+function updateObservationGate(){
+ var n=Object.values(state.viewed).filter(Boolean).length,done=n===4&&state.seenEnd;
+ $("evidenceCount").textContent=n+"/4";$("evidenceStatus").textContent=state.completed?"복습 중 · 점수는 다시 제출되지 않습니다.":!state.seenEnd?"10:00까지 관측 시간을 이동하세요.":n<4?"아직 열지 않은 자료를 확인하세요.":"관측 완료 · 예보 작성 가능";
+ document.querySelectorAll(".tab").forEach(function(b){var note=b.querySelector("small");if(!note){note=document.createElement("small");b.appendChild(note)}note.textContent=state.viewed[b.dataset.tab]?"확인함":"미확인";b.setAttribute("aria-pressed",String(b.dataset.tab===state.tab))});
+ $("toForecast").disabled=!state.completed&&!done;$("toForecast").textContent=state.completed?"← 방송평가 돌아가기":done?"자료 분석 완료 →":"관측 노트 확인 ("+n+"/4)";
+}
+function renderEvidence(frame){
+ var s=state.scenario,base=observationFrames(s)[0].temps;
+ $("evidenceTime").textContent=frame.time;$("evidenceRows").innerHTML=cityNames.map(function(city,i){return '<tr'+(i===regionIndex(s)?' class="focus"':'')+'><th scope="row">'+city+'</th><td>'+base[i]+'℃</td><td>'+frame.temps[i]+'℃</td><td>'+observedDelta(base[i],frame.temps[i])+'</td></tr>'}).join("");
+}
 
 function stopObservation(){
  if(state.observation.timer){clearInterval(state.observation.timer);state.observation.timer=null}
@@ -576,11 +813,12 @@ function setObservationFrame(index,quiet){
  var frames=observationFrames(state.scenario),max=frames.length-1;
  state.observation.frameIndex=Math.max(0,Math.min(Number(index)||0,max));
  var frame=frames[state.observation.frameIndex];
+ $("windData").textContent=windLabel(windReading(state.scenario,frame.step,regionIndex(state.scenario)));
  $("clockLabel").textContent=frame.time;$("feedTime").textContent=frame.time;
  $("obsTimeline").max=String(max);$("obsTimeline").value=String(state.observation.frameIndex);
  $("obsCaption").textContent=frame.note;
  frame.temps.forEach(function(v,i){var ids=["tempSeoul","tempCheongju","tempBusan","tempJeju"];$(ids[i]).textContent=v+"℃"});
- renderMap();updateAiDesk();
+ if(state.observation.frameIndex===max)state.seenEnd=true;renderEvidence(frame);renderMap();updateAiDesk();updateObservationGate();
  if(!quiet)sfx("ui.tick",{volume:.14,cooldownMs:80})
 }
 function playObservation(){
@@ -604,35 +842,18 @@ function normalStatusSvg(title,sub){
 function renderMap(){
  var s=state.scenario,frame=currentObservationFrame(),step=frame.step||0,radar=$("radarLayer"),wind=$("windLayer");radar.innerHTML="";wind.innerHTML="";
  document.querySelectorAll(".weather-badge").forEach(function(x){x.style.display=state.tab==="temperature"?"block":"none"});
- var legend=$("radarLegend");
+ var legend=$("radarLegend");renderPrecipitation(s,step);
  if(state.tab==="radar"){
    legend.style.display="block";
-   var shapes="",dx=[-42,-12,18,48][step]||0;
-   if(s.radar==="west"){
-     shapes='<g transform="translate('+dx+' 0)"><path class="radar-echo" d="M70 150 C89 130 117 133 133 151 C151 139 179 148 184 169 C209 174 219 197 205 215 C189 236 157 235 142 218 C118 231 88 220 84 198 C61 191 55 166 70 150 Z"/><path class="radar-echo" d="M118 244 C133 228 157 230 169 244 C187 236 210 245 214 263 C225 278 214 299 194 301 C177 316 149 307 145 288 C124 291 108 276 111 258 Z"/><path class="radar-core" d="M106 164 C120 153 141 158 146 173 C158 181 153 199 138 204 C122 211 105 200 104 186 C96 179 98 170 106 164 Z"/></g>';
-     legend.querySelector(".radar-legend-title").textContent="PRECIPITATION INTENSITY";
-     legend.querySelector(".legend-labels").innerHTML="<span>약한 비</span><span>보통</span><span>강한 비</span>";
-   }else if(s.radar==="snow"){
-     var sx=[-38,-12,14,40][step]||0;
-     shapes='<g transform="translate('+sx+' 0)"><path class="radar-snow" d="M78 106 C101 91 127 101 138 120 C158 111 183 122 186 143 C209 151 214 175 198 191 C181 207 154 201 143 184 C122 198 95 191 89 171 C69 163 62 124 78 106 Z"/><path class="radar-snow" d="M112 211 C129 194 155 199 164 217 C184 211 204 222 205 241 C217 258 204 278 184 279 C169 294 144 287 139 269 C119 273 101 258 104 240 Z"/></g>';
-     legend.querySelector(".radar-legend-title").textContent="SNOW ECHO";
-     legend.querySelector(".legend-labels").innerHTML="<span>약한 눈</span><span>보통</span><span>강한 눈</span>";
-   }else if(s.radar==="typhoon"){
-     var tx=[-2,2,7,13][step]||0,ty=[22,8,-7,-22][step]||0;
-     shapes='<g transform="translate('+tx+' '+ty+')"><path class="radar-spiral" d="M183 438 C196 407 233 394 263 408 C294 423 303 458 287 486"/><path class="radar-spiral" d="M207 468 C194 447 203 420 226 411 C249 402 274 413 284 433"/><circle class="typhoon-eye" cx="245" cy="441" r="8"/></g>';
-     legend.querySelector(".radar-legend-title").textContent="TROPICAL RAINBAND";
-     legend.querySelector(".legend-labels").innerHTML="<span>외곽</span><span>강한 비</span><span>중심부</span>";
-   }else{
-     shapes=normalStatusSvg("강수 신호 없음","현재 뚜렷한 강수 영역이 관측되지 않습니다");
-     legend.querySelector(".radar-legend-title").textContent="PRECIPITATION";
-     legend.querySelector(".legend-labels").innerHTML="<span>강수 없음</span><span>—</span><span>—</span>";
-   }
-   radar.innerHTML=shapes;
+   var field=precipitationField(s,step);
+   radar.innerHTML=field?precipitationSvg(s,step,false):normalStatusSvg("강수 신호 없음","현재 뚜렷한 강수 영역이 관측되지 않습니다");
+   legend.querySelector(".radar-legend-title").textContent=field?(field.snow?"눈 · 물 환산 mm/h":"강수 강도 mm/h"):"강수 강도 mm/h";
+   legend.querySelector(".legend-labels").innerHTML=field?"<span>0.1+</span><span>2+</span><span>8+</span>":"<span>0</span><span>—</span><span>—</span>";
+   var colors=field&&field.snow?["#9ad8f2","#58aee1","#4c71d6"]:["#48b7e6","#46bc81","#f0c45b"];
+   Array.from(legend.querySelectorAll(".legend-ramp i")).forEach(function(el,i){el.style.background=colors[i]});
  }else if(state.tab==="wind"){
    legend.style.display="none";
-   var fast=/([7-9]|1[0-9]) m\/s/.test(s.wind),vectors={W:[1,0],E:[-1,0],N:[0,1],S:[0,-1],NW:[1,1],NE:[-1,1],SW:[1,-1],SE:[-1,-1]},v=vectors[s.windDir]||[1,0],parts="",dur=fast?.75:1.55;
-   for(var i=0;i<12;i++){var x=95+(i%4)*100,y=95+Math.floor(i/4)*120,ddx=v[0]*70,ddy=v[1]*70;parts+='<circle cx="'+x+'" cy="'+y+'" r="'+(fast?5:4)+'" fill="#fff" opacity=".88"><animate attributeName="cx" values="'+x+';'+(x+ddx)+'" dur="'+dur+'s" repeatCount="indefinite"/><animate attributeName="cy" values="'+y+';'+(y+ddy)+'" dur="'+dur+'s" repeatCount="indefinite"/><animate attributeName="opacity" values=".15;1;.15" dur="'+dur+'s" repeatCount="indefinite"/></circle>'}
-   parts+='<text x="28" y="42" fill="#fff" font-size="18" font-weight="900">'+s.wind+' · '+frame.time+'</text>';wind.innerHTML=parts;
+   wind.innerHTML=windSvg(s,step);renderWindStations(s,step);
  }else if(state.tab==="air"){
    legend.style.display="none";
    if(s.air==="dust"){
@@ -649,53 +870,135 @@ function renderMap(){
 function choose(group,value,button){
  state.choice[group]=value;document.querySelectorAll('.options[data-group="'+group+'"] .option').forEach(function(x){x.classList.toggle("selected",x===button)});sfx("ui.select",{volume:.15,cooldownMs:70});updateSummary()
 }
+var forecastSentences={sun:"맑고 햇빛이 강하겠습니다",cloud:"구름이 많거나 흐리겠습니다",rain:"비가 내리겠습니다",snow:"눈이 내리겠습니다"};
+var safetySentences={umbrella:"우산을 챙겨 주세요",water:"물을 자주 마시고 더위에 주의해 주세요",warm:"따뜻하게 입고 외출해 주세요",mask:"대기 질에 유의하고 필요한 경우 마스크를 챙겨 주세요",wind:"강풍에 날릴 수 있는 물건을 미리 정리해 주세요",visibility:"시야가 짧은 곳에서는 안전에 주의해 주세요"};
+function trendSentence(choice){return choice==="up"?"오르겠습니다":choice==="down"?"내려가겠습니다":"비슷하겠습니다"}
+function comparisonNarration(s){
+ var selected=state.comparisonSelection,j=regionKeys.indexOf(selected);
+ if(j<0)return "오전 10시 관측 자료를 함께 살펴보겠습니다.";
+ var reading=s.comparisonKind==="wind"?"풍속은 "+windReading(s,3,j).speed.toFixed(1)+" m/s":s.comparisonKind==="precip"?"강수 강도는 "+precipLabel(precipitationReadings(s,3)[j]):"기온은 "+observationFrames(s)[3].temps[j]+"℃";
+ return "오전 10시 "+cityNames[j]+"의 "+reading+"입니다.";
+}
 function updateSummary(){
  var c=state.choice,complete=c.weather&&c.trend&&c.advice;
  $("toLive").disabled=!complete;
- $("forecastSummary").innerHTML=complete?'<b>방송 대본:</b> 오후에는 '+labels.weather[c.weather]+'이 예상되고, '+labels.trend[c.trend]+' 흐름입니다. 시청자에게는 <b>'+labels.advice[c.advice]+'</b>를 안내하겠습니다.':"세 가지 판단을 모두 선택하면 방송 대본이 완성돼요.";
+ $("forecastSummary").innerHTML=complete?'<b>방송 대본:</b> 오늘 오후 '+labels.region[state.scenario.region]+'은 '+forecastSentences[c.weather]+'. 기온은 오전보다 '+trendSentence(c.trend)+'. <b>'+safetySentences[c.advice]+'.</b>':"세 가지 판단을 모두 선택하면 방송 대본이 완성돼요.";
 }
-function staticAvatar(){
- var key="kidscade-avatar-studio-preview",saved="";try{saved=localStorage.getItem(key)||""}catch(e){}
- if(saved.indexOf("data:image")===0)return saved;
- try{var h=parent&&parent!==window&&parent.location.origin===location.origin?parent:window;if(typeof h.renderAvatarSVG==="function"){var svg=h.renderAvatarSVG();if(svg)return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)}}catch(e){}
- return ""
-}
-function loadAvatar(){var src=staticAvatar();if(src){$("avatarImg").src=src;$("avatarImg").hidden=false;$("avatarFallback").hidden=true}else{$("avatarImg").hidden=true;$("avatarFallback").hidden=false}}
+function loadAvatar(){var src=window.KidscadeGameAvatar?.preview()||'';if(src){$("avatarImg").src=src;$("avatarImg").hidden=false;$("avatarFallback").hidden=true}else{$("avatarImg").hidden=true;$("avatarFallback").hidden=false}}
+window.KidscadeGameAvatar?.ready.then(ok=>{if(ok)loadAvatar()});
 function lines(){
- var c=state.choice,s=state.scenario;
+ var c=state.choice,s=state.scenario,i=regionIndex(s);
  return [
-  {tag:"인사",text:"안녕하세요. 키즈케이드 날씨입니다.",region:null},
-  {tag:"오늘의 핵심",text:"오늘 오후 "+labels.region[s.region]+"을 중심으로 "+labels.weather[c.weather]+"이 예상됩니다.",region:s.region},
-  {tag:"기온",text:"기온은 오전보다 "+(c.trend==="up"?"오르겠습니다.":c.trend==="down"?"내려가겠습니다.":"비슷하겠습니다."),region:s.region},
-  {tag:"생활 정보",text:"외출하실 때에는 "+labels.advice[c.advice]+"에 신경 써 주세요.",region:s.region}
+  {tag:"인사",text:"안녕하세요. 키즈케이드 날씨입니다. 오늘은 "+labels.region[s.region]+"의 오후 날씨를 중심으로 전해 드립니다.",region:null},
+  {tag:"오늘의 핵심",text:"오늘 오후 "+labels.region[s.region]+"은 "+forecastSentences[c.weather]+". "+cityNames[i]+"의 기온은 오전보다 "+trendSentence(c.trend)+".",region:s.region},
+  {tag:(s.comparisonKind==="wind"?"바람 · 자료 지목":s.comparisonKind==="precip"?"강수 · 자료 지목":"기온 · 자료 지목"),text:comparisonNarration(s),region:comparisonRegions(s)[0],accepted:comparisonRegions(s)},
+  {tag:"생활 정보",text:safetySentences[c.advice]+". 지금까지 키즈케이드 날씨였습니다.",region:s.region}
  ]
 }
-function renderPrompter(){
+var graphicTypes=[null,"forecast","data","safety"];
+var graphicNames={forecast:"날씨 예보",data:"관측 자료",safety:"생활 안내"};
+function graphicContent(kind){
+ var s=state.scenario,c=state.choice,i=regionIndex(s);
+ if(kind==="forecast")return labels.region[s.region]+" 오후 · "+labels.weather[c.weather]+" · "+labels.trend[c.trend];
+ if(kind==="safety")return labels.region[s.region]+" · "+labels.advice[c.advice];
+ if(kind==="data"){
+   var k=state.comparisonSelection,j=regionKeys.indexOf(k);
+   if(j<0)return "10:00 관측 · 지도에서 관측소를 지목하세요";
+   var value=s.comparisonKind==="wind"?windLabel(windReading(s,3,j)):s.comparisonKind==="precip"?precipLabel(precipitationReadings(s,3)[j]):observationFrames(s)[3].temps[j]+"℃";
+   return "10:00 관측 · "+cityNames[j]+" "+value;
+ }
+ return "";
+}
+function graphicReady(){return !graphicTypes[state.line]||(state.graphicLine===state.line&&state.graphic===graphicTypes[state.line])}
+var cameraNames={wide:"와이드 화면",map:"지도 화면",anchor:"캐스터 화면"};
+function effectiveCamera(){
+ return state.camera==="auto"?(state.line===2?"map":state.line===0?"anchor":"wide"):state.camera;
+}
+function renderCamera(){
+ var mode=effectiveCamera(),stage=$("broadcastStage");
+ Object.keys(cameraNames).forEach(function(k){stage.classList.toggle("camera-"+k,k===mode)});
+ $("cameraLabel").textContent=cameraNames[mode]+(state.camera==="auto"?" · 자동":"");
+ document.querySelectorAll("[data-camera]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.camera===state.camera))});
+}
+function selectCamera(mode){
+ if(state.completed||$("alertModal").classList.contains("show")||!["auto","wide","map","anchor"].includes(mode))return false;
+ state.camera=mode;renderCamera();return true;
+}
+function broadcastMapOverlay(){
+ var s=state.scenario,kind=graphicTypes[state.line],selected=state.mapSelections[state.line],idx=regionKeys.indexOf(selected),svg="";
+ if(!kind||!graphicReady())return "";
+ // Graphic layers never expose the correct answer before the player's selection.
+ if(kind==="data"){
+   var readings=s.comparisonKind==="wind"?windReadings(s,3).map(function(w){return w.speed.toFixed(1)}):s.comparisonKind==="precip"?precipitationReadings(s,3).map(function(n){return n.toFixed(1)}):observationFrames(s)[3].temps.map(function(n){return n+"℃"});
+   svg+='<text class="broadcast-marker-label" x="12" y="22">'+(s.comparisonKind==="wind"?"풍속 m/s":s.comparisonKind==="precip"?"강수 mm/h":"기온 ℃")+'</text>';
+   readings.forEach(function(value,i){var p=radarStations[i];svg+='<text class="broadcast-marker-label" text-anchor="middle" x="'+p[0]+'" y="'+(p[1]-32)+'">'+value+'</text>'});
+ }
+ if(idx>=0){
+   var p=radarStations[idx],good=state.mapResults[state.line],color=good?"#7de7cf":"#f6b36b";
+   svg+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="32" fill="none" stroke="'+color+'" stroke-width="3" stroke-dasharray="5 4"/>';
+   if(kind!=="data"){
+     var symbols=kind==="forecast"?{sun:"☀",cloud:"☁",rain:"☂",snow:"❄"}:{umbrella:"☂",water:"💧",warm:"🧥",mask:"😷",wind:"🌬",visibility:"⚠"};
+     var symbol=symbols[kind==="forecast"?state.choice.weather:state.choice.advice]||"•";
+     svg+='<circle cx="'+p[0]+'" cy="'+(p[1]-38)+'" r="17" fill="#102839" stroke="'+color+'" stroke-width="2"/><text x="'+p[0]+'" y="'+(p[1]-31)+'" text-anchor="middle" font-size="20" fill="white">'+symbol+'</text>';
+   }
+ }
+ return svg;
+}
+function renderProductionChecklist(){
+ var current=lines()[state.line],needed=!!graphicTypes[state.line],hasRegion=!!(current&&current.region);
+ var selected=hasRegion&&Object.prototype.hasOwnProperty.call(state.mapResults,state.line);
+ var items=[["송출 자료",!needed||graphicReady()],["지역 지목",!hasRegion||selected]];
+ $("productionChecklist").innerHTML=items.map(function(x){return '<span class="'+(x[1]?'ready':'')+'">'+(x[1]?'✓ ':'○ ')+x[0]+(x[1]?' 완료':' 대기')+'</span>'}).join("");
+ $("nextLine").textContent=state.line===3?"방송 종료 →":"다음 멘트 →";
+}
+function renderProducer(){
+ var needed=graphicTypes[state.line],active=state.graphicLine===state.line?state.graphic:null;
+ $("producerDesk").hidden=!needed;
+ document.querySelectorAll("[data-graphic]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.graphic===active))});
+ $("producerStatus").textContent=!needed?"":graphicReady()?"송출 준비 완료 · 지도 지목 후 다음 멘트로 이동하세요.":active?"현재 멘트와 다른 자료입니다. 다시 선택하세요.":"현재 멘트에 맞는 송출 자료를 선택하세요.";
+ var ready=!!active&&graphicReady();$("onairGraphic").hidden=!ready;
+ $("onairType").textContent=ready?graphicNames[active]:"";
+ $("onairText").textContent=ready?graphicContent(active):"";
+ $("broadcastOverlay").innerHTML=broadcastMapOverlay();renderProductionChecklist();
+}
+function selectGraphic(kind){
+ if(state.completed||!graphicTypes[state.line]||!graphicNames[kind]||$("alertModal").classList.contains("show"))return false;
+ state.graphic=kind;state.graphicLine=state.line;renderProducer();
+ sfx("ui.select",{volume:.13,cooldownMs:80});return graphicReady();
+}
+function renderPrompterCopy(){
  var list=lines();$("prompter").innerHTML=list.map(function(x,i){return '<div class="prompt-card '+(i<state.line?"done":i===state.line?"current":"")+'"><b>'+x.tag+'</b><p>'+x.text+'</p></div>'}).join("");
  $("liveCount").textContent=Math.min(state.line+1,list.length)+" / "+list.length;
- $("lowerThird").textContent=list[Math.min(state.line,list.length-1)].text;updateVoiceUi();
- if(state.autoTts)setTimeout(readCurrentLine,90)
+ var current=list[Math.min(state.line,list.length-1)];$("captionKicker").textContent="기상뉴스 · "+current.tag+" · "+(state.line+1)+"/"+list.length;
+ $("lowerThird").textContent=current.text;
 }
-function startLive(){show("live");phase("생방송 3/5");loadAvatar();state.line=0;state.mapResults={};sfx("ui.open",{volume:.18,cooldownMs:120});playBgm("newsroom");renderPrompter();resetRegionControls()}
+function renderPrompter(){renderPrompterCopy();renderLiveData();renderProducer();renderCamera();updateVoiceUi();
+ clearTimeout(state.ttsTimer);if(state.autoTts)state.ttsTimer=setTimeout(function(){if($("live").classList.contains("active")&&!$("alertModal").classList.contains("show")&&!document.hidden)readCurrentLine()},90)
+}
+function startLive(){if(state.completed||!state.choice.weather||!state.choice.trend||!state.choice.advice)return;cancelSpeech();show("live");phase("생방송 3/5");loadAvatar();state.line=0;state.mapResults={};state.mapSelections={};state.camera="auto";state.graphic=null;state.graphicLine=-1;sfx("ui.open",{volume:.18,cooldownMs:120});playBgm("newsroom");renderPrompter();resetRegionControls()}
 function resetRegionControls(){document.querySelectorAll(".region,.map-hotspot").forEach(function(x){x.classList.remove("hit","miss");x.disabled=false})}
 function regionClick(btn){
- var current=lines()[state.line],target=current&&current.region;if(!target){toast("이 멘트에서는 지도를 가리키지 않아도 돼요.");return}
+ if(state.completed||$("alertModal").classList.contains("show"))return;
+ var current=lines()[state.line],target=current&&current.region;if(!regionKeys.includes(btn.dataset.region))return;if(!target){toast("이 멘트에서는 지도를 가리키지 않아도 돼요.");return}
  if(Object.prototype.hasOwnProperty.call(state.mapResults,state.line)){toast("이 멘트의 지역 선택은 이미 기록됐어요.");return}
- var good=btn.dataset.region===target;state.mapResults[state.line]=good;
+ var good=(current.accepted||[target]).includes(btn.dataset.region);state.mapResults[state.line]=good;state.mapSelections[state.line]=btn.dataset.region;if(state.line===2){state.comparisonSelection=btn.dataset.region;renderPrompterCopy()}renderProducer();
  document.querySelectorAll(".region,.map-hotspot").forEach(function(x){x.disabled=true;if(x.dataset.region===btn.dataset.region)x.classList.add(good?"hit":"miss")});
+ if(state.line===2){$("liveDataInstruction").textContent=good?"정확한 비교 지점입니다.":"첫 선택이 기록됐어요. 방송평가에서 정답을 확인하세요."}
  toast(good?"정확한 지역을 가리켰어요!":"첫 선택이 기록됐어요. 방송 뒤에 다시 확인해 봐요.");sfx(good?"ui.confirm":"ui.error",{volume:good?.22:.18,cooldownMs:120})
 }
 function nextLine(){
+ if(state.completed||$("alertModal").classList.contains("show")||!$("live").classList.contains("active"))return;
  var list=lines(),current=list[state.line];
+ if(!graphicReady()){toast("현재 멘트에 맞는 송출 그래픽을 선택해 주세요.");return}
  if(current&&current.region&&!Object.prototype.hasOwnProperty.call(state.mapResults,state.line)){toast("먼저 방송 지도에서 지역을 한 번 가리켜 주세요.");return}
  if(state.line===state.alertTriggerLine&&!state.alertDone){openAlert();return}
  if(state.line<list.length-1){state.line++;resetRegionControls();renderPrompter();return}
  startVerify()
 }
-function shuffled(list){return list.slice().sort(function(){return Math.random()-.5})}
+function shuffled(list){var a=list.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),v=a[i];a[i]=a[j];a[j]=v}return a}
 function emergencyStarsText(){return "★".repeat(state.alertStars)+"☆".repeat(3-state.alertStars)}
 function openAlert(){
- state.alertStep=0;state.alertStars=0;
+ state.alertStep=0;state.alertStars=0;state.emergencyAnswered=false;
  var e=emergencyFor(state.scenario);
  $("emergencyTitle").textContent="🚨 "+e.title;
  $("emergencySub").textContent="갑자기 들어온 새 날씨예요. 세 가지만 확인하면 돼요.";
@@ -703,7 +1006,7 @@ function openAlert(){
  $("tickerText").textContent="긴급 기상방송 | "+e.title;
  $("alertModal").classList.add("show");
  phase("긴급방송");cancelSpeech();playBgm("breaking");sfx("ui.error",{volume:.23,cooldownMs:180});
- renderEmergencyStep();
+ renderEmergencyStep();var first=$("alertOptions").querySelector("button");if(first)first.focus();
  if(state.autoTts)speakText("긴급 기상방송입니다. "+e.title)
 }
 function renderEmergencyStep(){
@@ -711,6 +1014,7 @@ function renderEmergencyStep(){
  $("emergencyStep").textContent=(step+1)+" / 3";
  $("emergencyStars").textContent=emergencyStarsText();
  Array.from($("emergencyProgress").children).forEach(function(x,i){x.className=i<step?"done":i===step?"active":""});
+ state.emergencyAnswered=false;$("emergencyNext").disabled=true;$("emergencyNext").textContent=step===2?"긴급방송 마치기 →":"다음 속보 확인 →";$("emergencyHelp").textContent="자료를 보고 한 가지 답을 선택하세요.";
  $("alertOptions").innerHTML="";
  $("alertOptions").classList.toggle("emergency-region-grid",step===1);
  if(step===0){
@@ -719,7 +1023,7 @@ function renderEmergencyStep(){
    shuffled(e.change.options).forEach(function(text){makeEmergencyButton(text,text===e.change.correct)})
  }else if(step===1){
    $("emergencyVisual").innerHTML='<div class="emergency-weather-card"><b>새 소식</b><span>📍</span></div><div class="emergency-arrow">→</div><div class="emergency-weather-card"><b>방송 지역</b><span>🗺️</span></div>';
-   $("alertText").textContent="어느 지역에 먼저 알려야 할까요?";
+   $("alertText").textContent="속보 접수 지역: "+cityNames[regionKeys.indexOf(e.region)]+" · 어느 권역에 먼저 알려야 할까요?";
    shuffled(["north","central","south","jeju"]).forEach(function(region){makeEmergencyButton(labels.region[region],region===e.region)})
  }else{
    $("emergencyVisual").innerHTML='<div class="emergency-weather-card"><b>날씨 변화</b><span>'+e.after+'</span></div><div class="emergency-arrow">→</div><div class="emergency-weather-card"><b>안전 행동</b><span>🛟</span></div>';
@@ -728,21 +1032,19 @@ function renderEmergencyStep(){
  }
 }
 function makeEmergencyButton(textValue,good){
- var b=document.createElement("button");b.className="alert-btn";b.textContent=textValue;
+ var b=document.createElement("button");b.className="alert-btn";b.textContent=textValue;b.dataset.correct=String(good);
  b.onclick=function(){
+   if(state.emergencyAnswered)return;state.emergencyAnswered=true;
    var buttons=Array.from($("alertOptions").querySelectorAll("button"));
    buttons.forEach(function(x){x.disabled=true});
    if(good){state.alertStars++;b.classList.add("correct");toast("좋아요! 방송에 잘 반영했어요.");sfx("ui.confirm",{volume:.22,cooldownMs:120})}
-   else{b.classList.add("wrong");toast("괜찮아요. 그림을 한 번 더 살펴봐요.");sfx("ui.error",{volume:.2,cooldownMs:120})}
+   else{b.classList.add("wrong");toast("정답은 방송 후 다시 확인할 수 있어요.");sfx("ui.error",{volume:.2,cooldownMs:120})}
    $("emergencyStars").textContent=emergencyStarsText();
-   setTimeout(function(){
-     state.alertStep++;
-     if(state.alertStep<3){renderEmergencyStep();return}
-     finishEmergency()
-   },520)
+   var answer=buttons.find(function(x){return x.dataset.correct==="true"});if(answer)answer.classList.add("correct");$("emergencyHelp").textContent=good?"정확한 판단입니다. 다음 속보로 넘어가세요.":"올바른 안내: "+(answer?answer.textContent:"자료를 확인하세요.");$("emergencyNext").disabled=false;$("emergencyNext").focus()
  };
  $("alertOptions").appendChild(b)
 }
+function advanceEmergency(){if(!$("alertModal").classList.contains("show")||!state.emergencyAnswered)return;state.emergencyAnswered=false;state.alertStep++;if(state.alertStep<3){renderEmergencyStep();var first=$("alertOptions").querySelector("button");if(first)first.focus();return}finishEmergency()}
 function finishEmergency(){
  var e=emergencyFor(state.scenario);
  state.alertDone=true;state.alertCorrect=state.alertStars===3;
@@ -751,17 +1053,19 @@ function finishEmergency(){
  $("tickerText").textContent="긴급방송 완료 | "+e.report;
  phase("생방송 3/5");playBgm("newsroom");sfx(state.alertStars===3?"ui.confirm":"ui.open",{volume:.2,cooldownMs:150});
  toast("긴급방송 완료! "+emergencyStarsText());if(state.autoTts)speakText(e.report);
- state.line++;resetRegionControls();renderPrompter()
+ state.line++;resetRegionControls();renderPrompter();$("nextLine").focus()
 }
-function startVerify(){state.verifyStep=0;show("verify");phase("실제 날씨 확인 4/5");renderVerify()}
+function startVerify(){cancelSpeech();state.verifyStep=0;$("signoffText").textContent="지금까지 키즈케이드 날씨였습니다. "+labels.region[state.scenario.region]+" 오후 예보를 실제 가상 관측 자료와 비교합니다.";show("verify");phase("실제 날씨 확인 4/5");renderVerify()}
 function renderVerify(){
  var frame=state.scenario.timeline[state.verifyStep],nodes=document.querySelectorAll(".time-node");
- $("verifyTime").textContent=frame[0];$("verifySky").textContent=frame[1];$("verifyCaption").textContent=frame[2];
+ var s=state.scenario,hour=[0,3,6,9][state.verifyStep],i=regionIndex(s),rate=precipitationReadings(s,hour)[i];
+ $("verifyTime").textContent=frame[0];$("verifySky").textContent=frame[1];$("verifyCaption").textContent=frame[2];$("verifyReading").innerHTML=cityNames[i]+" "+verifyTemp(s,state.verifyStep)+"℃<small>"+(s.radar==="snow"?"눈 물 환산 ":"강수 ")+precipLabel(rate)+"</small><small>"+windLabel(windReading(s,hour,i))+"</small>";$("verifyRadar").innerHTML=precipitationSvg(s,hour,true);
  nodes.forEach(function(n,i){n.classList.toggle("active",i===state.verifyStep);n.classList.toggle("done",i<state.verifyStep)});
  $("advanceTime").textContent=state.verifyStep>=state.scenario.timeline.length-1?"결과 확인 →":"시간 보내기 ▶"
 }
 function advanceVerify(){if(state.verifyStep<state.scenario.timeline.length-1){state.verifyStep++;renderVerify();sfx("ui.tick",{volume:.14,cooldownMs:80})}else finish()}
 function finish(){
+ if(state.completed)return;state.completed=true;
  var s=state.scenario,c=state.choice,correct=0,miss=[];
  if(c.weather===s.weather)correct++;else miss.push("핵심 날씨");
  if(c.trend===s.trend)correct++;else miss.push("기온 변화");
@@ -770,7 +1074,13 @@ function finish(){
  var mscore=mapExpected?Math.round(mapCorrect/mapExpected*15):15,ascore=state.alertStars===3?10:state.alertStars===2?7:state.alertStars===1?3:0,total=fscore+mscore+ascore;
  if(total>best())setBest(total);$("bestPill").textContent="최고 "+best();$("scoreBig").textContent=total;$("forecastScore").textContent=fscore+"/75";$("mapScore").textContent=mscore+"/15";$("alertScore").textContent=ascore+"/10";$("forecastMeter").style.width=(fscore/75*100)+"%";$("mapMeter").style.width=(mscore/15*100)+"%";$("alertMeter").style.width=(ascore/10*100)+"%";
  $("gradeText").textContent=correct===3&&total>=90?"자료를 읽고 정확히 예보했어요!":correct>=2&&total>=70?"근거 있는 예보였어요!":correct>=1?"관측 자료를 한 번 더 비교해 봐요.":"결과를 보고 관측 자료를 다시 읽어봐요.";
- var fb=[];fb.push("<b>실제 오후:</b> "+labels.weather[s.weather]+" · "+labels.trend[s.trend]+" · "+labels.advice[s.advice]);if(miss.length)fb.push("<br><b>예보와 달랐던 부분:</b> "+miss.join(", "));else fb.push("<br><b>세 가지 예보 판단이 모두 실제 변화와 맞았습니다.</b>");fb.push("<br><b>지도:</b> "+mapCorrect+" / "+mapExpected+"개 멘트에서 첫 지목이 정확했습니다.");fb.push("<br><b>긴급방송:</b> "+emergencyStarsText()+" · "+(state.alertStars===3?"날씨 변화, 지역, 안전 행동을 모두 잘 찾았어요!":state.alertStars===2?"두 가지를 잘 찾았어요. 그림을 한 번 더 비교하면 더 정확해져요.":"다음에는 바뀐 그림과 안전 행동을 천천히 연결해 봐요."));$("feedbackText").innerHTML=fb.join("");
+ var fb=[];fb.push("<b>가상 실제 오후:</b> "+labels.weather[s.weather]+" · "+labels.trend[s.trend]+" · "+labels.advice[s.advice]);if(miss.length)fb.push("<br><b>예보와 달랐던 부분:</b> "+miss.join(", "));else fb.push("<br><b>세 가지 예보 판단이 모두 실제 변화와 맞았습니다.</b>");fb.push("<br><b>지도:</b> "+mapCorrect+" / "+mapExpected+"개 멘트에서 첫 지목이 정확했습니다.");fb.push("<br><b>긴급방송:</b> "+emergencyStarsText()+" · "+(state.alertStars===3?"날씨 변화, 지역, 안전 행동을 모두 잘 찾았어요!":state.alertStars===2?"두 가지를 잘 찾았어요. 그림을 한 번 더 비교하면 더 정확해져요.":"다음에는 바뀐 그림과 안전 행동을 천천히 연결해 봐요."));$("feedbackText").innerHTML=fb.join("")+"<br><b>속보 안내:</b> "+emergencyFor(s).report;
+ var cmp=comparisonRegions(s).map(function(k){return cityNames[regionKeys.indexOf(k)]}).join(" / ");
+ $("feedbackText").innerHTML+="<br><b>"+(s.comparisonKind==="wind"?"바람":s.comparisonKind==="precip"?"강수":"기온")+" 자료 지목:</b> "+(state.comparisonSelection?cityNames[regionKeys.indexOf(state.comparisonSelection)]:"미선택")+" · 올바른 비교 지점: "+cmp;
+ $("debriefGrid").innerHTML=[["weather","핵심 날씨"],["trend","기온 변화"],["advice","생활 정보"]].map(function(pair){var k=pair[0],good=c[k]===s[k];return '<div class="debrief-row'+(good?' good':'')+'"><b>'+(good?'일치 · ':'차이 · ')+pair[1]+'</b><strong><small>내 예보</small>'+labels[k][c[k]]+'</strong><strong><small>실제 설정</small>'+labels[k][s[k]]+'</strong></div>'}).join("");
+ $("feedbackText").innerHTML+="<br><b>"+cityNames[regionIndex(s)]+" 오후 강수 강도:</b> 13시 "+precipLabel(precipitationReadings(s,6)[regionIndex(s)])+" · 16시 "+precipLabel(precipitationReadings(s,9)[regionIndex(s)]);
+ $("feedbackText").innerHTML+="<br><b>"+cityNames[regionIndex(s)]+" 오후 바람:</b> 13시 "+windLabel(windReading(s,6,regionIndex(s)))+" · 16시 "+windLabel(windReading(s,9,regionIndex(s)));
+ recordCareer(total);renderCareerReport();
  show("result");phase("결과 5/5");cancelSpeech();sfx(total>=90?"success.victory_fanfare":"ui.confirm",{volume:total>=90?.22:.18,cooldownMs:350});sdk("score",total);
  sdk("achievement","high_weathercaster_simulator.first_broadcast");
  if(correct===3)sdk("achievement","high_weathercaster_simulator.forecast_perfect");
@@ -779,7 +1089,7 @@ function finish(){
  if(total===100)sdk("achievement","high_weathercaster_simulator.perfect_100");
  sdk("result",{scope:"mission",status:"completed",outcome:total>=70?"clear":"fail",score:total,forecastCorrect:correct,mapCorrect:mapCorrect,mapExpected:mapExpected,alertStars:state.alertStars,perfect:total===100})
 }
-function reset(){cancelSpeech();pickScenario();document.querySelectorAll(".option").forEach(function(x){x.classList.remove("selected")});$("toLive").disabled=true;$("forecastSummary").textContent="아직 방송 대본을 작성하는 중이에요.";show("observe");phase("관측 1/5");if(!state.started){state.started=true;sdk("start")}preloadWeatherAudio();playBgm("newsroom");updateVoiceUi();updateAiDesk()}
+function reset(){if(state.started&&!state.completed)return;cancelSpeech();$("alertModal").classList.remove("show");document.querySelector(".news-strip").classList.remove("emergency");var first=!state.started;if(state.assignment>=3){state.assignment=0;state.career=[]}state.assignment++;if(!first)pickScenario();else renderObservation();document.querySelectorAll(".option").forEach(function(x){x.classList.remove("selected")});$("toLive").disabled=true;$("forecastSummary").textContent="아직 방송 대본을 작성하는 중이에요.";show("observe");phase("관측 1/5");if(!state.started){state.started=true;sdk("start")}preloadWeatherAudio();playBgm("newsroom");updateVoiceUi();updateAiDesk()}
 document.querySelectorAll(".tab").forEach(function(b){b.addEventListener("click",function(){state.tab=b.dataset.tab;state.viewed[state.tab]=true;document.querySelectorAll(".tab").forEach(function(x){x.classList.toggle("active",x===b)});sfx("ui.click",{volume:.12,cooldownMs:60});renderMap();updateAiDesk();updateObservationGate()})});
 $("obsPrev").addEventListener("click",function(){stepObservation(-1)});
 $("obsNext").addEventListener("click",function(){stepObservation(1)});
@@ -787,20 +1097,24 @@ $("obsPlay").addEventListener("click",playObservation);
 $("obsTimeline").addEventListener("input",function(){stopObservation();setObservationFrame(Number(this.value),true)});
 document.querySelectorAll(".option").forEach(function(b){b.addEventListener("click",function(){choose(b.parentElement.dataset.group,b.dataset.value,b)})});
 document.querySelectorAll(".region,.map-hotspot").forEach(function(b){b.addEventListener("click",function(){regionClick(b)})});
-$("toForecast").onclick=function(){if($("toForecast").disabled)return;stopObservation();show("forecast");phase("예보 작성 2/5")};
-$("toLive").onclick=startLive;$("nextLine").onclick=nextLine;$("advanceTime").onclick=advanceVerify;
+$("toForecast").onclick=function(){if($("toForecast").disabled)return;stopObservation();cancelSpeech();if(state.completed){show("result");phase("결과 5/5");return}renderForecastEvidence();show("forecast");phase("예보 작성 2/5")};
+$("backObserve").onclick=function(){show("observe");phase("관측 1/5");renderObservation()};
+document.querySelectorAll("[data-graphic]").forEach(function(b){b.addEventListener("click",function(){selectGraphic(b.dataset.graphic)})});
+document.querySelectorAll("[data-camera]").forEach(function(b){b.addEventListener("click",function(){selectCamera(b.dataset.camera)})});
+$("emergencyNext").onclick=advanceEmergency;$("toLive").onclick=startLive;$("nextLine").onclick=nextLine;$("advanceTime").onclick=advanceVerify;
 $("reviewBtn").onclick=function(){show("observe");phase("관측 복습");state.observation.frameIndex=0;renderObservation()};
 $("againBtn").onclick=reset;
 $("startBtn").onclick=function(){$("tutorial").classList.remove("show");reset()};
 document.querySelectorAll("[data-voice-mode]").forEach(function(b){b.addEventListener("click",function(){setVoiceMode(b.dataset.voiceMode)})});
 $("readDesk").onclick=readDesk;$("readLine").onclick=readCurrentLine;$("autoTts").onclick=toggleAutoTts;
-document.addEventListener("visibilitychange",function(){if(document.hidden){stopBgm();cancelSpeech()}else if(state.started)playBgm($("alertModal").classList.contains("show")?"breaking":"newsroom")});
-window.addEventListener("pagehide",function(){stopBgm();cancelSpeech()});window.addEventListener("beforeunload",function(){stopBgm();cancelSpeech()});
+document.addEventListener("visibilitychange",function(){if(document.hidden){stopObservation();stopBgm();cancelSpeech()}else if(state.started)playBgm($("alertModal").classList.contains("show")?"breaking":"newsroom")});
+window.addEventListener("pagehide",function(){stopObservation();stopBgm();cancelSpeech()});window.addEventListener("beforeunload",function(){stopObservation();stopBgm();cancelSpeech()});
 document.addEventListener("keydown",function(e){
- if($("forecast").classList.contains("active")){var groups=["weather","trend","advice"],idx=Number(e.key)-1;if(idx>=0&&idx<5){var group=groups.find(function(g){return !state.choice[g]})||"weather";var btn=document.querySelector('.options[data-group="'+group+'"] .option:nth-child('+(idx+1)+')');if(btn)btn.click()}}
- if($("live").classList.contains("active")&&e.key==="Enter")nextLine()
+ if(e.repeat||e.defaultPrevented||e.target.closest?.("button,input,select,textarea,[contenteditable]")||$("alertModal").classList.contains("show")||$("tutorial").classList.contains("show"))return;
+ if($("forecast").classList.contains("active")){var groups=["weather","trend","advice"],idx=Number(e.key)-1;if(idx>=0&&idx<6){var group=groups.find(function(g){return !state.choice[g]})||"weather";var btn=document.querySelector('.options[data-group="'+group+'"] .option:nth-child('+(idx+1)+')');if(btn)btn.click()}}
+ if($("live").classList.contains("active")&&e.key==="Enter"){e.preventDefault();nextLine()}
 });
-$("bestPill").textContent="최고 "+best();preloadWeatherAudio();pickScenario();updateVoiceUi();updateAiDesk();updateObservationGate();
+$("bestPill").textContent="최고 "+best();preloadWeatherAudio();pickScenario();show("observe");updateVoiceUi();updateAiDesk();updateObservationGate();
 })();
 </script>
 </body>

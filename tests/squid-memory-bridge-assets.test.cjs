@@ -29,7 +29,10 @@ function createArt(options={}) {
     pause(){}
     play(){audioPlayed.push(this.src);return Promise.resolve();}
   }
-  const window={},ctx={
+  const window={KidscadeGameAvatar:{
+    isAvailable:()=>!options.failAvatar,
+    tile:(mode,step)=>options.failAvatar?null:{mode,step}
+  }},ctx={
     save(){drawn.push('save')},restore(){drawn.push('restore')},
     translate(x,y){drawn.push(['translate',x,y])},
     scale(x,y){drawn.push(['scale',x,y])},
@@ -45,8 +48,7 @@ function createArt(options={}) {
 
 test('asset registry references only real files already in Kidscade',()=>{
   for(const p of [
-    'assets/game/characters/kidscade-avatar-v3/school-starter/school-starter-sheet.png',
-    'assets/game/characters/kidscade-avatar-v3/school-starter/guest-default.png',
+    'assets/avatar-v4/seed-pair.png',
     'assets/game/2d/platformer-art/base/items/flag-green.png',
     'assets/game/2d/platformer-art/base/items/flag-yellow.png',
     'assets/game/2d/platformer-art/base/items/gem-green.png',
@@ -64,19 +66,19 @@ test('asset registry references only real files already in Kidscade',()=>{
   assert.doesNotMatch(source,/https?:\/\/(?:cdn|unpkg|jsdelivr|raw\.githubusercontent)/);
 });
 
-test('reused character atlas plays stand, walk and jump at 128x128 frame boundaries',()=>{
+test('V4 player uses walking and victory poses with horizontal facing',()=>{
   const {art,loaded,drawn,ctx}=createArt();
-  assert.equal(loaded.length,5);
+  assert.equal(loaded.length,4);
   assert.equal(art.available('avatar'),true);
   assert.equal(art.drawAvatar(ctx,0,0,48,{now:1000,phase:'playing',lastStepAt:900,facing:1}),true);
   const spriteDraw=drawn.find(x=>Array.isArray(x)&&x[0]==='image');
-  assert.equal(spriteDraw[2],256); // walk index 2: source X 2*128
-  assert.equal(spriteDraw[4],128); // source width
-  assert.equal(spriteDraw[5],128); // source height
+  assert.equal(spriteDraw[1].mode,'walk');
+  assert.equal(spriteDraw[1].step,0);
+  assert.equal(spriteDraw[4],48*1.45);
   assert.ok(drawn.some(x=>Array.isArray(x)&&x[0]==='scale'&&x[1]===-1&&x[2]===1));
   drawn.length=0;
   art.drawAvatar(ctx,0,0,48,{now:1200,phase:'cleared',facing:-1});
-  assert.equal(drawn.find(x=>Array.isArray(x)&&x[0]==='image')[2],6*128);
+  assert.equal(drawn.find(x=>Array.isArray(x)&&x[0]==='image')[1].mode,'victory');
   assert.equal(drawn.filter(x=>Array.isArray(x)&&x[0]==='scale').length,0);
 });
 

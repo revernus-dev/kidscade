@@ -48,7 +48,7 @@
 @keyframes impactHero{0%,100%{transform:none;filter:none}18%{transform:translateX(-9px);filter:brightness(1.55) saturate(.8)}35%{transform:translateX(7px)}52%{transform:translateX(-5px)}70%{transform:translateX(3px)}}
 @keyframes battleResult{0%{opacity:0;transform:translate(-50%,-20px) scale(.75)}18%{opacity:1;transform:translate(-50%,0) scale(1.08)}35%{transform:translate(-50%,0) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-8px) scale(1.05)}}
 </style>
-<script src="../../app/features/avatar/game-avatar-bridge.js?v=1"></script>
+
 </head>
 <body>
 <main id="app">
@@ -66,6 +66,9 @@
 </main>
 <section class="overlay" id="start"><div class="modal title-panel"><div class="eyebrow">ARCANE ARITHMETIC</div><h1>수식의<br>첨탑</h1><div class="runes">+ − × ÷</div><p>숫자는 주문이 되고, 연산은 운명이 된다.<br>한 장의 카드를 공격에 쓸까요, 방어에 쓸까요?</p><button id="new-game" class="wide gold">새로운 모험</button><button id="load-game" class="wide hidden">이어서 오르기</button><p class="small" style="margin-top:16px">3개 지역 · 15개 층 · 분수와 소수까지<br>시간 제한 없이 천천히 생각하세요.</p></div></section>
 <section class="overlay hidden" id="modal"><div class="modal"><h2 id="modal-title"></h2><div id="modal-body"></div><div id="modal-actions"></div></div></section><div id="toast" class="hidden" role="status"></div>
+<script src="../../kidscade-game-sdk.js" data-game-id="school_tower" data-title="수식의 첨탑" data-shell="false"></script>
+<script src="../../app/features/avatar/avatar-v4-runtime.js?v=46"></script>
+<script src="../../app/features/avatar/game-avatar-bridge.js?v=4"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id), SAVE='arithmeticSpire_v2',BEST='arithmeticSpireBest_v1';
@@ -132,7 +135,7 @@ function addCard(c){run[c.kind==='number'?'numbers':'operators'].push(clone(c))}
 function openRest(){phase='rest';selection=null;render();save()}
 function openShop(){phase='shop';selection={cards:shuffle(rewardPool()).slice(0,3),bought:[],healed:false};render();save()}
 function openTreasure(){phase='treasure';selection={relics:shuffle(relicPool.filter(r=>!has(r.id))).slice(0,3)};render();save()}
-function finish(won){battleBanner(won?'VICTORY':'DEFEAT');phase='over';busy=false;history=[];try{localStorage.removeItem(SAVE);let best=Number(localStorage.getItem(BEST)||0);localStorage.setItem(BEST,String(Math.max(best,run.floor+(won?0:1))))}catch(e){}render();showModal(won?'첨탑에 빛이 돌아왔어요!':'이번 모험은 여기까지',`<p>${won?'별을 삼킨 용을 물리치고 연산의 힘을 되찾았습니다.':'모은 카드와 새로운 조합을 기억하며 다시 도전해 보세요.'}</p><div class="checks">도달한 층 ${Math.min(15,run.floor+1)} / 15<br>이긴 전투 ${run.wins}회 · 정확한 처치 ${run.exact}회<br>모은 유물 ${run.relics.length}개</div>`,[{label:'다시 도전',fn:newGame,gold:true},{label:'시작 화면',fn:toTitle}]);if(won)playSfx('win')}
+function finish(won){if(won){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}battleBanner(won?'VICTORY':'DEFEAT');phase='over';busy=false;history=[];try{localStorage.removeItem(SAVE);let best=Number(localStorage.getItem(BEST)||0);localStorage.setItem(BEST,String(Math.max(best,run.floor+(won?0:1))))}catch(e){}render();showModal(won?'첨탑에 빛이 돌아왔어요!':'이번 모험은 여기까지',`<p>${won?'별을 삼킨 용을 물리치고 연산의 힘을 되찾았습니다.':'모은 카드와 새로운 조합을 기억하며 다시 도전해 보세요.'}</p><div class="checks">도달한 층 ${Math.min(15,run.floor+1)} / 15<br>이긴 전투 ${run.wins}회 · 정확한 처치 ${run.exact}회<br>모은 유물 ${run.relics.length}개</div>`,[{label:'다시 도전',fn:newGame,gold:true},{label:'시작 화면',fn:toTitle}]);if(won)playSfx('win')}
 function toTitle(){epoch++;if(!busy&&phase!=='over')save();busy=false;paused=true;hideModal();$('start').classList.remove('hidden');$('load-game').classList.toggle('hidden',!readSave())}
 function showModal(title,html,buttons){$('modal-title').textContent=title;$('modal-body').innerHTML=html;$('modal-actions').replaceChildren();for(let b of buttons){let el=document.createElement('button');el.textContent=b.label;el.className=(b.gold?'gold ':'')+'wide';el.onclick=b.fn;$('modal-actions').append(el)}$('modal').classList.remove('hidden')}
 function hideModal(){$('modal').classList.add('hidden')}

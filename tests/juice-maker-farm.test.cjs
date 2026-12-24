@@ -16,8 +16,8 @@ test('주요 공유 3D 에셋과 아바타를 실제로 연결한다',()=>{
     'shops/market/shopping-basket.glb','shops/market/cash-register.glb',
     '3d/interiors/kenney-furniture-kit/kitchen-sink.glb','3d/bakery/interior/stand-mixer.glb'
   ])assert.ok(game.includes(file),file);
-  assert.match(game,/kidscade-avatar-studio-preview/);
-  assert.match(game,/guest-default\.png/);
+  assert.match(game,/KidscadeGameAvatar/);
+  assert.doesNotMatch(game,/guest-default\.png/);
 });
 
 test('새 게임의 인라인 ES module은 구문 오류가 없다',()=>{

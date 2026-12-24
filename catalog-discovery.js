@@ -115,12 +115,12 @@
       .kc-curated-kicker {
         margin-bottom:2px;
         color:#7c5ce7;
-        font-size:.58rem;
+        font-size:.75rem;
         font-weight:1000;
         letter-spacing:.04em;
       }
       .kc-curated-title { font-size:1rem; font-weight:1000; letter-spacing:-.03em; }
-      .kc-curated-note { margin-top:2px; color:var(--kc-muted); font-size:.66rem; font-weight:750; }
+      .kc-curated-note { margin-top:2px; color:var(--kc-muted); font-size:.75rem; font-weight:750; }
       .kc-curated-tools {
         display:flex;
         align-items:center;
@@ -130,6 +130,7 @@
       }
       .kc-curated-tabs {
         display:flex;
+        min-width:0;max-width:100%;
         gap:4px;
         overflow-x:auto;
         scrollbar-width:none;
@@ -137,13 +138,13 @@
       .kc-curated-tabs::-webkit-scrollbar { display:none; }
       .kc-curated-tab {
         flex:0 0 auto;
-        min-height:28px;
+        min-height:44px;
         padding:0 8px;
         border:0;
         border-radius:9px;
         background:transparent;
         color:var(--kc-muted);
-        font-size:.61rem;
+        font-size:.75rem;
         font-weight:900;
         cursor:pointer;
       }
@@ -151,14 +152,14 @@
       .kc-curated-tab.active { background:rgba(124,92,255,.10); color:#6d4fd7; }
       .kc-curated-shuffle {
         flex:0 0 auto;
-        min-height:30px;
+        min-height:44px;
         padding:0 10px;
         border:1px solid rgba(124,92,255,.18);
         border-radius:10px;
         background:var(--kc-panel);
         color:#6d4fd7;
         font:inherit;
-        font-size:.61rem;
+        font-size:.75rem;
         font-weight:1000;
         cursor:pointer;
       }
@@ -208,8 +209,8 @@
       }
       body.dark-mode .kc-curated-cover, body.dark-mode .kc-curated-icon { background:#263244; }
       .kc-curated-card-title { font-size:.78rem; line-height:1.25; font-weight:1000; word-break:keep-all; }
-      .kc-curated-card-meta { margin-top:5px; color:var(--kc-muted); font-size:.58rem; font-weight:850; line-height:1.35; }
-      .kc-curated-card-featured { margin-top:5px; color:#7c5ce7; font-size:.57rem; font-weight:1000; }
+      .kc-curated-card-meta { margin-top:5px; color:var(--kc-muted); font-size:.75rem; font-weight:850; line-height:1.35; }
+      .kc-curated-card-featured { margin-top:5px; color:#7c5ce7; font-size:.75rem; font-weight:1000; }
       @media (max-width:940px) {
         .kc-curated-discovery { padding:11px; margin-bottom:13px; border-radius:18px; }
         .kc-curated-head { display:block; }

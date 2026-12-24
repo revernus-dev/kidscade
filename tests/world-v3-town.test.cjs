@@ -970,13 +970,13 @@ test('Seed Bus exposes ranch orchard and beach districts',()=>{
 });
 
 
-test('profile Seed World entry replaces legacy garden and main pet navigation',()=>{
+test('profile keeps retired world and pet entries out of navigation',()=>{
   assert.doesNotMatch(indexBase,/id="sidebar-pet-open"/);
   assert.doesNotMatch(indexBase,/id="kc-pet-card"/);
   assert.doesNotMatch(indexBase,/id="pet-widget"/);
-  assert.match(indexBase,/id="btn-open-shop"[^>]*data-open-life-world="profile-world"[^>]*>🌱 씨앗 월드</);
-  assert.match(uiInfo,/kc-world-title/);
-  assert.match(uiInfo,/씨앗 월드/);
+  assert.doesNotMatch(indexBase,/id="btn-open-shop"|data-open-life-world|씨앗 월드/);
+  assert.doesNotMatch(indexBase,/id="sidebar-recommend"|id="sidebar-mission-card"/);
+  assert.doesNotMatch(uiInfo,/씨앗 월드/);
   assert.match(integration,/kc-world-meta/);
   assert.doesNotMatch(uiInfo,/kc-pet-card|sidebar-pet-open|pet-widget/);
   assert.match(integration,/if\(openBtn\)openBtn\.remove\(\)/);

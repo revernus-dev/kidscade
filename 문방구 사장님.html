@@ -159,6 +159,7 @@
   </div>
 </div>
 
+<script src="kidscade-game-sdk.js" data-game-id="math_stationery_boss" data-title="문방구 사장님" data-shell="false"></script>
 <script>
 (() => {
   'use strict';
@@ -272,7 +273,7 @@
     $('#endMessage').textContent=stars===3?'손님들이 “여기 계산 정말 정확해요!”라고 칭찬했어요!':stars===2?'조금만 더 연습하면 최고의 문방구 사장님이에요!':'괜찮아요. 주문서를 천천히 보고 다시 도전해 봐요!';
     $('#upgradeNote').textContent=level==='easy'?'🌱 다음에는 ‘보통’에 도전하면 물건 종류가 늘어나고 거스름돈 계산도 더 재미있어져요.':level==='normal'?'⭐ 거스름돈은 ‘받은 돈 - 물건값’이에요. 큰 돈부터 생각하면 더 쉬워요.':'🔥 도전 모드를 끝냈어요! 여러 물건의 가격과 거스름돈을 정말 잘 다뤘어요.';
     $('#endScreen').style.display='grid';confetti(65);
-    try{if(window.parent!==window)window.parent.postMessage({type:'kidscade-result',game:'문방구 사장님',score,cleared:true,accuracy,sales,level},'*')}catch(e){}
+    try{window.KidscadeGame?.result?.({scope:'shift',status:'completed',outcome:'clear',score,accuracy,sales,level,orders:round});}catch(e){}
   }
   function confetti(n){const chars=['#f1b43b','#ef7474','#69b7e6','#73c978','#aa7bd5'];for(let i=0;i<n;i++){const d=document.createElement('i');d.className='confetti';d.style.left=Math.random()*100+'vw';d.style.background=chars[rand(0,chars.length-1)];d.style.animationDelay=(Math.random()*.45)+'s';d.style.transform=`rotate(${rand(0,360)}deg)`;document.body.appendChild(d);setTimeout(()=>d.remove(),2300)}}
   function startGame(){round=0;score=0;sales=0;correctSteps=0;totalSteps=0;$('#startScreen').style.display='none';$('#endScreen').style.display='none';$('#levelBadge').textContent=CFG[level].label;createRound()}

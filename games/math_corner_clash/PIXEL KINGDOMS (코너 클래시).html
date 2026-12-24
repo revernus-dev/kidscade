@@ -180,6 +180,7 @@ button{border:0;cursor:pointer;color:inherit}
   <div id="overlay" class="overlay hidden"></div>
   <div id="toast" class="toast"></div>
 </div>
+<script src="../../kidscade-game-sdk.js" data-game-id="math_corner_clash" data-title="PIXEL KINGDOMS (코너 클래시)" data-shell="false"></script>
 <script>
 (()=>{
 'use strict';
@@ -342,7 +343,7 @@ function drawCrown(x,y,sz,over=false){ctx.save();ctx.translate(x*sz,y*sz);ctx.fi
 function drawFlag(x,y,sz,v){ctx.save();ctx.translate(x*sz,y*sz);ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=Math.max(1.2,sz*.05);ctx.beginPath();ctx.moveTo(sz*.28,sz*.72);ctx.lineTo(sz*.28,sz*.29);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.82)';ctx.beginPath();ctx.moveTo(sz*.3,sz*.3);ctx.lineTo(sz*.67,sz*.4);ctx.lineTo(sz*.3,sz*.49);ctx.closePath();ctx.fill();ctx.restore();}
 function hexA(hex,a){const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return `rgba(${r},${g},${b},${a})`}
 
-function endGame(){ if(!state||state.gameOver)return;state.gameOver=true;clearTimeout(aiTimer);stopMusic();const ranked=[...state.players].sort((a,b)=>score(b)-score(a));const winner=ranked[0],human=state.players[0];let challengeClear=false;if(state.mode==='challenge'&&winner.id===0){challengeClear=true;const next=state.stage+2;if(next>unlocked){unlocked=Math.min(STAGES.length,next);localStorage.setItem('pk_unlocked',unlocked);} }
+function endGame(){ if(!state||state.gameOver)return;state.gameOver=true;clearTimeout(aiTimer);stopMusic();const ranked=[...state.players].sort((a,b)=>score(b)-score(a));const winner=ranked[0],human=state.players[0];if(winner===human&&ranked.length>1&&score(winner)>score(ranked[1])){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}let challengeClear=false;if(state.mode==='challenge'&&winner.id===0){challengeClear=true;const next=state.stage+2;if(next>unlocked){unlocked=Math.min(STAGES.length,next);localStorage.setItem('pk_unlocked',unlocked);} }
  if(winner.id===0)sfx('win');
  const medals=['🥇','🥈','🥉','🏅']; const list=ranked.map((p,i)=>`<div class="rank"><span class="medal">${medals[i]}</span><span class="dot" style="background:${p.color}"></span><b>${p.name}</b><span class="score">${score(p)}</span></div>`).join('');
  modal(`<div class="resultCrown">${winner.id===0?'👑':'🏰'}</div><h2 class="resultTitle">${winner.name} 승리!</h2><p class="sub" style="text-align:center">영토와 왕관 보너스를 합산한 최종 결과예요.</p>${challengeClear?'<div class="challengeStamp">⭐ 도전 스테이지 클리어! 다음 지역이 열렸어요.</div>':''}<div class="rankList">${list}</div><button id="againBtn" class="primary">다시 한 판</button>${state.mode==='challenge'?'<button id="stageBtn" class="secondary">도전 지도</button>':''}<button id="menuBtnResult" class="secondary">메인 메뉴</button>`);

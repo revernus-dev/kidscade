@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>물질 놀이터 · 힘의 실험실</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--mint:#69efd0;--line:#30465e;--panel:#122338;--muted:#b4c8dc}
+body{margin:0;background:radial-gradient(ellipse at 15% 0%,#12354a,transparent 58%),#081322;color:#f1f8ff;font:15px/1.45 system-ui,sans-serif;word-break:keep-all}
+main{max-width:1400px;margin:auto;padding:clamp(8px,2vw,26px)}
+header,nav,.row{display:flex;align-items:center;gap:8px}
+header{margin-bottom:14px;flex-wrap:wrap}
+h1,h2,p{margin:0}
+h1{font-size:clamp(19px,2vw,27px);margin-right:auto}
+h1 small{display:block;color:var(--mint);font-size:12px;letter-spacing:2px}
+h2{font-size:15px;margin:14px 0 7px}
+button{border:1px solid #39526c;background:#1c334c;color:inherit;font:inherit;font-weight:700;cursor:pointer;border-radius:12px;min-height:46px;padding:7px 11px;touch-action:manipulation}
+button:hover{border-color:var(--mint)}
+button:disabled{opacity:.55;cursor:default}
+button[aria-pressed=true],#demo:not(:disabled){background:var(--mint);color:#062e31;border-color:transparent}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #ffdf88;outline-offset:2px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,26vw,340px);gap:14px;align-items:start}
+.stage,aside{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px}
+.stage{position:sticky;top:8px}
+.row{justify-content:space-between;flex-wrap:wrap}
+#mode{color:var(--mint);font-weight:800}
+#mode:before{content:'●';margin-right:7px}
+canvas{display:block;width:100%;height:auto;max-width:105vh;max-width:105dvh;margin:10px auto;background:radial-gradient(ellipse at 50% 100%,#153850,#08192b);border-radius:12px;touch-action:none}
+footer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-variant-numeric:tabular-nums}
+footer div{border-radius:12px;background:#0b192a;padding:9px;color:var(--muted);font-size:13px}
+strong{display:block;font-size:clamp(14px,1.4vw,20px);color:var(--mint)}
+#angle{color:#ffbc92}#count{color:#9ad9ff}
+#hint{margin-top:9px;color:#d8ecfc;min-height:1.5em}
+nav{margin:7px 0}nav button{flex:1;min-width:0;padding-inline:5px}
+#water,#sand{display:flex;justify-content:center;align-items:center;gap:8px;font-size:17px;min-height:57px}
+#water[aria-pressed=true]{background:#76d9ff}
+#sand[aria-pressed=true]{background:#ffce76;color:#452601}
+svg{width:26px;height:26px}
+#target,#place,#pool,#ratio,#demo{width:100%}
+#demo{margin-top:10px}
+label{display:flex;align-items:center;gap:12px;white-space:nowrap}
+input{flex:1;min-width:0;height:44px;accent-color:var(--mint)}
+#reading{display:block;color:#ffdb92;margin:8px 0}
+.note,small{color:var(--muted);font-size:14px}
+.note{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
+.note b{color:var(--mint)}
+#lesson{margin-top:4px}
+@media(max-width:900px){main{padding:8px}.layout{gap:8px}.stage,aside{padding:9px}button{font-size:14px;padding:6px}footer div{padding:6px}}
+@media(max-width:740px) and (orientation:portrait),(max-width:620px){
+.layout{grid-template-columns:1fr}header{margin-bottom:8px}header button{font-size:13px}h1 small{letter-spacing:0}
+.stage{position:static}.row{gap:4px}#hint{font-size:14px}footer div{font-size:12px}strong{font-size:13px}
+#water,#sand{min-height:46px}h2{margin-top:9px}
+}
+@media(orientation:landscape) and (max-height:600px) and (min-width:621px){
+.layout{grid-template-columns:minmax(0,1fr) 245px}.stage{top:2px}canvas{max-width:90dvh;margin:4px auto}
+footer div{padding:3px;font-size:12px}strong,#hint{font-size:13px}.row button{font-size:13px}
+}
+</style>
+<main>
+<header><h1><small>물질 놀이터 · LAB 2.3</small>힘의 실험실</h1>
+<button id="factory" aria-pressed="false">⚙ 수력 공장 열기</button><button id="reset">초기화</button></header>
+<div class="layout">
+<section class="stage" aria-label="실험판과 관찰 계기판">
+<div class="row"><span id="mode">자유 실험</span><div class="row">
+<button id="slow" aria-pressed="false">느리게</button><button id="single">한 걸음</button><button id="pause">일시 정지</button></div></div>
+<canvas tabindex="0" width="1280" height="800" aria-label="실험판. 누른 위치 위에서 재료가 떨어져요. 배치 중에는 방향키로 옮기고 Enter로 놓아요."></canvas>
+<footer>
+<div>물레방아<strong id="speed">0 rpm</strong></div>
+<div><span id="gauge">시소 기울기</span><strong id="angle">0°</strong></div>
+<div>입자 수<strong id="count">0 / 1200</strong></div>
+</footer>
+<div id="thermal" style="color:#ffd58a;font-size:14px;margin-top:9px"></div>
+<p id="hint" role="status">실험판을 준비하고 있어요…</p>
+</section>
+<aside aria-label="실험 도구">
+<div class="row"><b>재료 선택</b><button id="clear">재료 비우기</button></div>
+<nav aria-label="재료">
+<button id="water" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C9 7 4 11 4 15a8 8 0 0016 0c0-4-5-8-8-13" fill="#1786cf"/><path d="M8 14q-1 4 4 5" stroke="white" stroke-width="2" fill="none"/></svg>물</button>
+<button id="sand" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="#b67324"><path d="M1 21L10 10Q12 8 14 10L23 21Z"/><circle cx="9" cy="5" r="2"/><circle cx="16" cy="3" r="1.5"/><circle cx="19" cy="10" r="1.6"/></svg>모래</button></nav>
+<div id="elements">
+<nav><button id="salt" aria-pressed="false">◇ 소금</button><button id="honey" aria-pressed="false">⬢ 꿀</button></nav>
+<nav><button id="oil" aria-pressed="false">🟡 기름</button><button id="soil" aria-pressed="false">🟤 흙</button></nav>
+<nav><button id="rock" aria-pressed="false">◆ 돌</button><button id="lava" aria-pressed="false">🔸 용암</button></nav>
+<nav><button id="seed" aria-pressed="false">씨앗</button><button id="sun" aria-pressed="true">☀ 햇빛 켜짐</button></nav>
+<nav><button id="freeze" aria-pressed="false">바닥 냉동</button><button id="heat" aria-pressed="false">바닥 가열</button><button id="cool" aria-pressed="false">천장 냉각</button></nav>
+<nav><button id="cycle">물 순환</button><button id="layers">기름과 물</button><button id="garden">흙과 물</button></nav>
+<nav><button id="volcano">용암 식히기</button><button id="sprouting">씨앗 키우기</button></nav>
+<small>예시 실험은 빈 실험판에서 시작해요. 햇빛을 끄고 씨앗 키우기를 해 보세요.</small>
+</div>
+<nav aria-label="투입 방향"><button id="left">↙ 왼쪽에 붓기</button><button id="right">↘ 오른쪽에 붓기</button></nav>
+<button id="target">조작 대상 · 물레방아</button>
+<section id="forces">
+<h2>장치 조작</h2>
+<button id="place" aria-pressed="false">장치 옮기기</button>
+<nav><button id="ccw">↶ 반시계로 밀기</button><button id="cw">↷ 시계로 밀기</button></nav>
+<h2>부력 비교</h2><button id="pool">물 채우기</button>
+<nav><button id="light">가벼운 블록</button><button id="heavy">무거운 블록</button></nav>
+<small>물을 채운 뒤 같은 크기의 두 블록을 넣어 보세요. 어느 쪽이 더 높이 뜰까요?</small>
+</section>
+<section id="controls" hidden>
+<h2>센서와 밸브</h2>
+<nav><button id="auto" aria-pressed="false">자동 급수 켜기</button><button id="feed">모래 24개 투입</button></nav>
+<span id="reading"></span>
+<h2>컨베이어 설정</h2>
+<button id="ratio" hidden>기어 1배 · 변경 시 비움</button>
+<label>좌우<input id="horizontal" type="range" min="10.4" max="12" step=".1" value="11"></label>
+<label>높이<input id="height" type="range" min="3" max="8" step=".25" value="5"></label>
+<small>재료가 없을 때 벨트를 옮길 수 있어요.</small>
+</section>
+<button id="demo">두 장치 함께 실험</button>
+<div class="note"><b>오늘의 탐구</b><p id="lesson">싹이 난 뒤 햇빛을 켜면 어떻게 될까요? 이 모형에서는 수분이 있고 8~38°C일 때 싹이 나고, 빛을 받으면 잎이 자라요. 여기서는 얼음이 바닥에 붙어요. 소금과 모래 중 어느 쪽이 물에 녹을까요? 흰 점은 수증기, 분홍 점은 녹은 소금의 위치를 나타내요. 성장 시간과 온도, 용암의 응고, 액체의 층 분리는 단순화한 모형이에요.</p></div>
+</aside>
+</div>
+</main>
+<script type="module" src="./play.mjs"></script>
+</html>

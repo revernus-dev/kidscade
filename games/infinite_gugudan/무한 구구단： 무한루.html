@@ -361,7 +361,7 @@
   </style>
   <link rel="stylesheet" href="math-rain.css?v=1">
   <link rel="stylesheet" href="shrine-night.css?v=1">
-<script src="../../app/features/avatar/game-avatar-bridge.js?v=1"></script>
+
 </head>
 <body>
   <main class="app">
@@ -583,7 +583,9 @@
   <div class="flash" id="flash"></div>
   <div class="doors" id="doors"><div class="door left"></div><div class="door right"></div></div>
 
-  <script src="../../kidscade-game-sdk.js" data-game-id="infinite_gugudan" data-title="무한 연산: 무한루" data-shell="true" data-mute="false" data-orientation="landscape"></script>
+  <script src="../../app/features/avatar/avatar-v4-runtime.js?v=46"></script>
+<script src="../../app/features/avatar/game-avatar-bridge.js?v=4"></script>
+<script src="../../kidscade-game-sdk.js" data-game-id="infinite_gugudan" data-title="무한 연산: 무한루" data-shell="true" data-mute="false" data-orientation="landscape"></script>
   <script>
   (function(){
     "use strict";
@@ -946,10 +948,12 @@
       screen.classList.remove("hidden");
       window.scrollTo(0,0);
     }
-    function showMenu(){showOnly(els.menuScreen);updateMenu()}
+    let seasonMatchGeneration=0;
+    function showMenu(){seasonMatchGeneration++;window.KidscadeGame?.beginSeasonRun?.(false);showOnly(els.menuScreen);updateMenu()}
 
     function startMatch(){
-      clearTimers();
+      clearTimers();seasonMatchGeneration++;
+      window.KidscadeGame?.beginSeasonRun?.(state.mode==="cpu"&&state.cpu==="normal"&&state.skill==="gugudan"&&state.table==="all"&&state.roundLimit===2);
       try{window.KidscadeGame?.start?.({mode:state.mode,skill:state.skill})}catch(e){}
       state.round=1;state.wins=[0,0];state.target=0;state.visual=0;state.active=false;state.paused=false;state.ending=false;
       state.fighters=[makeFighter(),makeFighter()];
@@ -1285,7 +1289,9 @@
       updateRoundHud();
       els.battleStatus.textContent=(timed?"⏱️ 판정 승리 · ":"")+(winner===0?(state.mode==="cpu"?"내":"PLAYER 1"):(state.mode==="cpu"?"CPU":"PLAYER 2"))+" 라운드 승리!";
       tone(winner===0?760:240,.28,winner===0?"triangle":"sawtooth");
+      const generation=seasonMatchGeneration;
       setTimeout(function(){
+        if(generation!==seasonMatchGeneration||!state.ending)return;
         if(state.wins[winner]>=2)finishMatch(winner);
         else{state.round++;updateRoundHud();startRound()}
       },1450);
@@ -1322,6 +1328,7 @@
         els.resultTitle.textContent=(winner===0?"PLAYER 1":"PLAYER 2")+" 승리!";
         els.resultSub.textContent="2라운드를 먼저 가져가며 에너지 대결에서 승리했습니다.";
       }
+      if(winner===0&&state.wins[0]===2&&f.correct>0){const correct=f.correct,wrong=f.wrong,opponentWins=state.wins[1];window.KidscadeGame?.finishSeasonRun?.((2-opponentWins)*101+Math.round(100*correct/(correct+wrong)),{completed:true,mode:state.mode,cpu:state.cpu,skill:state.skill,table:state.table,roundLimit:state.roundLimit,wins:2,opponentWins,correct,wrong},els.resultSub);}
       els.statCorrect.textContent=f.correct;
       els.statCombo.textContent=f.maxCombo;
       els.statSpeed.textContent=avg?(avg/1000).toFixed(1)+"초":"-";

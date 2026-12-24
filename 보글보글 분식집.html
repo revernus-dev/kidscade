@@ -4,7 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>보글보글 분식집</title>
-<link rel="stylesheet" href="games/job_bogle_bunsik/bunsik-kitchen.css?v=33">
+<link rel="stylesheet" href="games/job_bogle_bunsik/bunsik-kitchen.css?v=39">
+<script src="app/features/avatar/avatar-v4-runtime.js?v=46"></script>
+<script src="app/features/avatar/game-avatar-bridge.js?v=4"></script>
 <script type="importmap">{"imports":{"three":"assets/vendor/three-r160/three.module.js","three/addons/":"assets/vendor/three-r160/addons/"}}</script>
 <script src="kidscade-storage.js"></script>
 <script src="audio-manager.js?v=28260917-1"></script>
@@ -27,16 +29,20 @@
   </header>
 
   <main class="game-wrap">
-    <canvas id="gameCanvas" aria-label="3D 라면 조리대와 손님"></canvas>
+    <canvas id="gameCanvas" aria-label="3D 분식 조리대와 손님"></canvas>
 
     <aside class="order-corner-panel" aria-label="주문서 모음">
       <div class="corner-panel-title"><span>🧾 주문서</span><small>먼저 들어온 주문부터</small></div>
+      <div id="shiftPlan" class="shift-plan hidden">
+        <div class="shift-plan-top"><b id="shiftDay">1일차</b><strong id="shiftPeriod"></strong></div>
+        <div class="shift-plan-featured"><span id="shiftFeatured"></span><small id="shiftSeats"></small></div>
+      </div>
       <section id="orderStrip" class="customer-orders" aria-label="손님 주문"></section>
     </aside>
-    <div id="potStrip" class="pot-world-labels" aria-label="냄비 상태"></div>
+    <div id="potStrip" class="pot-world-labels" aria-label="화구 상태"></div>
 
     <div id="prepBar" class="prep-bar hidden">
-      <span><b>영업 전 주방 배치</b><small>조리대와 자동화 장비를 옮기고, 컨베이어/Grabber 방향을 맞춰 보세요.</small></span>
+      <span><b id="prepDay">영업 전 주방 배치</b><small id="prepForecast"></small><small class="prep-layout-note">조리대와 자동화 장비를 옮기고, 컨베이어/Grabber 방향을 맞춰 보세요.</small></span>
       <button id="rotateStationBtn" class="rotate-btn" type="button">↻ 선택 회전</button>
       <button id="smartFilterBtn" class="filter-btn hidden" type="button">🎯 필터: 면</button>
       <button id="openShopBtn" type="button">영업 시작</button>
@@ -57,7 +63,7 @@
       </div>
     </aside>
 
-    <button id="trayBtn" class="serve-drag hidden" type="button" aria-label="완성된 라면 쟁반을 손님에게 끌어다 주세요">
+    <button id="trayBtn" class="serve-drag hidden" type="button" aria-label="완성된 메뉴 쟁반을 손님에게 끌어다 주세요">
       <span class="tray-icon">🍜</span>
       <span><small>쟁반을 끌어서</small><b id="trayText">손님에게 서빙</b><em id="trayQuality"></em></span>
     </button>
@@ -80,7 +86,7 @@
   <div class="start-card">
     <div class="eyebrow">BOGLE BOGLE · RAMEN DAY</div>
     <h1>보글보글 분식집</h1>
-    <p>작은 라면집에서 시작해 손님을 만족시키고 돈과 평판을 모아 주방·홀·직원·메뉴를 실제로 키워 보세요.</p>
+    <p>작은 라면집에서 시작해 군만두·핫도그를 연구하고 손님을 만족시키고 돈과 평판을 모아 주방·홀·직원·메뉴를 실제로 키워 보세요.</p>
     <div class="flow-demo">
       <span>🍜<b>영업</b></span><i>→</i><span>⭐<b>평판</b></span><i>→</i><span>🪙<b>투자</b></span><i>→</i><span>🏪<b>가게 성장</b></span>
     </div>
@@ -105,6 +111,7 @@
       <div><small>최고 품질</small><b id="endPerfect">0</b></div>
       <div><small>가게 평판</small><b id="endRep">★☆☆☆☆</b></div>
     </div>
+    <p id="endShiftSummary" class="shift-summary"></p>
     <div class="shop-head growth-head">
       <span><b>가게 성장</b><small id="shopRep">★☆☆☆☆ · 다음 별까지 8</small></span>
       <strong id="shopCash">0원</strong>
@@ -123,6 +130,7 @@
   </div>
 </div>
 
-<script type="module" src="games/job_bogle_bunsik/bunsik-kitchen.js?v=33"></script>
+<script src="kidscade-game-sdk.js" data-game-id="job_bogle_bunsik" data-title="보글보글 분식집" data-shell="false"></script>
+<script type="module" src="games/job_bogle_bunsik/bunsik-kitchen.js?v=39"></script>
 </body>
 </html>

@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>캐릭터 꾸미기 · Kidscade</title>
+<style>
+:root{color-scheme:light;--ink:#233b36;--muted:#526c61;--edge:#a9bdb0;--paper:#f3f5ed;--green:#28644e;--deep:#263e36;--gold:#e5c47b}
+*{box-sizing:border-box}body{margin:0;background:#dce5dc;color:var(--ink);font:600 15px/1.4 'Malgun Gothic',system-ui,sans-serif}
+[hidden]{display:none!important}button,select{font:inherit;color:inherit;min-height:44px;touch-action:manipulation}button{cursor:pointer;background:#f9faf4;border:1px solid var(--edge);border-radius:7px;padding:7px 10px}button:hover:not(:disabled){border-color:var(--green);background:#eaf4e9}button:disabled{opacity:.48;cursor:default}button:focus-visible,select:focus-visible{outline:3px solid #bd781c;outline-offset:2px}
+main{width:min(1120px,calc(100% - 24px));margin:auto;padding:14px 0 0}
+header,.bar,.pair,footer,.poses,.try{display:flex;align-items:center;gap:8px}header,.bar,footer{justify-content:space-between}
+header{padding:4px 2px 12px;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,32px);letter-spacing:-1.2px}header small{font-size:11px;letter-spacing:2px;color:var(--green)}small{font-size:12px;color:var(--muted)}
+.pair{flex-wrap:wrap}.pair button{font-size:13px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:start;gap:12px}
+.stage,.wardrobe{min-width:0;background:var(--paper);border:1px solid #607e6c;border-radius:11px;overflow:hidden;box-shadow:0 3px 0 #607e6c44}
+.panel-title{background:var(--deep);color:#f0f5ec;padding:10px 13px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.panel-title h2{font-size:17px;letter-spacing:-.3px}.panel-title small{color:#b9d1c2;font-size:10px;letter-spacing:1px}
+.stage-body,.inventory-body{padding:12px}.tag{color:var(--muted);font-size:12px}
+.stage .bar{margin-bottom:8px}.stage #pause{min-width:44px;font-size:17px;padding:4px 10px}
+.equipment-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) minmax(0,1fr);grid-template-rows:repeat(5,minmax(62px,1fr));gap:6px;min-height:360px}
+#tabs{display:contents}.equip-slot{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-width:0;padding:5px 6px;text-align:left;background:#f8faf5;box-shadow:inset 0 1px white;border:1px solid #a5b7a7;border-radius:5px}
+.equip-slot strong{font-size:11px;color:var(--muted)}.equip-slot span{font-size:12px;overflow-wrap:anywhere;word-break:keep-all;line-height:1.25}.equip-slot[aria-pressed=true]{border:2px solid #3d8a64;background:#e0f0dc;box-shadow:inset 0 0 0 1px #fff}
+.equip-slot:nth-child(1){grid-area:1/1}.equip-slot:nth-child(2){grid-area:2/1}.equip-slot:nth-child(3){grid-area:3/1}.equip-slot:nth-child(8){grid-area:4/1}.equip-slot:nth-child(7){grid-area:1/3}.equip-slot:nth-child(4){grid-area:2/3}.equip-slot:nth-child(5){grid-area:3/3}.equip-slot:nth-child(6){grid-area:4/3}.equip-slot:nth-child(10){grid-area:5/1}.equip-slot:nth-child(9){grid-area:5/3}
+.doll{grid-area:1/2/6/3;min-width:0;position:relative;border:1px solid #9ebba6;border-radius:7px;overflow:hidden;isolation:isolate;background:linear-gradient(180deg,#dbece1,#a9cdb2)}
+.doll:before{content:'';position:absolute;width:82%;height:8%;left:9%;bottom:7%;border-radius:50%;background:#789e8590;z-index:-1}.doll canvas{position:absolute;width:100%;height:90%;bottom:6%;object-fit:contain;object-position:center bottom}
+#seasonGear{width:100%;margin-top:8px;overflow-wrap:anywhere;white-space:normal;background:#f7f0d9;border-color:#b69b5e;color:#72501f;font-size:13px}
+.motion{margin-top:10px;border-top:1px solid #c6d2c5;padding-top:6px}.motion summary{cursor:pointer;min-height:36px;padding:7px 0;color:var(--muted);font-size:13px}.poses,.try{flex-wrap:wrap;justify-content:center}.poses button{flex:1;min-width:65px;padding:5px;font-size:12px}.try{margin-top:6px;font-size:12px}.try select{min-width:0;max-width:100%;border:1px solid var(--edge);border-radius:6px;background:white}.try button{font-size:12px}
+.inventory-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-bottom:1px solid var(--edge);padding-bottom:8px;margin-bottom:10px}.inventory-nav button{font-size:13px;padding:6px 2px;border-radius:5px}.inventory-nav button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:white}
+#selected{font-size:14px;font-weight:800;overflow-wrap:anywhere}#itemCount{font-size:12px;color:var(--muted);margin:4px 0 8px}
+#rows{min-height:180px}.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.row b{display:none}
+.choice{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:3px;min-width:0;min-height:96px;height:clamp(96px,12vw,134px);padding:6px 3px;background:#fdfdf8;border:1px solid #adbcad;border-radius:5px;overflow:hidden;box-shadow:inset 0 1px 0 white}
+.choice canvas{display:block;min-height:0;flex:1;width:100%;max-width:100%;object-fit:contain}.choice span{font-size:12px;line-height:1.15;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+.choice[aria-pressed=true]{border:2px solid #2a8359;background:#e5f4dd}.choice[aria-pressed=true]:after{content:'착용';position:absolute;right:2px;top:2px;border-radius:3px;background:#27634b;color:white;padding:2px 4px;font-size:10px}
+.choice[data-locked=true]{background:#e7e9e2;border-style:dashed;color:#536258}.choice[data-locked=true] canvas{opacity:.68}.choice[data-locked=true]:before{content:'미획득';position:absolute;left:3px;top:3px;background:#56635c;color:white;padding:2px 4px;border-radius:3px;font-size:9px;z-index:1}
+#emptyItems{padding:30px 8px;text-align:center;color:var(--muted);line-height:1.6}
+#rows{--tile:clamp(96px,10vw,114px);max-height:calc(3 * var(--tile) + 12px);overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-gutter:stable;scrollbar-color:#739585 #dae6d8;border-radius:6px;background:#dae6d8}
+#rows .choice{height:var(--tile);scroll-snap-align:start;scroll-snap-stop:always}
+#rows .row{grid-template-columns:repeat(5,minmax(0,1fr))}
+#rows .row[hidden],#rows .choice[hidden],#rows:empty{display:none}
+#rows:focus-visible{outline:3px solid #337c67}
+#rows .choice span{margin-top:auto}
+@media(max-width:980px){#rows .row{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:420px){#rows .row{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.legend{margin-top:12px;padding:8px;border-top:1px solid #c4d1c3;color:var(--muted);font-size:12px;line-height:1.6}
+footer{position:sticky;bottom:0;z-index:4;background:#f1f5ec;border:1px solid #9fb3a4;border-radius:8px 8px 0 0;margin-top:12px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -3px 12px #263e3612}
+footer small{min-width:0;overflow-wrap:anywhere}#save{flex-shrink:0;background:var(--green);border-color:var(--green);color:white;font-weight:800;padding:8px 22px}#save:hover:not(:disabled){background:#1c513d}
+#loadStatus{display:flex;align-items:center;gap:8px;justify-content:center;margin:0 0 10px;min-height:22px;flex-wrap:wrap}#message{color:var(--muted);font-size:12px;text-align:center}#retry{font-size:12px}
+#goalDialog{width:min(390px,92vw);max-height:90dvh;padding:0 18px 18px;border:1px solid #6f9a7d;border-radius:9px;color:var(--ink);background:var(--paper);box-shadow:0 16px 55px #102d2840;word-break:keep-all;overflow-wrap:anywhere}#goalDialog::backdrop{background:#132e32a6}.goalTop{display:flex;align-items:center;justify-content:space-between;padding:12px 0;color:var(--green);font-size:14px}#goalClose{width:44px;font-size:24px}#goalItem{font-size:22px;margin:0 0 12px}#goalGame{display:block;background:#dceadd;padding:9px;border-radius:5px}#goalText{margin:12px 0 0;line-height:1.65}
+@media(max-width:760px){main{width:calc(100% - 16px);padding-top:8px}.layout{grid-template-columns:minmax(0,1fr)}.equipment-grid{min-height:280px;grid-template-rows:repeat(5,minmax(50px,1fr));grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr)}.stage-body,.inventory-body{padding:9px}.choice{height:106px}.panel-title{padding:8px 10px}}
+@media(max-width:380px){.equipment-grid{gap:4px}.equip-slot{padding:4px}.equip-slot span{font-size:11px}.row{gap:4px}.choice span{font-size:11px}.choice{height:90px}.inventory-nav button{font-size:12px}}
+.equip-slot{display:grid;grid-template-columns:minmax(0,36px) minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:5px;row-gap:2px;padding:5px}.equip-slot .equip-art{grid-row:1/3;grid-column:1;width:100%;height:36px;object-fit:contain;background:#edf1e7;border:1px solid #c8d3c3;border-radius:4px}.equip-slot strong,.equip-slot span{grid-column:2}.equip-slot[data-kind="achievement"] .equip-art{border-color:#bca15e}.equip-slot[data-kind="basic"] .equip-art{border-color:#98b39b}
+.choice[data-kind="achievement"]{box-shadow:inset 0 2px #c8ac68}.choice[data-kind="basic"]{box-shadow:inset 0 2px #91b99a}
+#itemDetail{font-size:12px;white-space:nowrap;min-height:44px}#goalArt{display:block;width:116px;height:91px;object-fit:contain;margin:0 auto 10px;background:#e8eee2;border:1px solid #b6c6b4;border-radius:6px}#goalKind{font-size:12px;color:var(--muted);margin-bottom:5px}#goalState{font-size:13px;color:var(--green);margin-top:9px}#goalApply{width:100%;margin-top:14px;background:var(--green);color:white;border-color:var(--green)}
+@media(max-width:760px){.equipment-grid{grid-template-rows:repeat(5,minmax(66px,1fr))}.equip-slot{grid-template-columns:minmax(0,1fr);grid-template-rows:12px 29px auto;justify-items:center;text-align:center;gap:2px;padding:3px}.equip-slot strong,.equip-slot span{grid-column:1}.equip-slot strong{grid-row:1;font-size:10px}.equip-slot .equip-art{grid-column:1;grid-row:2;width:38px;height:29px}.equip-slot span{grid-row:3;font-size:10px}.equip-slot{min-height:66px}.doll canvas{height:89%}}
+#goalProgress{margin-top:12px;padding:10px;background:#e5ede1;border:1px solid #b5c6b1;border-radius:6px;font-size:13px}#goalProgress p{margin:5px 0}#goalProgress progress{display:block;width:100%;height:10px;accent-color:var(--green)}#goalLaunch{width:100%;margin-top:8px;min-height:44px;font-weight:700}#goalProgress[hidden],#goalLaunch[hidden]{display:none}
+#backEquipment{display:none}#selected{min-width:0}.equip-slot span{min-width:0}.wardrobe,.stage{scroll-margin-top:8px}
+@media(max-width:760px){#backEquipment{display:inline-flex;align-items:center;justify-content:center;font-size:12px;min-height:44px;padding:5px 9px}.wardrobe .panel-title{flex-wrap:wrap}.inventory-body .bar{flex-wrap:wrap}.inventory-body #itemDetail{white-space:normal}.equip-slot span{font-size:11px}.equip-slot{grid-template-rows:13px 29px auto}}
+/* RPG wardrobe refresh: compact icon slots, a larger fitting stage, shared Kidscade colors. */
+:root{--ink:#29263d;--muted:#655e78;--edge:#d0c9e2;--paper:#faf9ff;--green:#6544c7;--deep:#35304c;--gold:#d7ab58}
+body{background:#eeebf6}main{width:min(1200px,calc(100% - 24px));padding-top:12px}
+.wardrobe-header{padding:4px 3px 9px}.wardrobe-header small{color:#7567a4;font-size:10px;letter-spacing:.14em}
+.wallet{border:1px solid #d8c6a0;background:#fff9ea;color:#79531a;border-radius:9px;padding:9px 13px;font-size:15px;font-weight:900}
+.layout{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px}
+.stage,.wardrobe{border:1px solid #c6bddc;border-radius:14px;box-shadow:0 6px 20px #30224d12;background:var(--paper)}
+.panel-title{background:var(--deep);padding:12px 14px}.panel-title small{color:#d5cbe9;letter-spacing:0}
+.stage-body,.inventory-body{padding:12px}
+.equipment-grid{grid-template-columns:minmax(56px,76px) minmax(0,1fr) minmax(56px,76px);grid-template-rows:repeat(5,minmax(60px,1fr));gap:6px;min-height:344px}
+.equip-slot{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:12px minmax(26px,1fr);justify-items:center;align-items:center;gap:2px;padding:4px;text-align:center;min-height:60px;border-radius:7px;background:#f6f4fb;border-color:#cfc6e1}
+.equip-slot strong{grid-column:1;grid-row:1;font-size:10px;white-space:nowrap;color:#615a78}
+.equip-slot .equip-art{grid-column:1;grid-row:2;width:100%;height:100%;max-height:44px;min-height:0;background:#eeeaf7;border-color:#d9d1e9}
+.equip-slot span{position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.equip-slot[aria-pressed=true]{border-color:#7654d8;background:#eee8ff}
+.equip-slot[data-kind="achievement"] .equip-art{border-color:#b795cf}
+.doll{background:radial-gradient(ellipse at 50% 28%,#fefcff 0%,#eee8ff 56%,#d9d1f0 100%);border-color:#cfc2ec;border-radius:10px}
+.doll:before{background:#9b8bbd55}.doll canvas{height:92%;bottom:5%}
+button:hover:not(:disabled){background:#f0ebff;border-color:#8c70da}
+.inventory-nav{display:flex;flex-wrap:wrap;gap:5px;border-color:#e1dbea;padding-bottom:9px}
+.inventory-nav button{flex:1 1 65px;min-width:0;padding:6px 5px;font-weight:800}
+.inventory-nav button[aria-pressed=true]{background:#6544c7;border-color:#6544c7}
+#seasonGear{width:auto;margin:0;white-space:normal;font-size:12px;background:#fff5dc;border:1px solid #d6b97e;color:#79531a}
+.item-heading{gap:6px}#selected{color:#3d325c;font-size:14px;font-weight:900}#itemCount{margin:4px 0 9px}
+#itemDetail{background:#f5f1ff;border-color:#d0c5ee}
+#rows{background:#e7e2f1;border:1px solid #d5cde7;padding:4px;max-height:calc(3 * var(--tile) + 12px);scrollbar-color:#a594c9 #e7e2f1;scroll-snap-type:y proximity}
+#rows .row{gap:6px}.choice{background:#fff;border-color:#d2cbdf;border-radius:7px;box-shadow:inset 0 1px white}
+.choice[data-kind="basic"]{box-shadow:inset 0 2px #a6a2b2}.choice[data-kind="achievement"]{box-shadow:inset 0 2px #946fc7;border-color:#b8a0d7}
+.choice[aria-pressed=true]{border:2px solid #397d60;background:#edf9f0}.choice[data-locked=true]{background:#f0eef4;color:#696377}
+.choice[data-locked=true] canvas{opacity:.74}
+.legend{border-color:#e1dbea;padding:7px 0 0;margin-top:10px}.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:10px;font-weight:800}
+.legend span:before{content:"";width:10px;height:10px;border:1px solid #a6a2b2;border-radius:3px;background:#f2eff5}
+.legend .key-achievement:before{background:#e9def8;border-color:#946fc7}.legend .key-locked:before{border-style:dashed;background:#f0eef4}
+.motion{border-color:#e1dbea}footer{flex-wrap:wrap;background:#faf9ff;border-color:#d0c9e2;border-radius:12px 12px 0 0}
+.footer-tools{display:flex;gap:5px;flex-wrap:wrap}.footer-tools button{font-size:12px;min-height:44px;padding:5px 9px}
+footer small{flex:1}#save{background:#6544c7;border-color:#6544c7}#save:hover:not(:disabled){background:#5235ac}
+#goalDialog{border-color:#b8a9d8;background:#faf9ff;box-shadow:0 16px 55px #30224d40}
+#goalArt,#goalGame,#goalProgress{background:#eeeaf7;border-color:#d5cde7}
+.mobile-fitting{display:none}
+@media(min-width:761px){.stage{position:sticky;top:8px}}
+@media(max-width:760px){
+ main{width:calc(100% - 16px)}.layout{grid-template-columns:minmax(0,1fr)}
+ .equipment-grid{grid-template-columns:minmax(48px,66px) minmax(0,1fr) minmax(48px,66px);grid-template-rows:repeat(5,minmax(54px,1fr));min-height:294px}
+ .equip-slot{min-height:54px;grid-template-rows:12px minmax(24px,1fr)}
+ .stage-body,.inventory-body{padding:9px}
+ .mobile-fitting{display:flex;align-items:center;gap:9px;padding:5px 9px;margin:0 0 9px;border:1px solid #d5cde7;background:#f0ebfb;border-radius:8px;min-height:76px}
+ .mobile-fitting canvas{width:42px;height:66px;object-fit:contain;flex:none}
+ .mobile-fitting div{min-width:0;display:grid;gap:3px;font-size:12px}
+ .mobile-fitting span{overflow-wrap:anywhere;color:var(--muted)}
+ footer{gap:6px}footer small{order:3;flex-basis:100%;font-size:11px}#save{margin-left:auto;padding:8px 12px}
+}
+</style>
+<main>
+<header class="wardrobe-header"><div><small>MY WARDROBE</small><h1>캐릭터 꾸미기</h1></div><div class="wallet" id="spBalance" hidden aria-live="polite"></div></header>
+<div id="loadStatus"><p id="message" role="status">그림을 불러오고 있어요.</p><button id="retry" type="button" hidden>다시 불러오기</button></div>
+<div class="layout">
+<section class="stage" id="equipmentPanel" aria-label="캐릭터 미리보기">
+<div class="panel-title"><h2>내 캐릭터</h2><small>착용 장비</small></div>
+<div class="stage-body">
+<div class="bar"><span class="tag">착용 부위를 눌러 바꾸세요</span><button id="pause" aria-label="자동 동작 정지" title="자동 동작 정지">Ⅱ</button></div>
+<div class="equipment-grid"><div id="tabs" role="group" aria-label="착용 부위"></div><div class="doll"><canvas id="hero" width="688" height="1080" role="img"></canvas></div></div>
+
+<details class="motion"><summary>동작 미리보기</summary><div class="poses"><button id="wave">손 흔들기</button><button id="bow">인사</button><button id="jump">폴짝!</button><button id="wink">윙크</button></div>
+<div class="try"><select id="mode" aria-label="게임 동작"><option value="walk">걷기</option><option value="run">달리기</option><option value="attack">공격</option><option value="hurt">피격</option><option value="sit">앉기</option><option value="pickup">줍기</option><option value="dead">쓰러지기</option><option value="victory">승리</option></select><label><input id="gear" type="checkbox">장비</label><button id="play">동작 보기</button></div></details></div></section>
+<section class="wardrobe" id="inventoryPanel" aria-label="인벤토리 및 도감">
+<div class="panel-title"><h2>인벤토리</h2><button id="backEquipment" type="button">장비창 ↑</button></div>
+<div class="inventory-body">
+<div class="inventory-nav" role="group" aria-label="아이템 보기"><button id="owned">내 옷장</button><button id="all">도감</button><button id="locked">미획득</button><button id="seasonGear" type="button" hidden>시즌 상점</button></div>
+<div class="mobile-fitting"><canvas id="mobileHero" width="138" height="216" aria-hidden="true"></canvas><div><strong>코디 미리보기</strong><span id="mobileSelection"></span></div></div>
+<div class="bar item-heading"><span id="selected"></span><button id="itemDetail" type="button">아이템 정보</button></div>
+<p id="itemCount" aria-live="polite"></p><div id="rows"></div><p id="emptyItems" hidden></p>
+<p class="legend"><span class="key-basic">기본</span><span class="key-achievement">업적 보상</span><span class="key-locked">미획득</span><br>아이템을 눌러 착용하거나 획득 조건을 확인해요.</p>
+</div></section></div>
+<footer><div class="footer-tools"><button id="undo" disabled>되돌리기</button><button id="random">랜덤 코디</button><button id="a" title="기본 코디로 변경">기본 코디</button></div><small id="saveInfo">코디를 변경하면 저장해 주세요.</small><button id="save">코디 저장</button></footer>
+</main>
+<dialog id="goalDialog" aria-labelledby="goalItem" aria-describedby="goalGame goalText">
+ <div class="goalTop">아이템 정보
+  <button id="goalClose" type="button" aria-label="획득 조건 닫기" autofocus>×</button>
+ </div>
+ <img id="goalArt" alt="" hidden>
+ <p id="goalKind"></p><h2 id="goalItem"></h2>
+ <strong id="goalGame"></strong>
+ <p id="goalText"></p><p id="goalState"></p><div id="goalProgress" hidden></div><button id="goalLaunch" type="button" hidden>게임 도전하기</button><button id="goalApply" type="button" hidden>착용하기</button>
+</dialog>
+<script src="app/features/avatar/avatar-v4-runtime.js?v=3"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), hero=$('hero'), ctx=hero.getContext('2d');
+const runtime=window.KidscadeAvatarV4;
+if(!runtime){
+ $('message').textContent='꾸미기 기능을 불러오지 못했어요.';
+ $('retry').hidden=false;$('retry').onclick=()=>location.reload();
+ throw new Error('V4 runtime unavailable');
+}
+const {groups,blank,atlas,boxes,dyed,hair,portrait,facewear,hat,wings,upperGarment,bottom,shoes}=runtime;
+const key='kidscade-v4-fitting-v1';
+const connected=new URLSearchParams(location.search).get('mode')==='account'&&window.parent!==window;
+let category=0,ready=false,bootTask=null,filter=connected?'owned':'all';
+const signedIn=()=>connected&&!!window.parent.KidscadeAccount?.account;
+const saveHint=()=>signedIn()?'저장하면 프로필과 게임에 적용돼요.':'로그인하면 다른 기기에서도 코디를 사용할 수 있어요. 지금은 이 기기에 저장돼요.';
+const controlIds=['a','random','undo','pause','wave','bow','jump','wink','play','mode','gear','save','owned','all','locked','itemDetail'];
+function setBusy(busy){for(const id of controlIds)$(id).disabled=busy;}
+const policy=connected?window.parent.KidscadeAvatarRewards:null;
+const allowed=(i,j)=>!connected || (policy?.canWear?.(i,j) ?? j<(i<6?2:1));
+const choices=i=>groups[i].slice(1).map((_,j)=>j).filter(j=>allowed(i,j));
+function setFilter(mode){filter=mode;refresh()}
+$('goalClose').onclick=()=>$('goalDialog').close();
+function itemKind(i,j){return j<(i<6?2:1)?'basic':policy?.getReward?.(i,j)?'achievement':'other'}
+function explain(i,j){
+ const reward=policy?.getReward?.(i,j),kind=itemKind(i,j),wearable=allowed(i,j);
+ const game=window.parent.KidscadeCatalog?.games?.find(g=>g.id===reward?.gameId);
+ $('goalKind').textContent=groups[i][0]+' · '+(kind==='basic'?'기본 아이템':kind==='achievement'?'업적 보상':connected?'획득 정보 확인':'체험 아이템');
+ $('goalItem').textContent=groups[i][j+1];
+ $('goalGame').textContent=game?.title||reward?.gameId||(kind==='basic'?'기본 지급':'새싹 옷장');
+ $('goalText').textContent=reward?.condition||(kind==='basic'?'처음부터 사용할 수 있어요.':!connected?'독립 옷장에서는 자유롭게 체험할 수 있어요.':'획득 조건이 아직 확인되지 않았어요.');
+ $('goalState').textContent=state[i]===j?'현재 착용 중':wearable?(connected?'착용 가능':'체험 가능'):'미획득 · 조건 달성 후 착용 가능';
+ const progress=$('goalProgress'),launch=$('goalLaunch');
+ progress.replaceChildren();progress.hidden=true;launch.hidden=true;launch.onclick=null;
+ if(reward&&connected){
+  const api=window.parent.KidscadeAchievements;
+  const account=window.parent.KidscadeAccount?.account;
+  if(account?.role==='student'){
+   progress.hidden=false;
+   try{
+    const result=api&&policy?.progressFor?.(i,j,{achievementState:api.loadAchievementState(),definitionFor:api.getDefinition});
+    const goals=result?.goals||[];
+    if(!goals.length)progress.textContent='업적 진행 상태를 확인할 수 없어요.';
+    else{
+     const summary=document.createElement('strong');summary.textContent='필요 업적 '+goals.filter(g=>g.complete).length+' / '+goals.length+' 달성';progress.append(summary);
+     for(const goal of goals){
+      const line=document.createElement('p');line.textContent=goal.title+' · '+(!goal.supported?'확인 불가':goal.complete?'달성':goal.target?goal.value+' / '+goal.target+' · 미달성':'미달성');progress.append(line);
+      if(goal.supported&&goal.target){const meter=document.createElement('progress');meter.max=goal.target;meter.value=goal.value;meter.setAttribute('aria-label',goal.title+' 진행값');progress.append(meter)}
+     }
+    }
+   }catch{progress.textContent='업적 진행 상태를 확인할 수 없어요.'}
+  }
+  const registered=window.parent.KidscadeGames?.get?.(reward.gameId);
+  if(registered&&!registered.disabled&&registered.href&&registered.href!=='#'&&typeof window.parent.KidscadePlay?.open==='function'){
+   launch.hidden=false;launch.textContent=(game?.title||registered.title||'게임')+' 도전하기';
+   launch.onclick=()=>{
+    if(runtime.encode(state)!==savedCode&&!confirm('저장하지 않은 코디 변경 내용이 사라져요. 게임으로 이동할까요?'))return;
+    window.parent.postMessage({type:'kidscade:avatar-v4-launch-goal',slot:i,option:j},location.origin);
+   };
+  }
+ }
+ const art=iconData(i,j);$('goalArt').hidden=!art;if(art)$('goalArt').src=art;else $('goalArt').removeAttribute('src');
+ const apply=$('goalApply');apply.hidden=!wearable||state[i]===j;
+ apply.onclick=()=>{if(!allowed(i,j))return;$('goalDialog').close();choose(state.map((v,k)=>i===k?j:v))};
+ if(!$('goalDialog').open)$('goalDialog').showModal();
+}
+let state=blank(),savedCode='',historyList=[],paused=matchMedia('(prefers-reduced-motion: reduce)').matches,action='',start=0,raf=0;
+const msg=t=>$('message').textContent=t;
+function pose(t){
+ if(action&& !['bow','jump','wink','wave'].includes(action)){
+  const loop=['walk','run'].includes(action),duration=action==='run'?640:960;
+  const frame=Math.floor(Math.max(0,t-start)*8/duration);
+  if(frame<(loop?24:10))return runtime.motionPose(action,loop?frame%8:Math.min(7,frame));
+  action=''
+ }
+ const elapsed=t-start, phase=Math.max(0,elapsed)/(action==='wave'?1500:action==='bow'?950:640);
+ if(phase>=1)action='';
+ const wave=action?Math.sin(Math.PI*phase):0;
+ const ramp=Math.min(1,phase*4,(1-phase)*4);
+ const raise=action==='wave'?ramp*ramp*(3-2*ramp):0;
+ return {raise,swing:raise*.4*Math.sin(phase*Math.PI*8),breath:paused?0:4*Math.sin(t/490),bow:action==='bow'?wave*wave:0,
+ lift:action==='jump'?110*4*phase*(1-phase):0,blink:!paused&&t%3600<125,wink:action==='wink'};
+}
+function paint(t){
+ if(!ready)return;
+ const p=pose(t);
+ if($('gear').checked)p.props={weapon:true,shield:true};
+ if(connected)p.seasonGear=window.KidscadeSeasonGear;
+ runtime.render(ctx,state,p,true);
+ // Reuse the frame already rendered for the small mobile fitting preview.
+ const mini=$('mobileHero');
+ if(mini?.getClientRects().length && matchMedia('(max-width:760px)').matches){
+  const c=mini.getContext('2d');c.clearRect(0,0,mini.width,mini.height);
+  c.drawImage(hero,0,0,mini.width,mini.height);
+ }
+}
+document.addEventListener('kidscade:season-gear',()=>{if(paused)paint(performance.now())});
+function tick(t){paint(t);raf=(!paused||action)?requestAnimationFrame(tick):0}
+function preview(c,i,j){
+ const [h,f,m]=state;
+ c.save();c.clearRect(0,0,230,180);c.translate(115,90);
+ if(i===0){
+  const z=j>=16?.30:j%2 ? .30 : .40;c.scale(z,z);c.translate(0,j>=16?118:j%2?108:201);
+  runtime.styleHair(c,j,true);portrait(c,j,f,m,false,false)
+ }else if(i===1||i===2||i===7){
+  c.scale(.74,.74);c.translate(28,i===2?52:79);portrait(c,h,i===1?j:f,i===2?j:m,false,false);
+  if(i===7)facewear(c,j)
+ }else if(i===3){c.scale(.55,.55);c.translate(0,-145);runtime.shirt(c,j)}
+ else if(i===4){c.scale(.74,.74);c.translate(0,-275);dyed(c,j,k=>bottom(c,k))}
+ else if(i===5){c.translate(8,-49);if(j<16)dyed(c,j,k=>shoes(c,k));else for(const x of [-52,52]){c.save();c.translate(x,0);runtime.boot(c,j-16);c.restore()}}
+ else if(i===6){c.scale(.36,.36);c.translate(0,226);portrait(c,h,f,m,false,false);runtime.fittedHat(c,j,h)}
+ else if(i===9){if(j){c.scale(2,2);c.translate(0,-21);runtime.glove(c,j)}}
+ else{c.scale(.36,.36);c.translate(0,-174);wings(c,j)}
+ if(i>=6&&!j){
+  c.resetTransform();c.clearRect(0,0,230,180);c.translate(115,90);
+  c.beginPath();c.arc(0,0,44,0,7);c.moveTo(-31,31);c.lineTo(31,-31);
+  c.lineWidth=8;c.strokeStyle='#78968a';c.stroke()
+ }
+ c.restore()
+}
+// Reuse the actual preview renderer with two small, detached scratch buffers.
+const equipIcons=new Map();
+let iconScratch=null,iconOutput=null;
+function visualKey(i,j){return [i,j,...(i===0?state.slice(1,3):[1,2,6,7].includes(i)?state.slice(0,3):[])].join(':')}
+function iconData(i,j){
+ try{
+  const key=visualKey(i,j),cached=equipIcons.get(i);
+  if(cached?.key===key)return cached.src;
+  if(!iconScratch){iconScratch=document.createElement('canvas');iconScratch.width=230;iconScratch.height=180}
+  if(!iconOutput){iconOutput=document.createElement('canvas');iconOutput.width=92;iconOutput.height=72}
+  const c=iconScratch.getContext('2d'),out=iconOutput.getContext('2d');
+  preview(c,i,j);out.clearRect(0,0,92,72);out.drawImage(iconScratch,0,0,92,72);
+  const src=iconOutput.toDataURL('image/png');
+  if(j===state[i])equipIcons.set(i,{key,src});
+  return src;
+ }catch{
+  if(iconScratch){iconScratch.width=0;iconScratch=null}
+  if(iconOutput){iconOutput.width=0;iconOutput=null}
+  return '';
+ }
+}
+function updateEquipmentArt(tab,i){
+ const img=tab.querySelector('.equip-art'),src=iconData(i,state[i]);
+ img.hidden=!src;if(src&&img.getAttribute('src')!==src)img.src=src;
+ tab.dataset.kind=itemKind(i,state[i]);
+}
+$('itemDetail').onclick=()=>explain(category,state[category]);
+let scrollFrame=0;
+const shelf=$('rows');
+shelf.tabIndex=0;shelf.setAttribute('aria-label','아이템 목록 · 위아래로 스크롤');
+function paintShelf(){
+ const box=shelf.getBoundingClientRect();
+ const row=shelf.querySelector('.row:not([hidden])');
+ if(!row)return;
+ row.querySelectorAll('button').forEach((el,j)=>{
+  const pos=el.getBoundingClientRect();
+  let canvas=el.querySelector('canvas');
+  if(el.hidden||pos.bottom<=box.top||pos.top>=box.bottom){
+   if(canvas){canvas.width=canvas.height=0;canvas.remove()}
+   return;
+  }
+  if(!canvas){
+   canvas=document.createElement('canvas');canvas.width=230;canvas.height=180;
+   canvas.setAttribute('aria-hidden','true');el.prepend(canvas);
+  }
+  const key=visualKey(category,j);
+  if(canvas.dataset.previewKey!==key){preview(canvas.getContext('2d'),category,j);canvas.dataset.previewKey=key}
+ });
+}
+function queueShelf(){if(!scrollFrame)scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;paintShelf()})}
+shelf.addEventListener('scroll',queueShelf,{passive:true});
+window.addEventListener('resize',queueShelf);
+shelf.addEventListener('wheel',e=>{
+ if(e.ctrlKey||Math.abs(e.deltaY)<40&&e.deltaMode===0||!e.deltaY||shelf.scrollHeight<=shelf.clientHeight)return;
+ const step=(shelf.querySelector('.row:not([hidden]) .choice:not([hidden])')?.offsetHeight||96)+6;
+ const dest=shelf.scrollTop+Math.sign(e.deltaY)*step;
+ if(dest<0&&shelf.scrollTop<=0||dest>shelf.scrollHeight-shelf.clientHeight&&shelf.scrollTop+shelf.clientHeight>=shelf.scrollHeight-1)return;
+ e.preventDefault();shelf.scrollTop=dest;
+},{passive:false});
+for(const mode of ['owned','all','locked'])$(mode).onclick=()=>setFilter(mode);
+function updateSaveInfo(){
+ $('saveInfo').textContent=runtime.encode(state)!==savedCode?'코디 변경 사항 · 저장해 주세요.':saveHint();
+}
+function refresh(){
+ const owned=choices(category),ownedSet=new Set(owned);
+ const ids=filter==='owned'?owned:groups[category].slice(1).map((_,j)=>j).filter(j=>filter==='all'||!ownedSet.has(j));
+ const visible=new Set(ids);
+ for(const mode of ['owned','all','locked'])$(mode).setAttribute('aria-pressed',String(mode===filter));
+ $('itemCount').textContent=groups[category][0]+' · 보유 '+owned.length+' / '+(groups[category].length-1)+' · 표시 '+ids.length;
+ $('emptyItems').hidden=ids.length!==0;
+ $('emptyItems').textContent=filter==='locked'?'미획득 아이템이 없어요.':'표시할 아이템이 없어요.';
+ document.querySelectorAll('.row').forEach((r,i)=>{
+  r.hidden=i!==category;
+  const tab=$('tabs').children[i];tab.setAttribute('aria-pressed',String(!r.hidden));
+  tab.title=groups[i][state[i]+1];tab.lastChild.textContent=tab.title;tab.setAttribute('aria-label',groups[i][0]+' · '+tab.title);updateEquipmentArt(tab,i);
+  r.querySelectorAll('button').forEach((el,j)=>{
+   el.setAttribute('aria-pressed',String(state[i]===j));
+   el.hidden=!visible.has(j)||r.hidden;
+   let canvas=el.querySelector('canvas');
+   if(el.hidden||r.hidden){
+    if(canvas){canvas.width=canvas.height=0;canvas.remove()}
+    return;
+   }
+   // Hidden choices are never painted or queried for ownership. Click/save still check live policy.
+   const locked=!ownedSet.has(j);
+   el.dataset.locked=String(locked);el.dataset.kind=itemKind(i,j);
+   if(locked)el.setAttribute('aria-haspopup','dialog');else el.removeAttribute('aria-haspopup');
+  })
+ });
+ const viewKey=category+':'+filter;
+ if(shelf.dataset.view!==viewKey){
+  shelf.dataset.view=viewKey;shelf.scrollTop=0;
+  const active=shelf.querySelector('.row:not([hidden]) button[aria-pressed="true"]:not([hidden])');
+  if(active)shelf.scrollTop=active.getBoundingClientRect().top-shelf.getBoundingClientRect().top;
+ }
+ paintShelf();
+ $('selected').textContent=groups[category][0]+' · '+groups[category][state[category]+1];
+ $('mobileSelection').textContent=$('selected').textContent;
+ updateSaveInfo();
+ hero.setAttribute('aria-label',state.map((v,i)=>groups[i][v+1]).join(', '));
+ $('undo').disabled=!historyList.length;
+ $('pause').textContent=paused?'▶':'Ⅱ';
+ $('pause').title=paused?'자동 동작 재생':'자동 동작 정지';
+ $('pause').setAttribute('aria-label',$('pause').title);
+ if(!raf)tick(performance.now())
+}
+function choose(next){
+ if(String(next)===String(state))return;
+ historyList.push(state);if(historyList.length>30)historyList.shift();
+ state=next;action='';refresh();msg(saveHint())
+}
+function options(){
+ groups.forEach(([name,...labels],i)=>{
+  const tab=document.createElement('button');tab.className='equip-slot';
+  const label=document.createElement('strong'),value=document.createElement('span'),art=document.createElement('img');art.className='equip-art';art.alt='';art.hidden=true;label.textContent=name;tab.append(art,label,value);
+  tab.onclick=event=>{category=i;refresh();if(event?.isTrusted&&matchMedia('(max-width:760px)').matches)$('inventoryPanel').scrollIntoView({block:'start'});};$('tabs').append(tab);
+  const row=document.createElement('div');row.className='row';row.setAttribute('role','group');row.setAttribute('aria-label',name);row.innerHTML='<b>'+name+'</b>';
+  labels.forEach((label,j)=>{
+   const btn=document.createElement('button');btn.className='choice';btn.innerHTML='<span>'+label+'</span>';
+   btn.setAttribute('aria-label',label);
+   btn.onclick=()=>allowed(i,j)?choose(state.map((v,k)=>i===k?j:v)):explain(i,j);
+   btn.oncontextmenu=event=>{event.preventDefault();explain(i,j)};row.append(btn)
+  });$('rows').append(row)
+ })
+}
+function bindControls(){
+ $('backEquipment').onclick=()=>$('equipmentPanel').scrollIntoView({block:'start'});
+ $('a').onclick=()=>choose(blank());
+ $('random').onclick=()=>{
+  const next=connected?groups.map((_,i)=>{const pool=choices(i);return pool[Math.floor(Math.random()*pool.length)]}):groups.map(row=>Math.floor(Math.random()*(row.length-1)));
+  if(String(next)===String(state)){
+   const pool=choices(category);next[category]=pool[(pool.indexOf(next[category])+1)%pool.length];
+  }
+  choose(next)
+ };
+ $('undo').onclick=()=>{if(historyList.length){state=historyList.pop();refresh();msg('이전 코디로 돌아왔어요.')}};
+ $('pause').onclick=()=>{paused=!paused;action='';refresh()};
+ for(const id of ['bow','jump','wink','wave'])$(id).onclick=()=>{action=id;start=performance.now();if(!raf)tick(start)};
+ $('play').onclick=()=>{action=$('mode').value;start=performance.now();if(!raf)tick(start)};
+ $('gear').onchange=()=>paint(performance.now());
+ $('save').onclick=()=>{
+  const locked=state.findIndex((j,i)=>!allowed(i,j));
+  if(locked>=0)return explain(locked,state[locked]);
+  const code=runtime.encode(state);
+  if(connected){window.parent.postMessage({type:'kidscade:avatar-v4-save',code},location.origin);msg('새 아바타를 적용하고 있어요.');return}
+  try{localStorage.setItem(key,code);savedCode=code;updateSaveInfo();msg('이 기기에 코디를 저장했어요.')}catch{msg('이 브라우저에서는 저장할 수 없어요.')}
+ };
+ if(connected)window.addEventListener('message',event=>{
+  if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='kidscade:avatar-v4-result')return;
+  if(event.data.ok){try{savedCode=runtime.encode(runtime.decode(localStorage.getItem(runtime.CODE_KEY))||blank())}catch{}}
+  updateSaveInfo();
+  msg(event.data.ok?'새 코디를 적용했어요!':'코디를 적용하지 못했어요. 다시 시도해 주세요.')
+ });
+}
+async function boot(){
+ setBusy(true);$('retry').hidden=true;msg('그림을 불러오고 있어요.');
+ try{
+  await runtime.init();
+  try{state=runtime.decode(localStorage.getItem(connected?runtime.CODE_KEY:key))||blank()}catch{}
+  state=state.map((j,i)=>allowed(i,j)?j:0);savedCode=runtime.encode(state);
+  ready=true;paint(performance.now());
+  // Give the already-painted avatar a frame before creating item previews.
+  await new Promise(resolve=>{
+   const timer=setTimeout(resolve,80);
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(timer);resolve()}));
+  });
+  equipIcons.clear();$('tabs').replaceChildren();$('rows').replaceChildren();options();
+  setBusy(false);refresh();msg(saveHint());
+ }catch(error){
+  ready=false;if(raf)cancelAnimationFrame(raf);raf=0;
+  $('tabs').replaceChildren();$('rows').replaceChildren();setBusy(true);
+  msg('캐릭터를 불러오지 못했어요. 다시 시도해 주세요.');$('retry').hidden=false;
+ }
+}
+bindControls();
+$('retry').onclick=()=>{bootTask=boot()};
+bootTask=boot();
+</script>
+<script src="app/features/avatar/season-gear.js"></script></html>

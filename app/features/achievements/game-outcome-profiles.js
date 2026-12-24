@@ -122,6 +122,8 @@
       'korean_vocab','swipe_spelling','language_arcade','hanja_test','high_body_muscle_lab','math_pi_memory','science_periodic_memory','kor_hand_twist_typing'
     ]),
     run:Object.freeze([
+      'high_corn_maze','probability_dice_survival',
+      'physics_lab',
       'high_one_life','yi_sun_sin','dialect_tour',
       'squid_survival_versus',
       'squid_survival',
@@ -132,6 +134,8 @@
       'tod_emoji_pang','high_emergency_escape','tod_heaven_stairs'
     ]),
     stage:Object.freeze([
+      'hell_departure',
+      'low_parabola_battle',
       'squid_redlight',
       'squid_tug',
       'squid_marbles',
@@ -139,7 +143,7 @@
       'dalgona_trace',
       'squid_memory_bridge',
       'high_ota_typographic_horror','hanja_sichuan','high_code_quest','low_math_number_tower','high_classroom_war_3d','high_rule_lab','low_one_stroke',
-      'tod_hidden_emoji','low_big_puzzle_time','tod_chick_shell','tod_antarctic_exploration',
+      'tod_hidden_emoji','low_big_puzzle_time','picture_slide','tod_chick_shell','tod_antarctic_exploration',
       'tod_emoji_minesweeper','triangle_compare','lab_water_sort','low_rubiks_cube','geo_exorcist',
       'high_history_match','magic_scale','korea_puzzle','laser_angle','code_breaker','sudoku',
       'high_fraction_smith','polygon_area','tod_puzzle_time','tod_puzzle_bobble','toddler_monkey_vines',
@@ -154,7 +158,7 @@
     ]),
     mission:Object.freeze([
       'high_weathercaster_simulator','job_police_car','job_drone_pilot','job_driver_license',
-      'job_scuba_diver','job_internal_medicine','low_cleanup_squad','sim_tidy_king','high_disaster_city','high_haunted_school_exorcist'
+      'job_scuba_diver','job_internal_medicine','low_cleanup_squad','sim_tidy_king','high_disaster_city','high_haunted_school_exorcist','zombie_rescue'
     ]),
     campaign:Object.freeze([
       'high_twelve_island','high_byeokrando_voyage','high_quarantine_17','trivia_school_survival',
@@ -165,10 +169,10 @@
       'high_ecopolis','high_micro_evolution','science_cosmic_growth','korean_farm'
     ]),
     sandbox:Object.freeze([
-      'high_little_world','high_factory_tycoon','gigacity_lite','cube3d'
+      'high_little_world','high_factory_tycoon','gigacity_lite','cube3d','another_earth'
     ]),
     creation:Object.freeze([
-      'high_story_builder','low_sand_art_studio','high_melody_workshop','toddler_photo_coloring',
+      'doodle_aquarium','high_story_builder','low_sand_art_studio','high_melody_workshop','toddler_photo_coloring',
       'high_3d_block_painter','high_little_sculptor','piano_studio','pixel_editor'
     ]),
     collection:Object.freeze([

@@ -13,12 +13,7 @@ function api(){
     .find(v=>v&&typeof v.renderPreviewFrame==='function')||null;
 }
 function staticSource(){
-  const saved=safe(()=>localStorage.getItem(PREVIEW_KEY),'');
-  if(saved&&saved.startsWith('data:image'))return saved;
-  const h=host();
-  const hostSaved=safe(()=>h.localStorage.getItem(PREVIEW_KEY),'');
-  if(hostSaved&&hostSaved.startsWith('data:image'))return hostSaved;
-  return '';
+  return window.KidscadeGameAvatar?.preview()||'';
 }
 function modeFor(src){
   if(/player-hurt\.png/.test(src))return 'hurt';

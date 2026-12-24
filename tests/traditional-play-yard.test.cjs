@@ -1,55 +1,72 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.join(__dirname,'..'),dir=path.join(root,'games','toddler_traditional_play_yard');
+const E=require('../games/toddler_traditional_play_yard/festival-engine.js');
+const html=fs.readFileSync(path.join(dir,'우리나라 전통놀이 마당.html'),'utf8'),game=fs.readFileSync(path.join(dir,'festival-game.js'),'utf8'),art=fs.readFileSync(path.join(dir,'festival-art.js'),'utf8');
+test('catalog and new canvas entry',()=>{const g=JSON.parse(fs.readFileSync(path.join(root,'data','games.json'),'utf8')).games.find(g=>g.id==='toddler_traditional_play_yard');assert.equal(g.age,'toddler');assert.equal(g.genre,'sports');assert.equal(g.difficulty,'easy');assert.match(g.href,/html\?v=10$/);assert.match(html,/canvas id="yard"/);assert.match(html,/game-avatar-bridge/);assert.match(game,/kidscade_game_v2:toddler_traditional_play_yard:yard/);assert.match(game,/wardrobe_goal/);assert.doesNotThrow(()=>new Function(game));assert.doesNotThrow(()=>new Function(art))});
+test('old save and exactly one mastery event, repeat reward',()=>{const s=E.cleanSave({stamps:['tuho','tuho','jegi'],coins:9,soundOn:false});assert.deepEqual(s.stamps,['tuho','jegi']);assert.equal(s.coins,9);assert.equal(s.soundOn,false);assert.deepEqual(E.award(s,'hop'),{first:true,mastery:true});assert.deepEqual(E.award(s,'hop'),{first:false,mastery:false});assert.equal(s.coins,13);assert.equal(E.award(s,'unknown'),null)});
+test('free movement, map boundaries and blocking scenery',()=>{let p={x:90,y:250,dir:1};for(let i=0;i<100;i++)E.move(p,-1,0,.016);assert.ok(p.x>=79);assert.equal(p.dir,-1);p={x:240,y:125,dir:1};for(let i=0;i<100;i++)E.move(p,0,-1,.016);assert.ok(p.y>=119);assert.equal(E.nearest({x:105,y:175}).id,'tuho');assert.equal(E.nearest({x:240,y:205}),null)});
+function flight(s){assert.equal(E.launch(s),true);let r;for(let i=0;i<500&&!r;i++)r=E.stepThrow(s,1/120);return r}
+test('tuho ballistic trajectory can miss, hit both targets and finish',()=>{const s=E.tuho();s.power=.1;assert.equal(flight(s),'miss');s.power=.5;assert.equal(flight(s),'hit');s.aim=-5.3;assert.equal(flight(s),'hit');assert.equal(s.done,true);assert.equal(E.launch(s),false)});
+test('jegi requires position and falling kick window, five consecutive kicks',()=>{const s=E.jegi();assert.equal(E.kick(s,'L'),false);let attempts=0;for(let i=0;i<5000&&!s.done;i++){E.stepJegi(s,1/120,Math.abs(s.jx-s.x)>3?Math.sign(s.jx-s.x):0);if(E.readyKick(s)){assert.equal(E.kick(s,attempts++%2?'R':'L'),true)}}assert.equal(s.score,5);assert.equal(s.done,true);assert.equal(E.kick(s,'L'),false)});
+test('jegi drop resets streak, distant kick misses',()=>{const s=E.jegi();s.score=2;s.z=20;s.vz=-50;s.jx=400;assert.equal(E.kick(s,'R'),false);for(let i=0;i<100;i++)E.stepJegi(s,1/120,0);assert.equal(s.score,0)});
+test('hop stone misses, skip target on outward and return, three rounds',()=>{const s=E.hop();assert.equal(E.throwStone(s,2),true);assert.equal(E.stepHop(s,.5),'miss');for(let n=1;n<=3;n++){assert.equal(s.target,n);assert.equal(E.throwStone(s,n),true);assert.equal(E.stepHop(s,.5),'stone');assert.equal(E.hopJump(s,n),false);const route=E.routeFor(n);assert.ok(!route.includes(n));assert.equal(route.at(-1),0);for(const cell of route){assert.equal(E.hopJump(s,cell),true);assert.ok(E.stepHop(s,.31))}}assert.equal(s.done,true)});
 
-const ROOT = path.resolve(__dirname, '..');
-const html = fs.readFileSync(path.join(ROOT, 'games', 'toddler_traditional_play_yard', '우리나라 전통놀이 마당.html'), 'utf8');
-const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'games.json'), 'utf8'));
-const game = catalog.games.find(item => item.id === 'toddler_traditional_play_yard');
+test('all four scenes render finite coordinates and cache static backgrounds',()=>{let created=0,calls=0;const ctx=()=>new Proxy({measureText:s=>({width:String(s).length*7})},{get:(o,k)=>k in o?o[k]:(...args)=>{assert.ok(!args.some(x=>typeof x==='number'&&!Number.isFinite(x)));calls++}});const win={FestivalEngine:E},doc={createElement:()=>{created++;return{getContext:()=>ctx()}}};new Function('window','document',art)(win,doc);const A=win.FestivalArt,g=ctx();for(let i=0;i<2;i++){A.world(g,E.spots,{x:240,y:207,dir:1},1,true,E.cleanSave({}));const t=E.tuho();E.launch(t);E.stepThrow(t,.03);A.drawTuho(g,t,1);A.drawJegi(g,E.jegi(),1,.1);const h=E.hop();E.throwStone(h,1);E.stepHop(h,.45);E.hopJump(h,2);E.stepHop(h,.15);A.drawHop(g,h,1)}assert.equal(created,4);assert.ok(calls>100)});
 
-test('traditional play yard stays registered as an easy toddler social playground', () => {
-  assert.ok(game);
-  assert.equal(game.age, 'toddler');
-  assert.equal(game.subject, 'social');
-  assert.equal(game.genre, 'sports');
-  assert.equal(game.difficulty, 'easy');
-  assert.match(game.href, /toddler_traditional_play_yard\/우리나라 전통놀이 마당\.html\?v=3/);
+test('local coin shop retains old savings and rejects repeat or unaffordable purchases',()=>{let s=E.cleanSave({stamps:['tuho'],coins:7,decor:['flowers','flowers','unknown']});assert.deepEqual(s.decor,['flowers']);assert.equal(E.buyDecor(s,'flowers'),false);assert.equal(E.buyDecor(s,'lanterns'),true);assert.equal(s.coins,3);assert.equal(E.buyDecor(s,'pavilion'),false);assert.deepEqual(E.cleanSave(s).decor,['flowers','lanterns']);assert.deepEqual(s.stamps,['tuho'])});
+test('villagers stay close to the interaction point, visitors stay in bounds',()=>{for(let t=0;t<60;t+=.2){for(let i=0;i<E.spots.length;i++){let s=E.spots[i],p=E.resident(s,t,i);assert.ok(E.free(p.x,p.y));assert.ok(Math.hypot(p.x-s.x,p.y-s.y)<=15)}for(let i=0;i<2;i++){let p=E.visitor(i,t);assert.ok(E.free(p.x,p.y))}}});
+test('throw drag and predicted landing match actual physics with beginner assistance',()=>{const s=E.tuho();Object.assign(s,E.pullAim(0,38));assert.equal(s.power,.5);const q=E.predict(s);assert.equal(flight(s),'hit');assert.ok(Math.hypot(q.x-s.landing.x,q.y-s.landing.y)<.02);const s2=E.tuho(),radius=E.tolerance(s2);s2.misses=4;assert.ok(E.tolerance(s2)>radius);assert.ok(E.tolerance(s2)<=30);assert.equal(E.pullAim(300,300).aim,-35);assert.equal(E.pullAim(300,300).power,1)});
+test('jegi beginner timing assistance does not grant automatic kicks',()=>{const s=E.jegi();s.z=71;s.vz=-30;assert.equal(E.readyKick(s),false);s.misses=2;assert.equal(E.readyKick(s),true);s.jx=400;assert.equal(E.readyKick(s),false)});
+
+test('world dialogue and shop, cancelled drag and release use real game event handlers',()=>{
+ const nodes=new Map(),events=new Map(),frames=new Map();let clock=0,raf=0,saved=JSON.stringify({coins:8});
+ const el=(tag='DIV')=>{const listeners=new Map();return{set id(v){nodes.set(v,this)},tagName:tag,hidden:false,disabled:false,textContent:'',children:[],style:{},classList:{add(){}},focus(){},append(...xs){this.children.push(...xs)},replaceChildren(...xs){this.children=xs},addEventListener(k,fn){listeners.set(k,fn)},emit(k,e={}){listeners.get(k)?.({pointerId:1,preventDefault(){},...e})},setPointerCapture(){}}};
+ const g={};
+ const doc={hidden:false,getElementById(id){if(!nodes.has(id))nodes.set(id,el());return nodes.get(id)},createElement(tag){return el(tag.toUpperCase())},addEventListener(k,fn){events.set(k,fn)}};
+ const canvas=doc.getElementById('yard');canvas.getContext=()=>g;canvas.getBoundingClientRect=()=>({left:0,top:0,width:480,height:320});
+ const win={FestivalEngine:E,FestivalArt:{world(){},drawTuho(){},drawJegi(){},drawHop(){}},KidscadeGame:{start(){}},addEventListener(k,fn){events.set(k,fn)}};
+ const storage={getItem:()=>saved,setItem:(k,v)=>{saved=v}};
+ new Function('window','document','localStorage','performance','requestAnimationFrame','cancelAnimationFrame','parent','location',game)(win,doc,storage,{now:()=>clock},fn=>{frames.set(++raf,fn);return raf},id=>frames.delete(id),win,{origin:'https://example.test'});
+ const tick=(n=1)=>{for(let i=0;i<n;i++){clock+=33;const tasks=[...frames.values()];frames.clear();tasks.forEach(fn=>fn(clock))}};
+ const get=id=>doc.getElementById(id),button=(id,label)=>get(id).children.find(b=>b.textContent===label);
+ button('controls','장식 상점').onclick();assert.equal(get('conversation').hidden,false);
+ button('conversationActions','꽃 화단 · 3엽전').onclick();assert.equal(JSON.parse(saved).coins,5);assert.deepEqual(JSON.parse(saved).decor,['flowers']);assert.equal(button('conversationActions','꽃 화단 · 설치 완료').disabled,true);
+ get('conversationClose').onclick();assert.equal(get('conversation').hidden,true);
+ canvas.emit('pointerdown',{clientX:105,clientY:160});tick(100);
+ assert.equal(get('conversationTitle').textContent,'나무 아저씨');
+ button('conversationActions','도전하기').onclick();assert.equal(get('sceneTitle').textContent,'투호');
+ canvas.emit('pointerdown',{clientX:240,clientY:251});canvas.emit('pointermove',{clientX:240,clientY:289});canvas.emit('pointercancel');tick();
+ assert.equal(button('controls','던지기').disabled,false);
+ canvas.emit('pointerdown',{clientX:240,clientY:251});canvas.emit('pointermove',{clientX:240,clientY:289});canvas.emit('pointerup',{clientX:240,clientY:289});tick();
+ assert.equal(button('controls','던지기').disabled,true);tick(65);
+ assert.match(get('instruction').textContent,/쏙!/);
+ assert.equal(JSON.parse(saved).coins,5);
 });
 
-test('reworked yard is an explorable space with Kidscade avatar support', () => {
-  assert.match(html, /id="yard"/);
-  assert.match(html, /id="player"/);
-  assert.match(html, /kidscade-avatar-studio-preview/);
-  assert.match(html, /function movePlayer\(/);
-  assert.match(html, /data-game="tuho"/);
-  assert.match(html, /data-game="jegi"/);
-  assert.match(html, /data-game="hop"/);
-});
+test('hop paired rows shorten repetition, offer safe choice and preserve skip rules',()=>{let jumps=0;for(let n=1;n<=3;n++){const rows=E.rowsFor(n);assert.ok(rows.every(row=>row.length&&!row.includes(n)));jumps+=rows.length}assert.equal(jumps,22);const s=E.hop();E.throwStone(s,1);E.stepHop(s,.5);assert.deepEqual(E.nextHop(s),[2,3]);assert.equal(E.hopJump(s,3),true);E.stepHop(s,.31);assert.deepEqual(E.nextHop(s),[4]);assert.equal(E.hopJump(s,2),false)});
+test('hop timing optional, perfect score saved only for full completion',()=>{const s=E.hop(),save=E.cleanSave({coins:5});E.throwStone(s,1);E.stepHop(s,.5);assert.equal(E.hopGrade(s),'good');assert.equal(E.hopJump(s,2),true);E.stepHop(s,.31);assert.equal(s.total,1);assert.equal(s.perfect,0);E.stepHop(s,.8);assert.equal(E.hopGrade(s),'perfect');assert.equal(E.hopJump(s,4),true);E.stepHop(s,.31);assert.equal(s.perfect,1);assert.equal(E.recordHop(save,s),false);while(!s.done){if(!s.stone){E.throwStone(s,s.target);E.stepHop(s,.5)}E.stepHop(s,.8);assert.equal(E.hopJump(s,E.nextHop(s)[0]),true);E.stepHop(s,.31)}assert.equal(s.total,22);assert.equal(s.perfect,21);assert.equal(E.recordHop(save,s),true);assert.equal(E.recordHop(save,s),false);assert.equal(E.cleanSave(save).hopBest,21);assert.equal(save.coins,5)});
 
-test('first phase minigames use three different direct interactions', () => {
-  assert.match(html, /function renderTuho\(/);
-  assert.match(html, /pointerdown',down/);
-  assert.match(html, /function renderJegi\(/);
-  assert.match(html, /data-foot="L"/);
-  assert.match(html, /data-foot="R"/);
-  assert.match(html, /function renderHop\(/);
-  assert.match(html, /stoneDown/);
-  assert.match(html, /elementFromPoint/);
-  assert.match(html, /돌이 있는 칸은 건너뛰어요/);
-});
+test('bonus stamps cannot bypass original mastery and local cup is separate',()=>{const s=E.cleanSave({stamps:['tuho','jegi'],coins:1});assert.deepEqual(E.award(s,'ddakji'),{first:true,mastery:false});assert.deepEqual(E.award(s,'yut'),{first:true,mastery:false});assert.equal(s.stamps.length,2);assert.equal(E.award(s,'hop').mastery,true);assert.deepEqual(E.cleanSave(s).bonusStamps,['ddakji','yut']);assert.equal(s.coins,10)});
+test('ddakji uses aim and impulse and plays real alternating opponent turns',()=>{assert.equal(E.ddakjiImpact(18,.8).flip,true);assert.equal(E.ddakjiImpact(-40,.8).flip,false);assert.equal(E.ddakjiImpact(18,.3).flip,false);assert.equal(E.ddakjiImpact(18,1).flip,false);const s=E.ddakji();for(let i=0;i<2000&&!s.done;i++){if(s.turn==='player'&&!s.flight){s.aim=18;s.clock=.72;assert.equal(E.slamDdakji(s),true);assert.equal(E.slamDdakji(s),false)}E.stepDdakji(s,.033)}assert.equal(s.won,true);assert.equal(s.player,3)});
+test('yut roll faces, extra turns, capture and shortcut route',()=>{const s=E.yut();assert.equal(E.yutRoll(s,()=>.9),true);assert.equal(s.roll,5);assert.equal(E.yutMove(s,0),false);E.stepYut(s,.7);assert.equal(E.yutMove(s,0),true);assert.equal(s.turn,'player');assert.equal(s.pieces.player[0].node,'o5');assert.equal(E.yutPath('o5',3),'centerA');assert.equal(E.yutPath('o10',3),'centerB');s.phase='choose';s.roll=1;s.pieces.npc[0].node='a1';assert.equal(E.yutMove(s,0),true);assert.equal(s.pieces.npc[0].node,'start');assert.equal(s.turn,'player');s.phase='choose';s.roll=1;s.pieces.player[0].node='o20';s.pieces.player[1].node='finish';assert.equal(E.yutMove(s,0),true);assert.equal(s.won,true)});
+test('yut full deterministic simulated matches terminate with a winner',()=>{for(let seed=1;seed<=20;seed++){let state=seed;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};const s=E.yut();for(let i=0;i<15000&&!s.done;i++){if(s.turn==='player'&&s.phase==='roll')E.yutRoll(s,rand);else if(s.turn==='player'&&s.phase==='choose')E.yutMove(s,s.pieces.player[0].node==='finish'?1:0);E.stepYut(s,.2,rand)}assert.equal(s.done,true)}});
+test('cup records only ordered finished events and totals at most fifteen',()=>{const c=E.cup();assert.equal(E.cupRecord(c,'yut',{done:true,won:true}),false);assert.equal(E.cupRecord(c,'tuho',{done:false}),false);for(const [id,s] of [['tuho',{done:true,tries:2}],['jegi',{done:true,misses:0}],['hop',{done:true,perfect:18}],['ddakji',{done:true,won:true,npc:0}],['yut',{done:true,won:true,pieces:{npc:[{node:'start'},{node:'o2'}]}}]])assert.equal(E.cupRecord(c,id,s),true);assert.equal(c.done,true);assert.equal(c.total,15);assert.equal(E.cupRecord(c,'tuho',{done:true,tries:2}),false)});
 
-test('progression unlocks hopscotch after one stamp and grows yard rewards', () => {
-  assert.match(html, /id!=='hop'\|\|state\.stamps\.length>=1/);
-  assert.match(html, /state\.coins\+=3/);
-  assert.match(html, /state\.coins\+=1/);
-  assert.match(html, /decor1/);
-  assert.match(html, /decor2/);
-  assert.match(html, /decor3/);
-});
+test('yut visual trail follows actual shortcuts and remains finite',()=>{assert.deepEqual(E.yutTrail('o5',4),['o5','a1','a2','centerA','a4']);assert.deepEqual(E.yutTrail('o20',5),['o20','finish']);const s=E.yut();s.pieces.player[0].node='o5';s.phase='choose';s.roll=4;assert.equal(E.yutMove(s,0),true);assert.deepEqual(s.moved.path,E.yutTrail('o5',4));E.stepYut(s,.2);assert.equal(s.moved.age,.2)});
+test('paper face persists after successful flip and a miss does not reverse it',()=>{const s=E.ddakji();s.aim=18;s.clock=.72;E.slamDdakji(s);E.stepDdakji(s,.43);assert.equal(s.faceUp,true);assert.equal(s.impact.hit,true);s.flip=0;s.turn='player';s.aim=-40;s.clock=.72;E.slamDdakji(s);E.stepDdakji(s,.43);assert.equal(s.faceUp,true);assert.equal(s.impact.hit,false)});
+test('original audio engine is gesture-gated, music optional and mute stops voices',()=>{const S=require('../games/toddler_traditional_play_yard/festival-sound.js');let created=0,starts=0,stops=0;const param=()=>({value:0,setValueAtTime(){},exponentialRampToValueAtTime(){}});const ctx={state:'running',currentTime:0,destination:{},createGain:()=>({gain:param(),connect(){},disconnect(){}}),createOscillator:()=>({frequency:param(),connect(){},disconnect(){},start(){starts++},stop(){stops++}})};const s=S.create(()=>{created++;return ctx});s.play('win');assert.equal(created,0);assert.equal(starts,0);s.unlock();s.play('win');assert.equal(starts,4);for(let i=0;i<20;i++)s.tick(.05,true);assert.equal(starts,4);s.configure(true,true);for(let i=0;i<20;i++)s.tick(.05,true);assert.ok(starts>4);const before=starts;s.configure(false,true);s.play('win');for(let i=0;i<20;i++)s.tick(.05,true);assert.equal(starts,before);assert.ok(stops>=before);assert.equal(E.cleanSave({}).musicOn,false);assert.equal(E.cleanSave({musicOn:true}).musicOn,true)});
 
-test('traditional play inline runtime compiles', () => {
-  const match = html.match(/<script>([\s\S]*?)<\/script>\s*<\/body>/);
-  assert.ok(match, 'inline game script missing');
-  assert.doesNotThrow(() => new Function(match[1]));
+test('all six scenes draw current profile outfit, recover after load and keep fallback distinct',()=>{
+ const calls=[];let outfit=null,loaded=false;
+ const api={get outfit(){return outfit},isAvailable:()=>loaded,drawPlatform(g,x,y,h,dir,mode,step,code){calls.push({h,mode,code});return loaded}};
+ const ctx=()=>new Proxy({measureText:s=>({width:String(s).length*7})},{get:(o,k)=>k in o?o[k]:(...args)=>{assert.ok(!args.some(x=>typeof x==='number'&&!Number.isFinite(x)))}});
+ const win={FestivalEngine:E,KidscadeGameAvatar:api},doc={createElement:()=>({getContext:()=>ctx()})};
+ new Function('window','document',art)(win,doc);const A=win.FestivalArt,g=ctx();
+ const world=()=>A.world(g,E.spots,{x:240,y:207,dir:1},1,true,E.cleanSave({}));
+ world();assert.equal(A.avatarStatus(),'loading');A.avatarLoadFailed(true);world();assert.equal(A.avatarStatus(),'unavailable');
+ loaded=true;world();assert.equal(calls.at(-1).code,'000000000');assert.equal(A.avatarStatus(),'default');
+ outfit='123456789';calls.length=0;world();A.drawTuho(g,E.tuho(),1);A.drawJegi(g,E.jegi(),1,0);A.drawHop(g,E.hop(),1);A.drawDdakji(g,E.ddakji(),1);A.drawYut(g,E.yut(),1);
+ assert.equal(calls.length,6);assert.ok(calls.every(c=>c.code===outfit&&c.h>=45));assert.equal(A.avatarStatus(),'profile');
+ outfit='x1111111111';world();assert.equal(calls.at(-1).code,outfit);assert.equal(A.avatarStatus(),'profile');
+ loaded=false;world();assert.equal(A.avatarStatus(),'unavailable');
 });

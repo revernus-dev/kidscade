@@ -21,9 +21,14 @@ jobs:
     timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Select checks for this change
+        id: scope
+        run: node scripts/run-ci-tests.cjs --pr --plan
       - name: Install build dependencies
         run: npm install --no-audit --no-fund
       - name: Check main runtime JavaScript syntax
@@ -42,15 +47,11 @@ jobs:
             account-ui-runtime.js \
             account-profile-gate.js \
             sprout-power.js \
-            seed-balance-sync.js \
             playtime-state.js \
-            seed-wallet.js \
             seed-world-meta.js \
             daily-progress.js \
             daily-ui.js \
             achievement-state.js \
-            shop-state.js \
-            shop-ui.js \
             theme-ui.js \
             classroom-war-records.js \
             classroom-war-records-observer.js \
@@ -123,14 +124,50 @@ jobs:
         run: npm run health:strict
       - name: Build Cloudflare static artifact
         run: npm run build
-      - name: Run all regression tests and audits
-        run: npm run test:ci
+      - name: Install Korean font for game UI screenshot review
+        if: steps.scope.outputs.browser == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk
+          fc-cache -f
+      - name: Cube studio actual Chrome geometry quiz playthrough
+        if: steps.scope.outputs.cube == 'true'
+        run: node tests/cube-geometry-visual-browser-audit.cjs
+        env:
+          KIDSCADE_CUBE_AUDIT_OUT: ${{ runner.temp }}/cube-geometry-visual-quiz
+      - name: Upload cube geometry quiz screenshots
+        if: always() && steps.scope.outputs.cube == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cube-geometry-visual-quiz
+          path: ${{ runner.temp }}/cube-geometry-visual-quiz/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Run common and impacted tests and audits
+        run: npm run test:ci -- --pr
+      - name: Real Chrome tablet return reminder and TTS-failure audit
+        if: steps.scope.outputs.returnNudge == 'true'
+        run: node tests/return-nudge-browser-audit.cjs
+      - name: Futsal History League Chrome tablet controls audit
+        if: steps.scope.outputs.futsal == 'true'
+        run: node tests/futsal-history-browser-audit.cjs
+        env:
+          KIDSCADE_FUTSAL_AUDIT_OUT: ${{ runner.temp }}/futsal-history-browser-audit
+      - name: Upload futsal gameplay and tablet screenshots
+        if: always() && steps.scope.outputs.futsal == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: futsal-history-browser-audit
+          path: ${{ runner.temp }}/futsal-history-browser-audit/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Openmon expedition real-browser mobile and desktop audit
+        if: steps.scope.outputs.openmon == 'true'
         run: node tests/openmon-expedition-browser-audit.cjs
         env:
           KIDSCADE_OPENMON_AUDIT_OUT: ${{ runner.temp }}/openmon-expedition-audit
       - name: Upload Openmon expedition screenshots
-        if: always()
+        if: always() && steps.scope.outputs.openmon == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: openmon-expedition-audit
@@ -138,28 +175,25 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Gigacity cockpit and iPhone viewport browser simulation
+        if: steps.scope.outputs.gigacity == 'true'
         run: node tests/gigacity-visual-browser-audit.cjs
         env:
           KIDSCADE_GIGACITY_AUDIT_OUT: ${{ runner.temp }}/gigacity-visual-audit
       - name: Upload Gigacity screenshots and report
-        if: always()
+        if: always() && steps.scope.outputs.gigacity == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: gigacity-visual-audit
           path: ${{ runner.temp }}/gigacity-visual-audit/
           if-no-files-found: ignore
           retention-days: 7
-      - name: Install Korean font for farming UI screenshot review
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk
-          fc-cache -f
       - name: Korean Farm real-browser desktop and mobile playthrough
+        if: steps.scope.outputs.farm == 'true'
         run: node tests/korean-farm-browser-audit.cjs
         env:
           KIDSCADE_FARM_AUDIT_OUT: ${{ runner.temp }}/korean-farm-browser-audit
       - name: Upload Korean Farm playthrough screenshots
-        if: always()
+        if: always() && steps.scope.outputs.farm == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: korean-farm-browser-audit
@@ -167,14 +201,49 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Visual audit of 3D Chibi WALK/RUN and mobile controls
+        if: steps.scope.outputs.chibi == 'true'
         run: npm run test:chibi:visual
         env:
           KIDSCADE_CHIBI_AUDIT_OUT: ${{ runner.temp }}/chibi-visual-audit
       - name: Upload Chibi visual audit frames
-        if: always()
+        if: always() && steps.scope.outputs.chibi == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: chibi-visual-audit
           path: ${{ runner.temp }}/chibi-visual-audit/
           if-no-files-found: ignore
           retention-days: 7
+
+  kkwaekkori-browser-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Select checks for this change
+        id: scope
+        run: node scripts/run-ci-tests.cjs --pr --plan
+      - name: Add Korean glyphs for readable screenshot review
+        if: steps.scope.outputs.kk == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk
+          fc-cache -f
+      - name: Kkwaekkori real Chrome/WebGL playthrough
+        if: steps.scope.outputs.kk == 'true'
+        run: node tests/kkwaekkori-real-chrome-playthrough.cjs
+        env:
+          KIDSCADE_KKWA_AUDIT_OUT: ${{ runner.temp }}/kkwaekkori-real-play
+      - name: Upload Kkwaekkori desktop and mobile screenshots
+        if: always() && steps.scope.outputs.kk == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kkwaekkori-real-play
+          path: ${{ runner.temp }}/kkwaekkori-real-play/
+          if-no-files-found: ignore
+          retention-days: 7
+

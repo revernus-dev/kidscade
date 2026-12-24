@@ -1064,22 +1064,10 @@ const cosmeticAura=new THREE.Mesh(
 cosmeticAura.rotation.x=-Math.PI/2;cosmeticAura.position.y=.045;cosmeticAura.visible=false;scene.add(cosmeticAura);
 
 const avatarImg=new Image();avatarImg.decoding='async';
-const avatarRuntimeFrame=document.getElementById('avatarRuntime');
-let avatarRuntimeGuardDoc=null;
 function warmAvatarRuntime(){
-  if(!avatarRuntimeFrame)return;
-  const src=avatarRuntimeFrame.dataset.src;
-  if(src&&avatarRuntimeFrame.getAttribute('src')!==src)avatarRuntimeFrame.setAttribute('src',src);
-}
-function silenceAvatarRuntime(){
-  let doc=null;try{doc=avatarRuntimeFrame?.contentDocument||null}catch(_){}
-  if(!doc)return;
-  if(avatarRuntimeGuardDoc!==doc){
-    avatarRuntimeGuardDoc=doc;
-    const stop=e=>{const m=e.target;if(!m||!/^(AUDIO|VIDEO)$/.test(m.tagName||''))return;try{m.muted=true;m.pause?.()}catch(_){}};
-    doc.addEventListener('play',stop,true);doc.addEventListener('playing',stop,true);
-  }
-  doc.querySelectorAll('audio,video').forEach(m=>{try{m.muted=true;m.pause?.()}catch(_){}});
+  window.KidscadeGameAvatar?.ready.then(ok=>{
+    if(ok)setAvatarSource(Bridge?.readAvatarSource?.()||'',true);
+  });
 }
 let avatarFacing=1,lastAvatarFrame=0,lastAvatarSource='',avatarAction='',avatarActionUntil=0;
 function drawFallbackAvatar(){
@@ -1099,13 +1087,7 @@ function setAvatarSource(src,force=false){
   if(!force&&src===lastAvatarSource)return false;
   lastAvatarSource=src;avatarImg.src=src;return true;
 }
-function avatarApi(){
-  try{
-    const direct=avatarRuntimeFrame?.contentWindow?.KidscadeAvatarShop;
-    if(direct?.renderPreviewFrame)return direct;
-  }catch(_){}
-  return Bridge?.avatarApi?.()||null;
-}
+function avatarApi(){return Bridge?.avatarApi?.()||window.KidscadeAvatarShop||null}
 function setAvatarAction(mode='smile',duration=650){
   avatarAction=mode;avatarActionUntil=performance.now()+duration;
 }
@@ -1115,16 +1097,8 @@ function currentAvatarMode(now,moving){
   return moving?'walk':'idle';
 }
 drawFallbackAvatar();setAvatarSource(Bridge?.readAvatarSource?.()||'',true);
-avatarRuntimeFrame?.addEventListener('load',()=>{
-  avatarRuntimeGuardDoc=null;silenceAvatarRuntime();
-  try{
-    const api=avatarRuntimeFrame.contentWindow?.KidscadeAvatarShop;
-    const src=api?.getPreviewDataURL?.()||Bridge?.readAvatarSource?.()||'';
-    if(src)setAvatarSource(src,true);
-  }catch(_){}
-});
 function updateAvatarFrame(now,moving){
-  if(now-lastAvatarFrame<92)return;lastAvatarFrame=now;silenceAvatarRuntime();
+  if(now-lastAvatarFrame<92)return;lastAvatarFrame=now;
   const mode=currentAvatarMode(now,moving),api=avatarApi();
   if(api){
     try{

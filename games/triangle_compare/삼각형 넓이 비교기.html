@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>삼각형 넓이 비교기</title>
     <!-- Tailwind CSS (스타일링 용도) -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../../kidscade-game-sdk.js" data-game-id="triangle_compare" data-title="삼각형 넓이 비교기" data-shell="false"></script>
+<script src="https://cdn.tailwindcss.com"></script>
     <style>
         body, html {
             margin: 0;
@@ -224,7 +225,7 @@
                 return { ...t, area: calculateArea(t.points) };
             }).sort((a, b) => b.area - a.area);
 
-            const maxArea = sortedTriangles[0].area;
+            const maxArea = sortedTriangles[0].area;if(triangles.length>=3){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
             
             // 소수점 오차를 고려하여 가장 큰 삼각형(들) 찾기
             const biggestTriangles = sortedTriangles.filter(t => Math.abs(t.area - maxArea) < 0.01);

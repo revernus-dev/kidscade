@@ -181,7 +181,8 @@
         [방향키] : 연필 이동 | [색칠 불가 영역]은 이동만 가능합니다.
     </div>
 
-    <script>
+    <script src="kidscade-game-sdk.js" data-game-id="triangle_situation" data-title="삼각한 상황" data-shell="false"></script>
+<script>
         // --- Audio System ---
         const AudioContext = window.AudioContext || window.webkitAudioContext;
         let audioCtx;
@@ -695,7 +696,7 @@
                 gameState = STATE_LEVELCLEAR;
                 enemies = []; 
                 score += 1000;
-                playSFX('correct'); 
+                playSFX('correct');try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){} 
             } else {
                 playSFX('fill'); 
             }

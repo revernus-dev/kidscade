@@ -47,3 +47,7 @@ body.dark-mode .kc-feed-meta button{background:#352b58;color:#e9d5ff;border-colo
   .kc-feed-filters{padding:12px 16px}
   .kc-feed-head h2{font-size:20px}
 }
+
+.kc-feed-list [data-clear-time]{background:transparent;color:inherit;border:1px solid currentColor;border-radius:7px;min-height:44px;padding:4px 12px;margin-top:8px;cursor:pointer}
+.kc-feed-list .kc-feed-entry>.kc-feed-copy:only-child{grid-column:1/-1;flex:1}
+.kc-feed-filters button{min-height:44px}

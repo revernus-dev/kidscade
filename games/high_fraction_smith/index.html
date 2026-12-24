@@ -2,20 +2,21 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>프랙션 스미스</title>
 <link rel="stylesheet" href="style.css?v=5">
 <link rel="stylesheet" href="workshop-v2.css?v=1">
+<link rel="stylesheet" href="workshop-v3.css?v=4">
 </head>
-<body class="smith-v2">
+<body class="smith-v2 smith-v3">
 <div class="game-shell">
   <header class="hud">
-    <div class="brand"><span class="brand-mark">⚒</span><div><strong>프랙션 스미스</strong><small>금속을 자르고 붙이며 만드는 분수 대장간</small></div></div>
+    <div class="brand"><span class="brand-mark" aria-hidden="true">F</span><div><strong>프랙션 스미스</strong><small>왕국의 주문을 완성하는 대장간</small></div></div>
     <div class="hud-stats">
       <div class="stat"><span>주문</span><b id="orderCount">0</b></div>
       <div class="stat"><span>점수</span><b id="score">0</b></div>
       <div class="stat gold"><span>보유 골드</span><b id="gold">0 G</b></div>
-      <div class="stat heat"><span>HEAT</span><b id="heat">🔥</b></div>
+      <div class="stat heat"><span>연속 열기</span><b id="heat">🔥</b></div>
       <div class="stat timer"><span>시간</span><b id="timer">∞</b></div>
     </div>
     <button class="sound-btn" id="soundBtn" aria-label="소리 켜기 또는 끄기">🔊</button>
@@ -81,12 +82,14 @@
           <div class="held-stage-tool" id="stageTool" aria-hidden="true"></div>
         </div>
         <div class="avatar-caption"><span class="live-dot"></span> 오늘의 대장장이</div>
+        <div class="workshop-rank"><span>공방 등급</span><strong id="workshopRank">견습 대장간</strong><small id="workshopRankProgress"></small></div>
       </div>
 
       <div class="anvil-zone">
         <div class="active-blueprint"><span class="blueprint-caption" id="partCaption">첫 번째 부품 제작</span><strong id="partName">칼날</strong><small id="partInstruction">주문에 맞는 길이의 금속을 만드세요.</small></div>
         <div class="math-bench" id="mathBench">
-          <div class="equation-line" id="equationLine">재료 두 개를 모루에 올려요</div>
+          <div class="equation-line" id="equationLine" role="status" aria-live="polite">재료 두 개를 모루에 올려요</div>
+          <div id="measureResult" class="measure-result" hidden aria-label="가공 전후 길이 비교"></div>
           <div class="anvil" id="anvil" aria-label="작업 모루">
           <button class="slot" id="slotA" data-slot="0" aria-label="첫 번째 재료"><span>1</span></button>
           <div class="op-badge" id="opBadge">?</div>
@@ -101,11 +104,27 @@
             <div class="cut-heading"><strong>재단대</strong><small id="cutStatus">금속 하나를 첫 번째 자리에 올려 자를 수 있어요.</small></div>
             <div class="cut-preview" id="cutPreview" aria-live="polite"></div>
             <div class="cut-controls" aria-label="금속 나누기">
-              <button type="button" data-cut="2">½ 반으로 자르기</button>
-              <button type="button" data-cut="3">⅓ 만큼 자르기</button>
-              <button type="button" data-cut="4">¼ 만큼 자르기</button>
+              <button type="button" data-cut="2">½로 자르기</button>
+              <button type="button" data-cut="3">⅓만큼 자르기</button>
+              <button type="button" data-cut="4">¼만큼 자르기</button>
             </div>
           </div>
+        </div>
+        <div class="bench-controls">
+    <section class="tool-rack" aria-label="연산 공구">
+      <button type="button" class="tool add" data-op="+" data-kind="add"><span class="tool-art" aria-hidden="true"></span><b>+</b><small>합치기</small></button>
+      <button type="button" class="tool sub" data-op="-" data-kind="sub"><span class="tool-art" aria-hidden="true"></span><b>−</b><small>빼기</small></button>
+      <button type="button" class="tool mul" data-op="×" data-kind="mul"><span class="tool-art" aria-hidden="true"></span><b>×</b><small>곱하기</small></button>
+      <button type="button" class="tool div" data-op="÷" data-kind="div"><span class="tool-art" aria-hidden="true"></span><b>÷</b><small>나누기</small></button>
+    </section>
+
+    <section class="tray-panel">
+      <div class="tray-head">
+        <div><b>재료 서랍</b><small>조각을 눌러 모루에 놓거나 끌어 놓으세요.</small></div>
+        <div class="tray-actions"><button id="shopBtn" class="shop-open">🏪 공방 강화</button><button id="hintBtn">💡 힌트</button><button id="undoBtn">↶ 되돌리기</button><button id="restartBtn">⟳ 주문 다시</button></div>
+      </div>
+      <div class="material-tray" id="materialTray"></div>
+    </section>
         </div>
         <div class="modal workshop-craft" id="craftModal" role="region" aria-labelledby="craftTitle">
           <div class="modal-card craft-card">
@@ -130,6 +149,7 @@
               <button class="craft-station" type="button" data-station="quench"><span class="station-art quench-art"></span><b>물에 담그기</b></button>
             </div>
             <button id="craftActionBtn" class="craft-primary">현재 작업하기</button>
+            <div class="next-orders" id="nextOrders" aria-label="다음 의뢰 선택" hidden></div>
             <small class="craft-tip" id="craftTip">장비를 직접 누르거나 Space 키로 작업할 수 있어요.</small>
           </div>
         </div>
@@ -144,20 +164,6 @@
       </aside>
     </section>
 
-    <section class="tool-rack" aria-label="연산 공구">
-      <button class="tool add" data-op="+" data-kind="add"><span class="tool-art" aria-hidden="true"></span><b>+</b><small>결합 망치</small></button>
-      <button class="tool sub" data-op="-" data-kind="sub"><span class="tool-art" aria-hidden="true"></span><b>−</b><small>절삭 끌</small></button>
-      <button class="tool mul" data-op="×" data-kind="mul"><span class="tool-art" aria-hidden="true"></span><b>×</b><small>쌍망치</small></button>
-      <button class="tool div" data-op="÷" data-kind="div"><span class="tool-art" aria-hidden="true"></span><b>÷</b><small>분할 도끼</small></button>
-    </section>
-
-    <section class="tray-panel">
-      <div class="tray-head">
-        <div><b>금속 보관함</b><small>조각을 모루에 놓고 붙이거나 빼세요. 재단대에서 직접 잘라도 됩니다.</small></div>
-        <div class="tray-actions"><button id="shopBtn" class="shop-open">🏪 공방 강화</button><button id="hintBtn">💡 힌트</button><button id="undoBtn">↶ 되돌리기</button><button id="restartBtn">⟳ 주문 다시</button></div>
-      </div>
-      <div class="material-tray" id="materialTray"></div>
-    </section>
   </main>
 
   <div class="toast" id="toast"></div>
@@ -171,9 +177,11 @@
         <button id="shopCloseBtn" class="shop-close">작업대로 돌아가기 ✕</button>
       </div>
       <p>주문으로 번 골드를 투자하면 제작이 더 쉬워지고 보상도 늘어납니다.</p>
+      <div class="shop-workshop-rank" id="shopWorkshopRank"></div>
       <div class="shop-wallet">보유 골드 <strong id="shopGold">0 G</strong></div>
       <div class="upgrade-grid" id="upgradeGrid"></div>
-      <div class="collection-heading"><h3>📖 제작품 도감</h3><span id="collectionCount">3/8종 해금</span></div>
+      <div class="collection-heading"><h3>📖 제작품 도감</h3><span id="collectionCount">3/40종 해금</span></div>
+      <label class="collection-filter">분류 <select id="collectionFilter" aria-label="제작품 분류"><option value="all">전체 제작품</option></select></label>
       <div class="collection-grid" id="collectionGrid"></div>
       <small class="shop-footnote">새 제작품은 누적 완성 수에 따라 열립니다. 강화는 모든 모드에 유지되며, 러시 중에는 공방을 열 수 없어요.</small>
     </div>
@@ -183,11 +191,11 @@
     <div class="modal-card start-card">
       <div class="start-hero">
         <img class="start-relic relic-left" alt="" src="../../assets/game/2d/platformer-art/expansions/request/sword-silver.png">
-        <div class="start-title-block"><span class="start-eyebrow">작은 쇳조각에서 시작하는 대장간</span><h1>프랙션 스미스</h1><strong>쇠를 나누고, 두드리고, 납품하자.</strong></div>
+        <div class="start-title-block"><span class="start-eyebrow">FRACTION SMITH · 왕국의 공방</span><h1>프랙션 스미스</h1><strong>정확한 길이, 정교한 손길.</strong></div>
         <img class="start-relic relic-right" alt="" src="../../assets/game/2d/platformer-art/expansions/request/shield-bronze.png">
       </div>
       <p class="start-lead">분수만큼 금속을 자르고 붙여 칼날과 손잡이를 만드세요. 두 부품을 완성해 손님에게 건네면 공방이 성장합니다.</p>
-      <div class="start-flow" aria-label="제작 순서"><span><b>01</b> 금속 재단</span><span><b>02</b> 모루 가공</span><span><b>03</b> 화로와 담금질</span><span><b>04</b> 손님 납품</span></div>
+      <div class="start-flow" aria-label="제작 순서"><span><b>01</b> 재료 선택</span><span><b>02</b> 재단과 가공</span><span><b>03</b> 화로와 담금질</span><span><b>04</b> 손님 납품</span></div>
       <p class="saved-progress" id="savedProgress">공방에 오신 것을 환영해요!</p>
       <div class="mode-grid">
         <button data-mode="practice"><b>견습 대장간</b><span>두 부품을 차근차근 · 제한 시간 없음</span><em>처음이라면 여기부터 →</em></button>
@@ -208,14 +216,18 @@
     </div>
   </div>
 </div>
+<script src="../../kidscade-game-sdk.js" data-game-id="high_fraction_smith" data-title="프랙션 스미스" data-shell="false"></script>
+<script src="../../app/features/avatar/avatar-v4-runtime.js?v=46"></script>
+<script src="../../app/features/avatar/game-avatar-bridge.js?v=4"></script>
 <script src="fraction-engine.js?v=1"></script>
 <script src="puzzle-generator.js?v=2"></script>
-<script src="order-generator.js?v=3"></script>
-<script src="forge-minigame.js?v=3"></script>
-<script src="metal-workbench.js?v=1"></script>
-<script src="workshop-art.js?v=1"></script>
-<script src="progress-store.js?v=2"></script>
+<script src="product-expansion.js?v=1"></script>
+<script src="order-generator.js?v=5"></script>
+<script src="forge-minigame.js?v=5"></script>
+<script src="metal-workbench.js?v=2"></script>
+<script src="workshop-art.js?v=3"></script>
+<script src="progress-store.js?v=5"></script>
 <script src="fraction-smith-avatar.js?v=1"></script>
-<script src="game.js?v=5"></script>
+<script src="game.js?v=10"></script>
 </body>
 </html>

@@ -52,6 +52,7 @@
   </div>
 </div>
 <div class="flash" id="flash">내가 먼저!</div>
+<script src="kidscade-game-sdk.js" data-game-id="tod_symbol_duel" data-title="딱 하나! 그림 대결" data-shell="false"></script>
 <script>
 (()=>{'use strict';
 const ICONS=[['🐶','강아지'],['🐱','고양이'],['🐰','토끼'],['🐸','개구리'],['🐥','병아리'],['🐠','물고기'],['🦋','나비'],['🐞','무당벌레'],['🌞','해'],['⭐','별'],['🌈','무지개'],['☁️','구름'],['❤️','하트'],['🍎','사과'],['🍓','딸기'],['🍌','바나나'],['🥕','당근'],['🍉','수박'],['🍦','아이스크림'],['🧁','컵케이크'],['⚽','축구공'],['🎈','풍선'],['🚗','자동차'],['🚀','로켓'],['🏠','집'],['🌳','나무'],['🌻','해바라기'],['☂️','우산'],['👑','왕관'],['🔑','열쇠'],['🎁','선물']];
@@ -77,7 +78,7 @@ function confetti(symbol='⭐'){for(let i=0;i<14;i++){const e=document.createEle
 function playerWins(){if(locked)return;locked=true;cancelAnimationFrame(raf);myScore++;streak++;try{localStorage.setItem('symbolDuelBestStreak',Math.max(+(localStorage.getItem('symbolDuelBestStreak')||0),streak))}catch{}updateScore();highlightMatch();$('#message').textContent='정답! '+ICONS[current.match][1]+'!';$('#cpuThink').textContent='🤖 앗, 늦었다!';snd('good');speak(current.match);flash('내가 먼저!');confetti('⭐');setTimeout(()=>myScore>=5?finish(true):nextRound(),950)}
 function cpuWins(){if(locked)return;locked=true;cancelAnimationFrame(raf);cpuScore++;streak=0;updateScore();highlightMatch();$('#message').textContent='CPU가 찾았어요! 정답은 '+ICONS[current.match][1];$('#cpuThink').textContent='🤖 찾았다!';snd('cpu');speak(current.match);flash('CPU가 먼저!');setTimeout(()=>cpuScore>=5?finish(false):nextRound(),1150)}
 function wrong(btn){snd('wrong');btn.classList.remove('wrong');void btn.offsetWidth;btn.classList.add('wrong');$('#message').textContent='앗, 다른 그림이에요. 다시 찾아봐요!'}
-function finish(win){locked=true;cancelAnimationFrame(raf);$('#finalMe').textContent=myScore;$('#finalCpu').textContent=cpuScore;$('#trophy').textContent=win?'🏆':'🤖';$('#resultTitle').textContent=win?'내가 이겼어요!':'CPU가 이겼어요!';$('#resultText').textContent=win?'똑같은 그림을 정말 빨리 찾았어요!':'괜찮아요! 한 번 더 하면 눈이 더 빨라질 거예요.';if(win){snd('good');confetti('🎉')}try{const k='symbolDuelWins_'+mode;localStorage.setItem(k,+(localStorage.getItem(k)||0)+(win?1:0))}catch{}$('#resultOverlay').classList.remove('hidden')}
+function finish(win){locked=true;if(win){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}cancelAnimationFrame(raf);$('#finalMe').textContent=myScore;$('#finalCpu').textContent=cpuScore;$('#trophy').textContent=win?'🏆':'🤖';$('#resultTitle').textContent=win?'내가 이겼어요!':'CPU가 이겼어요!';$('#resultText').textContent=win?'똑같은 그림을 정말 빨리 찾았어요!':'괜찮아요! 한 번 더 하면 눈이 더 빨라질 거예요.';if(win){snd('good');confetti('🎉')}try{const k='symbolDuelWins_'+mode;localStorage.setItem(k,+(localStorage.getItem(k)||0)+(win?1:0))}catch{}$('#resultOverlay').classList.remove('hidden')}
 function tap(e){if(locked)return;const b=e.target.closest('.symbol');if(!b)return;const id=+b.dataset.id;if(id===current.match)playerWins();else wrong(b)}
 $('#leftCard').addEventListener('click',tap);$('#rightCard').addEventListener('click',tap);document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>start(b.dataset.mode)));$('#replay').onclick=()=>start(mode);$('#changeMode').onclick=()=>{$('#resultOverlay').classList.add('hidden');$('#startOverlay').classList.remove('hidden')};$('#soundBtn').onclick=()=>{soundOn=!soundOn;$('#soundBtn').textContent=soundOn?'🔊 소리':'🔇 소리';if(soundOn)snd('tap')};
 })();

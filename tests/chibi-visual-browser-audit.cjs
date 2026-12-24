@@ -94,7 +94,7 @@ const errors=[];
       const url=new URL(typeof input==='string'?input:input.url,location.href);
       if(url.pathname==='/api/account/me'&&${process.env.KIDSCADE_CHIBI_ACCOUNT_QA==='1'}){
         return Promise.resolve(new Response(JSON.stringify({
-          ok:true,account:{role:'student',loginId:'KC-QA-001',revision:1},
+          ok:true,account:{role:new URLSearchParams(location.search).get('qaRole')==='student'?'student':'teacher',loginId:'KC-QA-001',revision:1},
           state:{chibiAvatar:{bodyFit:'male',parts:{
             hair:'kidscade_male_hair_short',top:'',bottom:null,shoes:''
           }}}
@@ -111,6 +111,20 @@ const errors=[];
   const origin='http://127.0.0.1:'+server.address().port;
   await send('Emulation.setDeviceMetricsOverride',{width:1024,height:900,deviceScaleFactor:1,mobile:false});
   const accountQA=process.env.KIDSCADE_CHIBI_ACCOUNT_QA==='1';
+  if(accountQA){
+    for(const mode of ['account','preview']){
+      await send('Page.navigate',{url:origin+'/teacher/character-3d-studio.html?audit=1&qaRole=student&mode='+mode});
+      let denied=false;
+      for(let n=0;n<100;n++){
+        denied=await evalPage("new URLSearchParams(location.search).get('mode')==="+JSON.stringify(mode)+"&&document.getElementById('gateText')?.textContent.includes('학생용 3D 아바타는 종료')");
+        if(denied)break;
+        await sleep(100);
+      }
+      assert.ok(denied,'Student Chibi '+mode+' was not blocked');
+      assert.equal(await evalPage("document.getElementById('studio').classList.contains('hidden')"),true);
+      assert.equal(await evalPage("!!window.__kc3dAudit?.ready"),false);
+    }
+  }
   await send('Page.navigate',{url:origin+'/teacher/character-3d-studio.html?audit=1'+(accountQA?'&mode=account':'')});
   let ready=false,detail='';
   for(let n=0;n<260;n++){

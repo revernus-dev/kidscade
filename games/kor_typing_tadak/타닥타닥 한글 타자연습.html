@@ -215,6 +215,7 @@ button{cursor:pointer}
 </div>
 <div class="toast" id="toast"></div>
 
+<script src="../../kidscade-game-sdk.js" data-game-id="kor_typing_tadak" data-title="타닥타닥 한글 타자연습" data-shell="false"></script>
 <script src="../../wordchain-static-db.js?v=3"></script>
 <script>
 (()=>{
@@ -534,6 +535,7 @@ function modeLabels(){
 }
 async function startMode(m,l=0){
  stopGame();const runToken=++practiceRun;composing=false;normalErrorKeys.clear();$('#overlay').classList.remove('show');cancelAnimationFrame(timerRAF);mode=m;lesson=l;index=0;completedTyped='';currentInput='';totalErrors=0;endTime=0;startTime=Date.now();
+ window.KidscadeGame?.beginSeasonRun?.(m==='sentence'&&l===0);
  showScreen('practice');buildLessons();
  const cfg=DATA[m][l],labels=modeLabels(),t=labels[0],d=labels[1];$('#title').textContent=t;$('#desc').textContent=d;$('#lessonBadge').textContent=cfg.name;
  $('#normalArea').style.display=['position','word','sentence'].includes(m)?'block':'none';
@@ -940,8 +942,9 @@ function completeLongLine(){
 function finish(){
  endTime=Date.now();cancelAnimationFrame(timerRAF);const speed=calcSpeed(),acc=calcAccuracy(),score=Math.round(acc*8+Math.min(200,speed*.4));
  saveRecords(speed,acc);showResult(speed,acc,score);
+ if(mode==='sentence'&&lesson===0&&index===10&&totalErrors===0){const strokes=jamoStrokeCount(completedTyped),ms=elapsedMs();if(ms>=1000&&ms<=3600000)window.KidscadeGame?.finishSeasonRun?.(Math.round(strokes*60000/ms),{completed:true,mode,lesson,total:10,errors:0,strokes,ms},$('#rScore'));}
 }
-function showResult(speed,acc,score){
+function showResult(speed,acc,score){if(acc>=90&&speed>=50){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
  const time=fmtTime(elapsedMs(),false);let g='C';if(mode==='rain'&&gameHits===0)g='도전';if(acc>=97&&speed>=250)g='S';else if(acc>=95)g='A';else if(acc>=88)g='B';
  if(mode==='rain'){g=gameHits===0?'도전':acc>=97?'S':acc>=90?'A':acc>=75?'B':'C';$('#resultExtra').textContent=`최고 연속 ${rainBestCombo} · 완성 ${gameHits} · 놓친 글 ${gameMiss} · 이 단계 최고 ${safe.get('tadak_bestGame3_'+lesson,0)}점`}else $('#resultExtra').textContent='연습 점수 = 정확도 × 8 + 속도 보너스 최대 200점';
  $('#grade').textContent=g;$('#rSpeed').textContent=speed;$('#rAcc').textContent=acc+'%';$('#rTime').textContent=time;$('#rScore').textContent=score;$('#overlay').classList.add('show');beep('win')
@@ -1000,6 +1003,7 @@ $('#restartBtn').onclick=()=>startMode(mode,lesson);
 $('#resultHome').onclick=()=>{practiceRun++;$('#overlay').classList.remove('show');stopGame();cancelAnimationFrame(timerRAF);showScreen('home')};
 $('#resultRetry').onclick=()=>{$('#overlay').classList.remove('show');startMode(mode,lesson)};
 $('#soundBtn').onclick=()=>{soundOn=!soundOn;safe.set('kidscade_language_sound',soundOn);$('#soundBtn').textContent=soundOn?'🔊 소리 켬':'🔇 소리 끔'};
+for(const event of ['paste','drop'])$('#typingInput').addEventListener(event,()=>window.KidscadeGame?.beginSeasonRun?.(false));
 $('#typingInput').addEventListener('compositionstart',()=>composing=true);
 $('#typingInput').addEventListener('compositionend',()=>{composing=false;currentInput=$('#typingInput').value;renderTargetProgress(currentInput)});
 $('#typingInput').addEventListener('input',()=>{currentInput=$('#typingInput').value;renderTargetProgress(currentInput)});

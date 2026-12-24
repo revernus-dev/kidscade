@@ -3,10 +3,18 @@
   "name": "kidscade",
   "compatibility_date": "2026-09-15",
   "main": "./worker/main.mjs",
+  "keep_vars": true,
   "vars": {
+    "GOOGLE_CLIENT_ID": "459866688070-ra10723mep8rksmd8ob4ctp9c168rnro.apps.googleusercontent.com",
+    "KIDSCADE_GOOGLE_ORIGIN": "https://kidscade.revernus.workers.dev",
     "HISTORY_LIVE_V2": "true",
     "WORDCHAIN_LIVE_V2": "true",
-    "TOWER_LIVE_V2": "true"
+    "TOWER_LIVE_V2": "true",
+    "KIDSCADE_CLASS_INVITES": "1",
+    "KIDSCADE_GOOGLE_PERSONAL": "1",
+    "KIDSCADE_GUEST_ACCOUNTS": "1",
+    "KIDSCADE_LIGHT_SAVES": "1",
+    "KIDSCADE_SEASON_SHOP": "1"
   },
   "ratelimits": [
     {
@@ -82,7 +90,7 @@
     {
       "binding": "DB",
       "database_name": "kidscade-stats",
-      "database_id": "3c0aa71d-5a3a-417b-a0f8-afc8d9022544",
+      "database_id": "7c53e099-4b0a-4e85-be20-7e51a6200e77",
       "migrations_dir": "migrations"
     }
   ],

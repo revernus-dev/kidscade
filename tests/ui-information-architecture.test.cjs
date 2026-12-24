@@ -36,12 +36,7 @@ test('mobile primary navigation exposes only games profile and search', () => {
   assert.match(source, />찾기</);
 });
 
-test('missions and recommendations are promoted to arcade activity tools', () => {
-  assert.match(source, /kc-activity-strip/);
-  assert.match(source, /🎯 오늘의 미션/);
-  assert.match(source, /💬 게임 추천/);
-  assert.match(source, /#sidebar-mission-card \{ display:none !important; \}/);
-});
+test('retired activity shortcuts stay absent',()=>assert.doesNotMatch(source,/오늘의 미션|게임 추천|openRecommendation|openMission/));
 
 test('profile identity and play record have separate labels', () => {
   assert.match(source, /PROFILE/);
@@ -66,13 +61,11 @@ test('guest profile keeps the avatar visible while play records stay account-onl
   assert.match(accountGate, /\.login\?\.\(\)/);
 });
 
-test('guest receives the v3 school avatar without opening the retired v2 renderer', () => {
-  assert.match(avatarIntegration, /SCHOOL_DEFAULT_IMAGE/);
-  assert.match(avatarIntegration, /kidscade-avatar-v3\/school-starter\/guest-default\.png/);
-  assert.match(avatarIntegration, /function ensureGuestDefaultPreview/);
-  assert.match(avatarIntegration, /PREVIEW_VERSION = 'pixel-v3-school-starter-29'/);
-  assert.match(avatarIntegration, /PIXEL_STATE_KEY = 'kidscade-avatar-v3'/);
-  assert.doesNotMatch(avatarIntegration, /GUEST_DEFAULT_CONFIG|guestConfigFromPixelState|pixel-avatar-renderer\.js\?v=27/);
+test('guests use the shared V4 default without a second editor', () => {
+  assert.match(avatarIntegration,/function ensureGuestDefaultPreview/);
+  assert.match(avatarIntegration,/000000000/);
+  assert.match(avatarIntegration,/KidscadeAvatarV4/);
+  assert.doesNotMatch(avatarIntegration,/SCHOOL_DEFAULT_IMAGE|PIXEL_STATE_KEY|avatar-pixel-studio/);
   assert.match(sessionSafety, /localStorage\.removeItem\('kidscade-avatar-v3'\)/);
   assert.match(sessionSafety, /localStorage\.removeItem\('kidscade-avatar-studio-preview'\)/);
 });
@@ -97,9 +90,4 @@ test('signed-in play record copy describes account synchronization', () => {
   assert.match(accountGate, /학생 계정에 동기화해요/);
 });
 
-test('growth modal no longer presents profile wording or tab duplication', () => {
-  assert.match(source, /#pet-modal \.sook-main-tabs \{ display:none !important; \}/);
-  assert.match(source, /room: \['🌱 씨앗 월드', '씨앗 월드'\]/);
-  assert.match(source, /missions: \['🎯 오늘의 미션', '오늘의 미션'\]/);
-  assert.match(source, /recommend: \['💬 게임 추천', '게임 추천'\]/);
-});
+test('no legacy modal observer',()=>assert.doesNotMatch(source,/syncModalIdentity|attachModalObserver/));

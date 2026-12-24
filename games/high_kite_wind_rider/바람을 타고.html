@@ -58,10 +58,11 @@
   </div>
 </div>
 
+<script src="../../kidscade-game-sdk.js" data-game-id="high_kite_wind_rider" data-title="바람을 타고" data-shell="false"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),c=$('c'),ctx=c.getContext('2d'),BEST='kite3d_best';
-let running=false,last=0,time=0,alt=22,stars=0,combo=0,bestCombo=0,kiteX=.5,vx=0,left=false,right=false,tension=10;
+let reachedFifty=false;let running=false,last=0,time=0,alt=22,stars=0,combo=0,bestCombo=0,kiteX=.5,vx=0,left=false,right=false,tension=10;
 let laneX=.5,laneTarget=.5,laneW=.32,nextLaneShift=2.6;
 let windDir=0,windForce=.02,windName='산들바람',windKind='calm',nextWind=3;
 let nextStar=1.2,starList=[],gold=null,nextGold=18,clouds=[],holdL=0,holdR=0,outsideTime=0,audio=null;
@@ -79,7 +80,7 @@ function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function difficulty(){return clamp(alt/900,0,1.65)}
 function zoneNow(){let z=zones[0];for(const v of zones)if(alt>=v.min)z=v;return z}
 function reset(){
-  running=false;time=0;alt=22;stars=0;combo=0;bestCombo=0;kiteX=.5;vx=0;tension=10;left=right=false;holdL=holdR=0;outsideTime=0;
+  reachedFifty=false;running=false;time=0;alt=22;stars=0;combo=0;bestCombo=0;kiteX=.5;vx=0;tension=10;left=right=false;holdL=holdR=0;outsideTime=0;
   laneX=.5;laneTarget=.5;laneW=.32;nextLaneShift=2.6;windDir=0;windForce=.02;windName='산들바람';windKind='calm';nextWind=3;
   nextStar=1.2;starList=[];gold=null;nextGold=17+Math.random()*6;
   clouds=Array.from({length:12},()=>({x:Math.random(),y:Math.random(),s:.5+Math.random()*.9,spd:.55+Math.random()*.7}));
@@ -164,7 +165,7 @@ function update(dt){
 
   let climb=inside?(8.7+d*1.4):(-1.25-d*1.35);
   if(goldInside)climb=24+d*3.2;
-  alt=Math.max(0,alt+climb*dt);
+  alt=Math.max(0,alt+climb*dt);if(alt>=50&&!reachedFifty){reachedFifty=true;try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
 
   const activeHold=Math.max(holdL,holdR);
   if(left||right){

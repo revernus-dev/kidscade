@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10292e">
+<title>또 다른 지구</title>
+<link rel="stylesheet" href="./style.css?v=event-focus-1">
+</head>
+<body>
+<header>
+  <div><p class="region" id="region">동아시아 · 가상 역사</p><h1>또 다른 지구</h1></div>
+  <label>지도 <select id="scenario" aria-label="지도"></select></label>
+  <label>세계 번호 <input id="seed" type="number" min="1" max="4294967295" value="1482"></label>
+  <button id="reset">새 역사</button>
+</header>
+<main>
+  <section class="stage" aria-label="지도">
+    <div class="current-map" id="current-map">
+      <figure>
+        <figcaption id="current-title">관찰 지도</figcaption>
+        <div class="map-picture">
+          <canvas id="map" width="1000" height="520" aria-label="가상 국가 지도"></canvas>
+          <span id="map-event-name" class="map-event-name" aria-hidden="true" hidden></span>
+        </div>
+      </figure>
+      <section class="event-card" id="event-card" aria-labelledby="event-name" hidden>
+        <p class="event-eyebrow" id="event-kind"></p>
+        <h2 id="event-name"></h2>
+        <p class="event-description" id="event-context"></p>
+        <p class="event-swatch" id="event-swatch" hidden><span aria-hidden="true"></span>금색으로 표시한 땅이 바뀌었어요.</p>
+        <form id="name-form">
+          <label for="name-input" id="name-label">나라 이름</label>
+          <div class="choices"><input id="name-input" type="text" maxlength="40" required><button type="submit">이름 저장</button></div>
+          <p id="name-status" role="status"></p>
+        </form>
+        <button id="event-view" type="button" hidden>전체 지도 보기</button>
+      </section>
+    </div>
+    <figure id="reference-panel" hidden><figcaption id="reference-title">개입 전 흐름</figcaption><canvas id="reference" width="1000" height="520" aria-label="개입 없는 비교 지도"></canvas></figure>
+  </section>
+  <section class="controls" aria-label="시간 조작">
+    <button id="play">▶ 재생</button><button id="step">10년 진행</button>
+    <button id="next-event" aria-describedby="event-jump-help">다음 독립·병합</button>
+    <label>속도 <select id="speed"><option value="8">8년/초</option><option value="40" selected>40년/초</option><option value="120">120년/초</option></select></label>
+    <output id="year"></output><input id="timeline" type="range" min="0" max="0" value="0" aria-label="지나온 연도">
+  </section>
+  <p class="jump-help" id="event-jump-help">‘다음 독립·병합’을 누르면 바뀐 영토를 확대하고 지도 옆에서 이름을 지을 수 있어요.</p>
+  <p class="jump-help" id="event-jump-status" role="status"></p>
+  <section class="details">
+    <div>
+      <h2>역사 갈라보기</h2>
+      <p>두 나라에 80년 교역 협정을 맺게 하고, 개입 없는 역사와 비교합니다.</p>
+      <div class="choices"><select id="first" aria-label="첫 번째 국가"></select><select id="second" aria-label="두 번째 국가"></select><button id="fork">이 해에서 갈라보기</button></div>
+      <p id="status" role="status"></p>
+      <h2>영토 규모</h2><ol id="ranking"></ol>
+    </div>
+    <div>
+      <h2>연대기</h2>
+      <label>표시할 사건 <select id="event-filter"><option value="milestones">건국 · 독립 · 병합</option><option value="recent">최근 사건 모두</option></select></label>
+      <ol id="events"></ol>
+    </div>
+  </section>
+</main>
+<footer>지도 자료 <a href="https://www.naturalearthdata.com/">Natural Earth</a> · 지형 분류와 국가 역사는 게임용으로 단순화했습니다.</footer>
+<script src="../../kidscade-game-sdk.js" data-game-id="another_earth" data-title="또 다른 지구" data-shell="false"></script>
+<script type="module" src="./app.mjs?v=event-focus-2"></script>
+</body>
+</html>

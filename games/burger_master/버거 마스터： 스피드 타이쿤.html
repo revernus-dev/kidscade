@@ -336,7 +336,8 @@
         </div>
     </div>
 
-    <script>
+    <script src="../../kidscade-game-sdk.js" data-game-id="burger_master" data-title="버거 마스터" data-shell="false"></script>
+<script>
         const AudioSys = (() => {
             let ctx = null;
             const init = () => { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); };
@@ -722,6 +723,7 @@
             state.dayBurgers++;
             state.combo++;
             if(state.combo > state.maxCombo) state.maxCombo = state.combo;
+            try{window.KidscadeGame?.milestone?.('burger_combo',{combo:state.combo});}catch(_){}
 
             let earned = 0;
             state.targetBurger.forEach(item => earned += ITEM_CONFIG[item].sell);

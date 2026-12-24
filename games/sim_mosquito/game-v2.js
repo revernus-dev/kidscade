@@ -134,7 +134,7 @@ function updateOverlayForStage(){
 
 function stageClear(){
  if(game.mode!=="playing") return;
- game.mode="clear";
+ game.mode="clear";try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}
  $("biteBtn").classList.add("hidden");
  var speedBonus=Math.max(0,Math.round(520-game.time*7));
  var calmBonus=Math.max(0,Math.round((100-game.alert)*3));

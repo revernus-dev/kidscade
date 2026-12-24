@@ -13,6 +13,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080a0a}
 <body>
 <iframe id="game" title="벽란도 상행기" allow="autoplay; fullscreen" allowfullscreen></iframe>
 <div id="patchStatus">삽화 유지 + 별도 3D 항구 연결 중…</div>
+<script src="../../kidscade-game-sdk.js" data-game-id="high_byeokrando_voyage" data-title="벽란도 상행기" data-shell="false"></script>
 <script>
 (async()=>{
   const frame=document.getElementById('game');
@@ -54,6 +55,11 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080a0a}
 
     if(!html.includes(marker))throw new Error('bridge anchor missing');
     html=html.replace(marker,bridge);
+
+    // Report through the launcher SDK so the lobby sees its own game frame.
+    const promotion='if(idx>State.rankSeen){';
+    html=html.replace(promotion,promotion+
+      "if(idx>=2){try{window.parent.KidscadeGame?.milestone?.('merchant_rank',{rank:idx});}catch(_){}}");
 
     const baseHref=new URL('./',location.href).href;
     html=html.replace('<head>','<head><base href="'+baseHref+'">');

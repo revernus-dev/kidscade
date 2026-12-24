@@ -236,6 +236,7 @@
   </div>
 </div>
 
+<script src="kidscade-game-sdk.js" data-game-id="high_3d_block_painter" data-title="3D 블록 색칠 놀이" data-shell="false"></script>
 <script type="module">
   import * as THREE from "https://unpkg.com/three@0.160.0/build/three.module.js";
 
@@ -710,7 +711,7 @@
 
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "my-3d-block-art.json";
+    a.download = "my-3d-block-art.json";if(blocks.size>=5){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
     a.click();
 
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);

@@ -34,7 +34,7 @@ test('index keeps one bootstrap entrypoint and composed runtime scripts execute 
   assert.doesNotMatch(index, /auto-update\.js\?v=__KIDSCADE_BUILD__/);
   const scripts = Array.from(index.matchAll(/<script src="([^"]+)"/g), match => match[1]);
   assert.deepEqual(scripts, ['main-bootstrap.js?v=__KIDSCADE_BUILD__']);
-  for (const runtime of ['auto-update.js','kidscade-storage.js','audio-manager.js','profile-history.js','account-client.js','seed-balance-sync.js']) {
+  for (const runtime of ['auto-update.js','kidscade-storage.js','audio-manager.js','profile-history.js','account-client.js','sprout-power.js']) {
     assert.ok(bootstrap.includes("'" + runtime + "'"), runtime + ' must be injected by bootstrap');
   }
   assert.match(bootstrap, /meta name="kidscade-build"/);

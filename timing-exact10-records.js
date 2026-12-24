@@ -1,6 +1,13 @@
 (() => {
   'use strict';
 
+  const owner=(()=>{
+    try{
+      const a=window.parent.KidscadeAccount?.account;
+      return a?.role==='student'?a.loginId:null;
+    }catch{return null;}
+  })();
+  let sessionCount=0;
   const GAME_ID = 'math_timing_lcd';
   const METRIC = 'exact_10_hits';
   const MODE = 'classic_v1';
@@ -20,13 +27,16 @@
   }
 
   function localCount() {
-    const value = Number(localStorage.getItem(LOCAL_KEY) || 0);
+    if(owner)return sessionCount;
+    let value=0;
+    try{value=Number(localStorage.getItem(LOCAL_KEY)||0);}catch{}
     return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
   }
 
   function setLocalCount(value) {
     const count = Math.max(0, Math.floor(Number(value) || 0));
-    try { localStorage.setItem(LOCAL_KEY, String(count)); } catch (_) {}
+    if(owner)sessionCount=count;
+    else try { localStorage.setItem(LOCAL_KEY, String(count)); } catch (_) {}
     updateButton(count);
     return count;
   }
@@ -97,6 +107,11 @@
     const subtitle = document.getElementById('kcExact10Subtitle');
     const body = document.getElementById('kcExact10Body');
     if (!subtitle || !body) return;
+    if(data.competitionDisabled){
+      subtitle.textContent='개인 기록은 계속 저장돼요.';
+      body.textContent='선생님이 학급 순위를 껐어요.';
+      return;
+    }
     subtitle.textContent = `${data.className || '우리 반'} · ${Number(data.participantCount || 0)}명 기록 등록`;
     const rows = Array.isArray(data.top) ? data.top : [];
     if (!rows.length) {
@@ -121,7 +136,8 @@
     rankingOverlay.classList.add('open');
     document.getElementById('kcExact10Body').innerHTML = '<div class="kc-record-empty">랭킹을 불러오는 중...</div>';
     try {
-      const response = await fetch(RANKING_URL, { credentials: 'same-origin', cache: 'no-store' });
+      if(!owner)return rankingError('로그인 후 게임을 다시 열어 주세요.');
+      const response = await fetch(RANKING_URL, { headers:{'x-kidscade-login':owner},credentials: 'same-origin', cache: 'no-store' });
       const data = await response.json().catch(() => ({}));
       if (response.status === 401) {
         rankingError('Kidscade에 로그인하면 우리 반 랭킹에 참여할 수 있어요.\n게스트 기록은 이 기기에만 저장됩니다.');
@@ -141,7 +157,7 @@
 
   function showCelebration(serverCount = null) {
     if (!celebration) return;
-    const countText = serverCount == null ? `이 기기 누적 ${localCount()}회` : `우리 반 기록에 누적 ${serverCount}회 저장`;
+    const countText = serverCount == null ? `이 기기 누적 ${localCount()}회` : `내 계정에 누적 ${serverCount}회 저장`;
     celebration.querySelector('span').textContent = `정확히 10초! · ${countText}`;
     celebration.classList.add('show');
     window.setTimeout(() => celebration?.classList.remove('show'), 1800);
@@ -150,12 +166,14 @@
   async function submitExactHit() {
     const count = setLocalCount(localCount() + 1);
     showCelebration();
+    if(!owner)return;
     try {
       const response = await fetch(SUBMIT_URL, {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
+          loginId:owner,
           gameId: GAME_ID,
           metric: METRIC,
           mode: MODE,
@@ -166,7 +184,7 @@
       const data = await response.json().catch(() => ({}));
       if (response.status === 401) return;
       if (!response.ok || !data.ok) throw new Error(data.error || 'submit_failed');
-      if (Number.isFinite(Number(data.best))) showCelebration(Number(data.best));
+      if (Number.isFinite(Number(data.best))) {setLocalCount(Number(data.best));showCelebration(Number(data.best));}
       window.dispatchEvent(new CustomEvent('kidscade:timing-exact10-recorded', { detail: data }));
     } catch (error) {
       console.warn('[Kidscade exact 10 ranking] submit failed:', error);

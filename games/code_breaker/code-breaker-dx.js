@@ -357,7 +357,7 @@ function checkWin() {
   if(playerHand.length && playerHand.every(t=>t.revealed)){finishGame(false);return true;}
   return false;
 }
-function finishGame(won) {
+function finishGame(won) {if(won){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
   actionToken++; turnState='GAME_OVER'; gameStarted=false;
   closeModal(els.guessModal);closeModal(els.actionModal);closeModal(els.revealModal);
   els.goTitle.textContent=won?'VICTORY':'DEFEAT';

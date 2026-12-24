@@ -6,7 +6,7 @@ const BOOT_CALL = '\n  boot();\n})();';
 const BUILD_BOOT_CALL = '\n  globalThis.__KIDSCADE_BUILD_BOOT_PROMISE__ = boot();\n})();';
 
 function instrumentBootstrap(source) {
-  const text = String(source || '');
+  const text = String(source || '').replace(/\r\n/g, '\n');
   if (!text.includes(BOOT_CALL)) {
     throw new Error('main-bootstrap.js boot marker not found.');
   }

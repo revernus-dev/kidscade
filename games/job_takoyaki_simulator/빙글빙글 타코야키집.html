@@ -491,7 +491,10 @@
   </div>
 </div>
 
+<script src="../../app/platform/cloud-save.js"></script>
+<script src="../../app/platform/light-save-controls.js"></script>
 <script type="importmap">{"imports":{"three":"../../assets/vendor/three-r160/three.module.js","three/addons/":"../../assets/vendor/three-r160/addons/"}}</script>
+<script src="../../kidscade-game-sdk.js" data-game-id="job_takoyaki_simulator" data-title="빙글빙글 타코야키집" data-shell="false"></script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -532,7 +535,7 @@ const daySettings = [
   {day:12, duration:90, holes:12, queueMax:4, orderGap:[5,7], menu:['basic','mayo','classic','katsu','aonori','cheese','hot','octoPlus','crispy','mix'], pieces:[12], guide:'12구 팬 완성! 모든 구를 자유롭게 사용하며 계속 놀 수 있어요.'}
 ];
 
-const SAVE_KEY = 'kidscade_takoyaki_holes_v1';
+const SAVE_KEY = window.KidscadeLightSlot?.('job_takoyaki_simulator','kidscade_takoyaki_holes_v1','startBtn','nextDayBtn') || 'kidscade_takoyaki_holes_v1';
 function loadUnlockedHoles(){
   try{
     const raw = JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');
@@ -694,6 +697,7 @@ function endDay(){
   game.paused = true;
   const rank = getDayRank();
   const passed = game.dayServed >= 1;
+  if(passed)try{window.KidscadeGame?.result?.({scope:'shift',status:'completed',outcome:'clear',holes:game.day,orders:game.dayServed});}catch(_){}
   elems.dayScoreText.textContent = game.dayScore.toString();
   elems.dayServedText.textContent = game.dayServed.toString();
   elems.bestComboText.textContent = game.bestCombo.toString();

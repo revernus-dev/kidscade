@@ -16,17 +16,17 @@ test('v21 avatar module and runtime parse',()=>{
   assert.ok(html.indexOf('cube-architect-avatar.js')<html.indexOf('cube-architect.js'));
 });
 
-test('free world uses the shared Kidscade Pixel Avatar v1 state',()=>{
-  assert.match(avatar,/kidscade-pixel-avatar-v1/);
+test('free world uses the shared V4 outfit and pose API',()=>{
+  assert.match(avatar,/kidscade_avatar_v4/);
+  assert.doesNotMatch(avatar,/kidscade-pixel-avatar-v1/);
   assert.match(avatar,/kidscade-avatar-studio-preview/);
   assert.doesNotMatch(avatar,/kidscade_avatar_equipped/);
   assert.doesNotMatch(avatar,/kidscade-avatar-shop-v2/);
   assert.match(avatar,/CubeArchitectPixelAvatar/);
   assert.match(avatar,/CanvasTexture/);
   assert.match(avatar,/renderPreviewFrame/);
-  assert.match(avatar,/hairId/);
-  assert.match(avatar,/upper/);
-  assert.match(avatar,/lower/);
+  assert.match(avatar,/KidscadeGameAvatar\?\.code/);
+  assert.match(html,/game-avatar-bridge/);
   assert.match(js,/function refreshFreeAvatar/);
   assert.match(js,/freeAvatarRoot\.rotation\.y=yaw/);
 });
@@ -55,7 +55,7 @@ test('avatar customization is reachable on desktop and touch controls',()=>{
 test('pixel avatar changes frames while moving and remains cosmetic-only',()=>{
   assert.match(avatar,/airborne\?'jump'/);
   assert.match(avatar,/actionMode\|\|/);
-  assert.match(avatar,/renderPreviewFrame\?\.\(mode,frameTime,\{combatGear:combatGear\|\|null\}\)/);
+  assert.match(avatar,/renderPreviewFrame\?\.\(mode,frameTime,\{combatGear:combatGear\|\|null,elapsed:!!actionMode\}\)/);
   assert.match(avatar,/NearestFilter/);
   assert.match(avatar,/shadow/);
   assert.doesNotMatch(avatar,/damage|attackPower|speedBonus|armorBonus/);

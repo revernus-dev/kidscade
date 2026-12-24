@@ -180,6 +180,7 @@
 
 <audio id="bgm" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" loop></audio>
 
+<script src="../../kidscade-game-sdk.js" data-game-id="tod_emoji_minesweeper" data-title="귀여운 이모지 지뢰찾기" data-shell="false"></script>
 <script>
     const rows = 10;
     const cols = 10;
@@ -413,7 +414,7 @@
         }
     }
 
-    function endGame(isWin) {
+    function endGame(isWin) {if(isWin){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
         gameOver = true;
         faceElement.textContent = isWin ? '😎' : '😵';
         

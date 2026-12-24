@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>빛의 반사: 레이저 각도 퍼즐</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../../kidscade-game-sdk.js" data-game-id="laser_angle" data-title="거울아 각도기 써라" data-shell="false"></script>
+<script src="https://cdn.tailwindcss.com"></script>
     <style>
         /* body에 있던 touch-action: none;을 제거하여 메뉴 스크롤이 가능하게 합니다. */
         body { overflow: hidden; background-color: #0f172a; color: #f8fafc; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
@@ -3198,7 +3199,7 @@
                     isTargetHit = true;
                     soundEffects.hit();
                 }
-                if (targetHitTimer >= 0.28) {
+                if (targetHitTimer >= 0.28) {try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}
                     soundEffects.clearLevel();
                     levelClear();
                 }

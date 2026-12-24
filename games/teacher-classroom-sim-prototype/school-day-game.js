@@ -1855,6 +1855,7 @@ function finishDay(){
     ui.endEyebrow.textContent=campaign.day+'일차 · '+exam.examNumber+'차 시험';
     if(exam.examNumber===4){
       if(exam.success){
+        try{window.KidscadeGame?.result?.({scope:'campaign',status:'completed',outcome:'clear',examNumber:exam.examNumber,day:campaign.day});}catch(_){}
         ui.endTitle.textContent='🏆 우리 반 성장 성공!';
         updateBoard('우리 모두 한 단계 성장했어요!');
       }else{

@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>도형퇴마왕 (Geo Exorcist King)</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="kidscade-game-sdk.js" data-game-id="geo_exorcist" data-title="도형퇴마왕" data-shell="false"></script>
+<script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Yeon+Sung&display=swap');
 
@@ -1488,7 +1489,7 @@ function updateTimerUI() {
     document.getElementById('timerDisplay').innerText = Math.ceil(timeLeft) + "초";
 }
 
-function gameOver() {
+function gameOver() {if(score>=300){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
     state = 'GAME_OVER';
     document.getElementById('finalScore').innerText = score;
     document.getElementById('finalMaxCombo').innerText = maxCombo;

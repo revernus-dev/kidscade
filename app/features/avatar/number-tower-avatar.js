@@ -13,8 +13,7 @@ function api(){
   .find(v=>v&&typeof v.renderPreviewFrame==='function')||null;
 }
 function fallback(){
- const h=host(),a=safe(()=>localStorage.getItem(PREVIEW_KEY),'')||safe(()=>h.localStorage.getItem(PREVIEW_KEY),'');
- return a&&a.startsWith('data:image')?a:'';
+  return window.KidscadeGameAvatar?.preview()||'';
 }
 function mode(src){
  if(deadUntil>performance.now())return 'dead';

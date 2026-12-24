@@ -221,7 +221,8 @@
         </div>
     </div>
 
-    <script>
+    <script src="../../kidscade-game-sdk.js" data-game-id="tod_chick_shell" data-title="병아리는 어디에?" data-shell="false"></script>
+<script>
         /** --- 게임 상태 및 설정 --- */
         let level = 1;
         let score = 0;
@@ -568,7 +569,7 @@
                 // 정답!
                 playSound('win');
                 showMessage("정답이에요! 참 잘했어요! 🎉", "success");
-                score += 10 * level;
+                score += 10 * level;if(level===3){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
                 level++;
                 
                 // 난이도 상승: 속도 + 섞는 횟수 + 컵 개수/이동 방향까지 단계적으로 상승

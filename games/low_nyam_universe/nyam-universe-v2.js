@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 (()=>{'use strict';
-const $=id=>document.getElementById(id),T=THREE,KEY='nyamUniverse_v4',LEGACY_KEYS=['nyamUniverse_v2','nyamUniverse_v1'];
+const $=id=>document.getElementById(id),T=THREE,KEY=window.KidscadeLightSlot?.('low_nyam_universe','nyamUniverse_v4','continue','resume') || 'nyamUniverse_v4',LEGACY_KEYS=KEY!=='nyamUniverse_v4'?[]:['nyamUniverse_v2','nyamUniverse_v1'];
 const LOW_POWER=innerWidth<760||((navigator.hardwareConcurrency||8)<=4)||((navigator.deviceMemory||8)<=4);
 const SHADOWS=!LOW_POWER;
 const stages=[
@@ -286,7 +286,7 @@ function advanceStage(){
  }
  level++;logSize=Math.log10(stages[level].min);build();save();beep(1050);
 }
-function eat(size,name,pos,cpu=false,food=null){
+function eat(size,name,pos,cpu=false,food=null){if(count===9){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
  count++;const tier=food?.tier||0,gain=cpu?1.07:1.06+tier*.018;
  logSize=Math.min(Math.log10(stages[level].max*.97),logSize+Math.log10(gain));
  burst(pos);beep(cpu?280:650+tier*70+Math.random()*120);eatCooldown=.07;

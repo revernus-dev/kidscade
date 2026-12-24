@@ -14,7 +14,6 @@
 
   const DEFAULT_KEYS = Object.freeze({
     missions: 'kidscade_daily_missions',
-    rewardClaimed: 'kidscade_daily_reward_claimed',
     attendance: 'kidscade_attendance'
   });
   const MISSION_CATEGORIES = Object.freeze(['math', 'korean', 'lang', 'trivia', 'music']);
@@ -51,7 +50,6 @@
     const now = typeof options.now === 'function' ? options.now : () => new Date();
     const keys = Object.freeze({
       missions: storageApi?.keys?.dailyMissions || DEFAULT_KEYS.missions,
-      rewardClaimed: storageApi?.keys?.dailyRewardClaimed || DEFAULT_KEYS.rewardClaimed,
       attendance: storageApi?.keys?.attendance || DEFAULT_KEYS.attendance
     });
 
@@ -125,14 +123,6 @@
       return { state, completed };
     }
 
-    function isDailyRewardClaimed(date = now()) {
-      return getRaw('dailyRewardClaimed', keys.rewardClaimed, '') === canonicalDateKey(date);
-    }
-
-    function markDailyRewardClaimed(date = now()) {
-      return setRaw('dailyRewardClaimed', keys.rewardClaimed, canonicalDateKey(date));
-    }
-
     function isAttendanceClaimed(date = now()) {
       const stored = String(getRaw('attendance', keys.attendance, '') || '');
       if (!stored) return false;
@@ -152,8 +142,6 @@
       getMissionState,
       saveMissionState,
       advanceMissions,
-      isDailyRewardClaimed,
-      markDailyRewardClaimed,
       isAttendanceClaimed,
       markAttendanceClaimed
     });

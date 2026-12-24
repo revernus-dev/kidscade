@@ -124,7 +124,7 @@
     } else {
       save.bestScore += 10;
     }
-    const goalReached = result.id === goal.id;
+    const goalReached = result.id === goal.id;if(goalReached){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
     if (goalReached && !save.completed.includes(goal.id)) save.completed.push(goal.id);
     persist();
     renderCollection();

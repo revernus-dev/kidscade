@@ -14,13 +14,14 @@ const garden=read('garden.js');
 const index=read('index.html');
 const indexBase=read('index_base.html');
 
-test('avatar customize action lives inside the avatar preview and Seed World stays the main action',()=>{
+test('avatar customize action lives inside the avatar preview and the world entry stays retired',()=>{
   assert.match(indexBase,/id="avatar-plaza-preview"[\s\S]*id="avatar-open-btn"[\s\S]*<\/div>/);
   assert.match(indexBase,/avatar-preview-edit/);
-  assert.match(indexBase,/id="btn-open-shop"[\s\S]*씨앗 월드/);
+  assert.doesNotMatch(indexBase,/id="btn-open-shop"|data-open-life-world|씨앗 월드/);
   assert.match(avatar,/function ensurePreviewEditButton/);
   assert.match(avatar,/z-index:80/);
-  assert.match(avatar,/button\.textContent = '👕 아바타 꾸미기 ›'/);
+  assert.match(avatar,/button\.textContent !== '👕 꾸미기'\) button\.textContent = '👕 꾸미기'/);
+  assert.match(avatar,/button\.setAttribute\('aria-label','내 캐릭터 꾸미기'\)/);
 });
 
 test('Seed World uses the compact survival HUD instead of the old debug panels',()=>{
@@ -43,7 +44,8 @@ test('Seed World loading board reports real stages and defers noncritical warmup
   for(const id of ['loadingStatus','loadingPercent','loadingFill','loadingDetail'])assert.match(html,new RegExp('id="'+id+'"'));
   for(const step of ['save','terrain','town','home','ready'])assert.match(html,new RegExp('data-loading-step="'+step+'"'));
   assert.match(html,/role="progressbar"/);
-  assert.match(html,/src="about:blank" data-src="\.\.\/avatar-studio\.html"/);
+  assert.match(html,/game-avatar-bridge/);
+  assert.doesNotMatch(html,/avatar-studio\.html/);
   assert.match(runtime,/function setLoadingProgress\(percent,status='',detail=''\)/);
   assert.match(runtime,/new THREE\.LoadingManager\(\)/);
   assert.match(runtime,/function warmAvatarRuntime\(\)/);
@@ -106,8 +108,8 @@ test('Seed World quickbar has real equipment, durability, inventory and pet swit
 });
 
 test('hidden avatar runtimes are silenced while games or Seed World are active',()=>{
-  assert.match(runtime,/function silenceAvatarRuntime/);
-  assert.match(runtime,/doc\.addEventListener\('play',stop,true\)/);
+  assert.doesNotMatch(runtime,/avatarRuntimeFrame/);
+  assert.match(runtime,/KidscadeGameAvatar\?\.ready/);
   assert.match(avatar,/function externalGameActive/);
   assert.match(avatar,/kidscade-life-world-overlay/);
   assert.match(avatar,/game-modal/);
@@ -123,7 +125,7 @@ test('Seed World HUD release keeps runtime and overlay cache versions aligned',(
   assert.equal(integrationVersion,runtimeVersion,'world overlay and runtime cache versions must stay aligned');
   assert.match(garden,/document\.currentScript/);
   assert.match(garden,/writeScript\('avatar-integration\.js'\)/);
-  assert.match(garden,/writeScript\('life-world-integration\.js'\)/);
+  assert.doesNotMatch(garden,/writeScript\('life-world-integration\.js'\)/);
   assert.doesNotMatch(garden,/world-v3-homestead-v\d+/);
   assert.match(index,/main-bootstrap\.js\?v=[^\"']+/);
 

@@ -94,6 +94,8 @@ test('wardrobe preserves independent hat and face IDs and preloads reset default
  await assert.rejects(w.load('hat','unknown'));
  const broken=read('wardrobe/santa-hat-01.json');broken.frames['stand-01'].layers.body={operations:[]};assert.throws(()=>api.validate(broken,'hat','santa-hat-01',manifest.frameOrder));
 });
-test('public UI exposes selections, loads dependencies first, and persists new slots without JSON upload',()=>{
- const html=fs.readFileSync(path.join(root,'avatar-studio.html'),'utf8'),js=fs.readFileSync(path.join(root,'avatar-pixel-studio.js'),'utf8');for(const key of ['hat','mask','mouth','back'])assert.ok(html.includes('data-tab="'+key+'"'));assert.ok(html.indexOf('app/features/avatar/wardrobe-parts.js')<html.indexOf('app/features/avatar/avatar-economy.js'));assert.ok(html.indexOf('app/features/avatar/avatar-economy.js')<html.indexOf('avatar-pixel-studio.js'));assert.match(js,/wardrobe\.prepare\(state.assetIds\)/);assert.doesNotMatch(html,/type="file"|JSON 가져오기|JSON 내보내기/);
+test('retired public wardrobe routes students to V4 without purchase scripts',()=>{
+ const html=fs.readFileSync(path.join(root,'avatar-studio.html'),'utf8');
+ assert.match(html,/avatar-v4\.html\?mode=account/);
+ assert.doesNotMatch(html,/avatar-economy|avatar-pixel-studio/);
 });

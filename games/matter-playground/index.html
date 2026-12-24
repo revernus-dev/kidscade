@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101b2b"><meta name="description" content="물질을 섞고 자연과 기계를 만드는 키즈케이드 자유 실험실">
+<title>물질 놀이터 | 키즈케이드</title>
+<link rel="stylesheet" href="./style.css">
+<script defer src="./vendor/aether.js"></script><script type="module" src="./app.mjs"></script>
+</head>
+<body data-game-id="matter_playground"><main class="lab">
+<header class="mast"><div><p>키즈케이드 · 자유 실험실</p><h1>물질 놀이터<span>.</span></h1></div>
+<div class="tabs" aria-label="실험 모드"><button type="button" id="matter" aria-pressed="true">물질 실험</button><button type="button" id="mechanics" aria-pressed="false">기계 실험</button></div></header>
+<div class="workspace">
+<section class="board" aria-label="실험판">
+<div class="board-head"><span><i></i> <b id="scene-title">빈 실험판</b></span><div id="scene-bar"><button id="play" aria-pressed="false">⏸ 멈추기</button><button id="step" disabled>한 단계</button></div></div>
+<div id="stage" tabindex="0" aria-label="실험판. 방향키로 커서를 움직이고 스페이스로 놓을 수 있어요.">
+<canvas id="sim"></canvas><canvas id="glow" aria-hidden="true"></canvas><canvas id="physics" width="864" height="540" hidden></canvas><span id="cursor" hidden></span><span id="water-marker" hidden aria-hidden="true"></span><span id="power-marker" hidden aria-hidden="true">발전</span><span id="pump-marker" hidden aria-hidden="true">펌프</span>
+</div>
+<div class="readout"><p id="hint">물질을 골라 실험판에 손가락으로 그려 보세요.</p><output id="probe"></output></div>
+<details id="waterway"><summary>두 실험판을 잇는 물길</summary>
+<div class="rows"><label>물길 방향 <select id="direction"><option value="forward">물질 → 기계</option><option value="reverse">기계 → 물질</option></select></label></div>
+<div class="actions"><button id="place-intake" type="button" aria-pressed="false">물 받는 곳 놓기</button><button id="place-outlet" type="button" aria-pressed="false">물 나오는 곳 놓기</button><button id="flow" type="button" disabled>물길 열기</button><button id="route-load" type="button">물길 작품 불러오기</button></div>
+<p id="flow-state">두 실험판에 물길의 시작과 끝을 놓아 보세요.</p>
+<div class="actions"><button id="place-power" type="button" aria-pressed="false" disabled>발전 단자 놓기</button><button id="remove-power" type="button" disabled>발전 연결 해제</button></div>
+<p id="power-state">구리선 위에 발전 단자를 놓아 보세요.</p>
+<div class="actions"><button id="place-pump" type="button" aria-pressed="false" disabled>펌프 단자 놓기</button><button id="pump-switch" type="button" aria-pressed="false" disabled>펌프 스위치: 꺼짐</button><button id="remove-pump" type="button" disabled>펌프 연결 해제</button></div>
+<p id="pump-state">펌프를 연결하지 않으면 기존 물길처럼 움직여요.</p>
+</details>
+<nav class="actions" aria-label="작품 관리">
+<button id="examples">예제 열기</button><button id="save">작품 저장</button><button id="load">불러오기</button><button id="file-save">파일 내보내기</button><button id="file-open">파일 열기</button><input type="file" id="file" accept=".json,application/json" hidden><button id="clear" class="subtle">새 실험판</button>
+</nav>
+</section>
+<aside class="bench" aria-label="재료와 설정">
+<div class="bench-head"><p id="bench-label">MATERIALS</p><h2 id="bench-title">어떤 재료를 놓을까요?</h2></div>
+<div id="cats" class="categories" aria-label="재료 종류"></div><div id="palette" class="palette" aria-label="재료 선택"></div>
+<div class="selection"><strong id="selected"></strong><p id="tip"></p></div>
+<div id="brush-row" class="slider"><label for="brush">붓 크기</label><input id="brush" type="range" min="1" max="15" value="5"><output id="size">5</output></div>
+<details id="settings"><summary>실험 설정</summary>
+<div class="rows"><label>관찰 화면 <select id="view"><option value="normal">그대로</option><option value="heat">온도 보기</option><option value="pressure">기압 보기</option></select></label>
+<label>중력 <select id="gravity"><option value="down">아래</option><option value="up">위</option><option value="left">왼쪽</option><option value="right">오른쪽</option><option value="none">없음</option></select></label>
+<label>바람 <input id="wind" type="range" min="-100" max="100" value="0"></label>
+<label>햇빛 <input id="sun" type="range" min="0" max="100" value="54"></label></div></details>
+</aside></div>
+<p id="status" role="status"></p>
+<footer>실제 실험과는 다른 놀이용 모형이에요. <a href="./credits.html">엔진 출처와 라이선스</a></footer>
+</main>
+<dialog id="example-dialog" aria-labelledby="examples-title"><form method="dialog"><header><h2 id="examples-title">어디서 시작할까요?</h2><button aria-label="닫기">닫기</button></header></form><div id="example-list"></div></dialog>
+<dialog id="confirm-dialog" aria-labelledby="confirm-title"><form method="dialog"><h2 id="confirm-title">지금 실험을 바꿀까요?</h2><p>저장하지 않은 변경은 사라져요.</p><div class="actions"><button value="cancel" autofocus>계속 만들기</button><button value="replace">바꾸기</button></div></form></dialog>
+</body></html>

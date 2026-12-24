@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>순서대로 팡팡! 숫자 풍선 터뜨리기</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../../kidscade-game-sdk.js" data-game-id="low_order_pang" data-title="순서대로 팡팡!" data-shell="false"></script>
+<script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
     <style>
         body {
@@ -590,7 +591,7 @@
             }
         }
 
-        function stageClear() {
+        function stageClear() {try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}
             gameState = 'stageclear';
             
             // 최고 기록 갱신

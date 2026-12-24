@@ -284,3 +284,12 @@ test('new result events still satisfy compatible legacy game-over mastery rules'
   });
   assert.equal(Boolean(achievements.loadAchievementState().unlocked['rule_game.combo']), true);
 }));
+
+test('explorer tiers require distinct meaningful games',()=>withMemory(()=>{
+  for(let i=0;i<15;i++) achievements.recordPlayedGame('trial_'+i);
+  assert.equal(achievements.getGameProgress('kidscade').items.find(x=>x.id==='kidscade.explorer_15').unlocked,false);
+  for(let i=0;i<15;i++) achievements.handleGameEvent({event:'result',gameId:'trial_'+i,scope:'match',status:'completed',outcome:'win',score:1});
+  const items=achievements.getGameProgress('kidscade').items;
+  for(const id of ['explorer_15','winner_8'])assert.ok(items.find(x=>x.id==='kidscade.'+id).unlocked,id);
+  assert.ok(!items.find(x=>x.id==='kidscade.explorer_30').unlocked);
+}));

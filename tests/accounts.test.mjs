@@ -87,9 +87,9 @@ test('cloud sync state only keeps bounded Kidscade progress fields', () => {
     ignoredSecret: 'nope'
   });
   assert.equal(state.profile.nickname, 'b번개토끼/b');
-  assert.equal(state.seeds, 1234);
+  for(const key of ['seeds','inventory','equipped'])assert.equal(Object.hasOwn(state,key),false);
   assert.equal(state.sproutPower, 87);
-  assert.deepEqual(state.avatarInventory, ['hat_1', 'shirt_2']);
+  assert.equal(Object.hasOwn(state,'avatarInventory'),false);
   assert.equal(Object.hasOwn(state, 'pet'), false);
   assert.equal(Object.hasOwn(state, 'petItems'), false);
   assert.equal(Object.hasOwn(state, 'gardenState'), false);
@@ -186,3 +186,17 @@ test('student sessions renew lazily and account sync is deduplicated across open
   assert.match(client, /stateSignature/);
 });
 
+
+
+test('V4 validates both outfit formats and strips retired wardrobe fields without changing rewards', () => {
+  const input={avatarV4:'0123456af',avatarInventory:['hat_1'],avatarEquipped:{hair:'hair_1'},seeds:123};
+  const state=sanitizeSyncState(input);
+  assert.equal(state.avatarV4,'0123456af');
+  const extended='xnnfnfnfff7';
+  assert.equal(sanitizeSyncState({avatarV4:extended}).avatarV4,extended);
+  for(const avatarV4 of ['xnnfnfnfff8','xnnnnfnfff7','xoofofofff7'])assert.equal(sanitizeSyncState({avatarV4}).avatarV4,null);
+  assert.equal(Object.hasOwn(state,'avatarInventory'),false);
+  assert.equal(Object.hasOwn(state,'avatarEquipped'),false);
+  assert.equal(state.seeds,undefined);
+  for(const code of [null,123,[],{},'1111','0000000000','FFFFFFFFF','<script>'])assert.equal(sanitizeSyncState({avatarV4:code}).avatarV4,null);
+});

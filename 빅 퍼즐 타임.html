@@ -487,7 +487,8 @@
     </div>
   </main>
 
-  <script>
+  <script src="kidscade-game-sdk.js" data-game-id="low_big_puzzle_time" data-title="빅 퍼즐 타임" data-shell="false"></script>
+<script>
     const boardEl = document.getElementById('board');
     const timerDisplay = document.getElementById('timerDisplay');
     const movesDisplay = document.getElementById('movesDisplay');
@@ -1105,7 +1106,7 @@
       }
     }
 
-    function winGame() {
+    function winGame() {try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}
       currentTimeMs = Math.max(0, performance.now() - startTime);
       isPlaying = false;
       stopTimer();

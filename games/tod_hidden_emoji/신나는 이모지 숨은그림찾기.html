@@ -325,6 +325,7 @@ button:focus-visible{outline:4px solid rgba(57,119,246,.32);outline-offset:3px}
   <div class="screen-reader" id="announce" aria-live="assertive"></div>
 </div>
 
+<script src="../../kidscade-game-sdk.js" data-game-id="tod_hidden_emoji" data-title="신나는 이모지 숨은그림찾기" data-shell="false"></script>
 <script>
 (function(){
   "use strict";
@@ -787,7 +788,7 @@ button:focus-visible{outline:4px solid rgba(57,119,246,.32);outline-offset:3px}
     }
   }
 
-  function finishRound(){
+  function finishRound(){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}
     cancelAnimationFrame(timerHandle);
     play(sfxClear);
     var elapsed = (performance.now()-startedAt)/1000;

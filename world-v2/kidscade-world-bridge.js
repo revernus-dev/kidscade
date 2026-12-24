@@ -47,12 +47,7 @@
     return changeSeeds(Math.abs(Math.trunc(Number(amount)||0)),reason);
   }
 
-  function readAvatarSVG(){
-    const h=host();
-    const fn=safe(()=>h.renderAvatarSVG,null);
-    if(typeof fn==='function')return safe(()=>fn(),'')||'';
-    return '';
-  }
+  function readAvatarSVG(){return ''}
 
   function avatarApi(){
     const h=host();
@@ -64,22 +59,8 @@
     return candidates.find(api=>api&&typeof api.renderPreviewFrame==='function')||null;
   }
 
-  function storedAvatarPreview(){
-    return safe(()=>localStorage.getItem(PREVIEW_KEY),'')||'';
-  }
-
-  function svgDataUrl(svg){
-    if(!svg)return'';
-    const embedded=(svg.match(/<image[^>]+href=["']([^"']+)["']/i)||[])[1];
-    if(embedded&&embedded.startsWith('data:image'))return embedded;
-    return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
-  }
-
-  function readAvatarSource(){
-    const saved=storedAvatarPreview();
-    if(saved&&saved.startsWith('data:image'))return saved;
-    return svgDataUrl(readAvatarSVG());
-  }
+  function storedAvatarPreview(){return root.KidscadeGameAvatar?.preview()||''}
+  function readAvatarSource(){return storedAvatarPreview()}
 
   function snapshot(){
     const garden=readGarden();
@@ -99,7 +80,7 @@
         liveGardenApi:!!safe(()=>host().KidscadeGarden,false),
         liveSeedApi:typeof safe(()=>host().getPersistedCoins,null)==='function',
         liveSeedWriteApi:!!safe(()=>host().KidscadeSeedWallet?.change,false),
-        liveAvatarApi:typeof safe(()=>host().renderAvatarSVG,null)==='function',
+        liveAvatarApi:!!avatarApi(),
         liveAvatarFrameApi:liveFrameApi,
         phase1ReadOnly:false
       }

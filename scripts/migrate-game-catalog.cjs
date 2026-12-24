@@ -93,6 +93,7 @@ function extractLegacyGames(html) {
     games.push(game);
   }
 
+  if (!games.length && scope.includes('<!-- KC_CATALOG_CARDS -->')) return [];
   if (!games.length) throw new Error('레거시 게임 카드를 하나도 추출하지 못했습니다.');
   return games;
 }

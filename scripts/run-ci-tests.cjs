@@ -4,6 +4,36 @@
 const { spawnSync } = require('node:child_process');
 
 const TEST_FILES = [
+  "tests/ci-scope.test.cjs",
+  "tests/clap-369.test.cjs",
+  "tests/avatar-v4.test.cjs",
+  "tests/avatar-economy.test.cjs",
+  "tests/chibi-account.test.mjs",
+  "tests/swipe-spelling.test.cjs",
+  "tests/deploy-freshness.test.cjs",
+  "tests/another-earth-event-focus.test.mjs",
+  "tests/matter-playground.test.cjs",
+  "tests/picture-slide.test.mjs",
+  "tests/return-nudge.test.cjs",
+  "tests/game-rank-tabs.test.cjs",
+  "tests/local-intervals.test.cjs",
+  "tests/gallery-browser.test.cjs",
+  "tests/high-corn-maze.test.cjs",
+  "tests/high-corn-maze-browser-audit.cjs",
+  "tests/ota-rewrite-reality.test.cjs",
+  "tests/ota-story-continuity.test.cjs",
+  "tests/ota-maze.test.cjs",
+  "tests/probability-dice-survival.test.cjs",
+  "tests/probability-dice-browser-audit.cjs",
+  "tests/doodle-aquarium.test.cjs",
+  "tests/settlement-preview.test.cjs",
+  "tests/settlement-preview-ui.test.cjs",
+  "tests/settlement-history.test.cjs",
+  "tests/settlement-prehistory.test.cjs",
+  "tests/settlement-civilization.test.cjs",
+  "tests/settlement-bronze.test.cjs",
+  "tests/parabola-battle.test.cjs",
+  "tests/parabola-battle-flow.test.cjs",
   "tests/lab-water-sort.test.cjs",
   "tests/road-weaver-core.test.mjs",
   "tests/rotary-club-interchanges.test.mjs",
@@ -14,6 +44,7 @@ const TEST_FILES = [
   "tests/rotary-club-ui.test.cjs",
   "tests/daily-english.test.cjs",
   "tests/yi-sun-sin-sim.test.cjs",
+  "tests/yi-sun-sin-survival.test.mjs",
   "tests/molecule-workshop.test.cjs",
   "tests/one-life-joseon-fate-v344.test.cjs",
   "tests/one-life-joseon-magistrate-v345.test.cjs",
@@ -116,6 +147,7 @@ const TEST_FILES = [
   "tests/kidsmon-move-dex.test.cjs",
   "tests/kidsmon-family-signatures.test.cjs",
   "tests/cosmic-growth.test.cjs",
+  "tests/interstellar.test.cjs",
   "tests/number-tower-avatar.test.cjs",
   "tests/four-games-avatar-integration.test.cjs",
   "tests/pixel-avatar-studio.test.cjs",
@@ -131,8 +163,7 @@ const TEST_FILES = [
   "tests/activity-feed.test.cjs",
   "tests/playtime-state.test.cjs",
   "tests/index-base-playtime.test.cjs",
-  "tests/seed-wallet.test.cjs",
-  "tests/index-base-seed-wallet.test.cjs",
+  "tests/retire-lobby-seeds.test.mjs",
   "tests/daily-progress.test.cjs",
   "tests/daily-ui.test.cjs",
   "tests/index-base-daily-progress.test.cjs",
@@ -142,19 +173,20 @@ const TEST_FILES = [
   "tests/rich-achievements-batch.test.cjs",
   "tests/index-base-achievement.test.cjs",
   "tests/achievement-system.test.cjs",
-  "tests/shop-state.test.cjs",
-  "tests/shop-ui.test.cjs",
   "tests/theme-ui.test.cjs",
-  "tests/index-base-shop-state.test.cjs",
   "tests/retired-canvas-pets.test.cjs",
   "tests/retired-garden-css.test.cjs",
   "tests/retired-pet-shop.test.cjs",
   "tests/auto-update.test.cjs",
+  "tests/auto-update-race.test.cjs",
   "tests/ui-information-architecture.test.cjs",
   "tests/ui-visual-polish.test.cjs",
   "tests/accounts.test.mjs",
+  "tests/student-revision.test.mjs",
+  "tests/student-recovery.test.cjs",
   "tests/account-ui-observer.test.cjs",
   "tests/teacher-management.test.mjs",
+  "tests/class-invites.test.mjs",
   "tests/teacher-classroom-v73.test.mjs",
   "tests/teacher-classroom-v74.test.mjs",
   "tests/teacher-classroom-v76-sound.test.mjs",
@@ -163,8 +195,11 @@ const TEST_FILES = [
   "tests/economy-v3.test.mjs",
   "tests/economy-job-capabilities.test.mjs",
   "tests/economy-real-estate.test.mjs",
+  "tests/season-shop.test.mjs",
+  "tests/platform-integration.test.mjs",
   "tests/sprout-power.test.mjs",
   "tests/game-records.test.mjs",
+  "tests/cloud-saves.test.mjs",
   "tests/multiplayer.test.mjs",
   "tests/wordchain.test.mjs",
   "tests/wordchain-realtime-v2.test.mjs",
@@ -217,6 +252,9 @@ const TEST_FILES = [
   "tests/high-twelve-island.test.cjs",
   "tests/traditional-play-yard.test.cjs",
   "tests/bridge-builder.test.cjs",
+  "tests/bridge-builder-interaction.test.cjs",
+  "tests/cube-geometry-studio.test.cjs",
+  "tests/cube-geometry-visual-quiz.test.cjs",
   "tests/cube-architect-v31.test.cjs",
   "tests/cube-architect-camp.test.cjs",
   "tests/cube-architect-base-life.test.cjs",
@@ -247,8 +285,11 @@ const TEST_FILES = [
   "tests/recommendations.test.cjs",
   "tests/home-v2.test.cjs",
   "tests/lobby-recovery.test.cjs",
+  "tests/lobby-mobile-review.test.cjs",
+  "tests/lobby-dialog-loading.test.cjs",
   "tests/garden.test.cjs",
   "tests/world-v3-hud.test.cjs",
+  "tests/zombie-rescue.test.cjs",
   "tests/world-v3-progression.test.cjs",
   "tests/world-v3-homestead.test.cjs",
   "tests/world-v3-starter-loop.test.cjs",
@@ -264,9 +305,23 @@ const TEST_FILES = [
   "tests/korean-farm-navigation-hud.test.mjs",
   "tests/korean-farm-rice-transplant.test.mjs",
   "tests/korean-farm-manual-work-v2.test.mjs",
+  "tests/bumper-roulette-fair-play.test.cjs",
   "tests/main-architecture.test.cjs"
 ];
 
+const {plan,changes,deploymentChanges} = require('./ci-scope.cjs');
+const changed = process.argv.includes('--pr') ? changes()
+  : process.argv.includes('--deploy') ? deploymentChanges()
+  : process.argv.includes('--v4') && !process.env.CI ? ['avatar-v4.html'] : null;
+const scope = plan(changed, TEST_FILES);
+console.log('Regression scope:',scope.full?'full':'targeted',scope.files.length,'of',TEST_FILES.length);
+if (process.argv.includes('--plan')) {
+  const outputs = ['full='+scope.full, 'browser='+Boolean(scope.audits.length),
+    ...scope.audits.map(key => key+'=true')];
+  console.log('Node tests:', scope.files.length, '/', TEST_FILES.length, outputs.join(' '));
+  if (process.env.GITHUB_OUTPUT) require('node:fs').appendFileSync(process.env.GITHUB_OUTPUT,outputs.join('\n')+'\n');
+  process.exit(0);
+}
 const results = [];
 
 function run(label, command, args) {
@@ -282,10 +337,29 @@ function run(label, command, args) {
   return status === 0;
 }
 
-run(
+// These browser and simulation checks have hit the shared worker deadline on
+// CI. Run their original assertions serially with a separate time budget.
+const ISOLATED_TEST_FILES = [
+  'tests/mot-chatgetda-kkwaekkori.test.cjs',
+  'tests/high-corn-maze-browser-audit.cjs',
+  'tests/seed-futsal.test.cjs'
+];
+for (const file of ISOLATED_TEST_FILES) {
+  if (!TEST_FILES.includes(file)) throw new Error(`Missing required isolated test: ${file}`);
+}
+const isolated = ISOLATED_TEST_FILES.filter(file => scope.files.includes(file));
+const PARALLEL_TEST_FILES = scope.files.filter(file => !ISOLATED_TEST_FILES.includes(file));
+
+if (PARALLEL_TEST_FILES.length) run(
   'Kidscade regression tests',
   process.execPath,
-  ['--test', '--test-timeout=120000', '--test-concurrency=4', ...TEST_FILES]
+  ['--test', '--test-timeout=120000', '--test-concurrency=4', ...PARALLEL_TEST_FILES]
+);
+
+if (isolated.length) run(
+  'Browser and simulation regression tests (isolated)',
+  process.execPath,
+  ['--test', '--test-timeout=240000', '--test-concurrency=1', ...isolated]
 );
 
 run(

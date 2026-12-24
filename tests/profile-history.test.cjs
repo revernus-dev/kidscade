@@ -65,3 +65,30 @@ test('duration formatting stays compact for the MY SPACE card', () => {
   assert.equal(profile.formatDuration(125), '2분');
   assert.equal(profile.formatDuration(3720), '1시간 2분');
 });
+
+test('two devices combine same-game plays, retaining shared sessions only once',()=>{
+  const date=Date.UTC(2026,10,4,12);
+  const add=(h,n,seconds=60)=>profile.recordSessionState(h,{id:'puzzle',eventId:'event-number-'+n,seconds},date+n*1000);
+  const before=add(profile.emptyHistory(),0);
+  const shared=add(before,1);
+  const mine=add(shared,2,90);
+  const remote=add(shared,3,120);
+  const combined=profile.mergeConcurrentGame('puzzle',before,mine,remote);
+  assert.equal(combined.plays,4);
+  assert.equal(combined.seconds,330);
+  assert.deepEqual(combined.weeks[profile.weekKey(date)],{plays:4,seconds:330});
+  assert.deepEqual(add(remote,3,120),remote);
+  assert.deepEqual(profile.mergeConcurrentGame('puzzle',before,remote,remote),remote.games.puzzle);
+  assert.equal(profile.mergeConcurrentGame('puzzle',before,add(before,2),add(before,2,90)),null);
+});
+
+test('identical times are distinct events and missing evidence is never guessed',()=>{
+  const add=(h,n)=>profile.recordSessionState(h,{id:'g',eventId:'same-moment-'+n,seconds:45},1700000000000);
+  const empty=profile.emptyHistory();
+  const first=add(empty,1),second=add(empty,2);
+  assert.equal(profile.mergeConcurrentGame('g',empty,first,second).plays,2);
+  let many=empty;
+  for(let i=1;i<=31;i++)many=add(many,i);
+  assert.equal(profile.mergeConcurrentGame('g',empty,many,second),null);
+  assert.equal(profile.mergeConcurrentGame('g',empty,{...first,recent:[]},second),null);
+});

@@ -83,6 +83,15 @@ class UI{
  }
  startDone(){this.els.start.classList.remove('show');this.els.over.classList.remove('show');this.lastHand=''}
  showGameOver(s){
+  // Keep the standalone canvas independent of the lobby SDK.
+  if(s.stats.resolved>=6 && window.parent!==window){
+    const gameId='high_disaster_city';
+    try{
+      window.parent.postMessage({type:'kidscade:game-event',version:1,gameId,
+        detail:{gameId,event:'milestone',name:'wardrobe_goal',completed:true}},window.location.origin);
+    }catch(_){}
+  }
+
   $('resultTime').textContent=clock(s.time);$('resultThreats').textContent=s.stats.resolved;$('resultPopulation').textContent=s.maxPopulation;$('resultLost').textContent=s.stats.lost;
   $('resultNote').textContent=s.stats.resolved>=6?'잘 버텼어요. 다음 판에는 보상에서 필요 없는 카드를 제거해 덱을 더 빠르게 돌려 보세요.':s.stats.lost>=4?'복구보다 확장이 빨랐어요. 외곽 방재시설과 강화 타이밍을 조금 앞당겨 보세요.':'정답 카드 하나만 기다리기보다 서로 다른 대응카드를 조합해 보세요.';
   this.els.over.classList.add('show')

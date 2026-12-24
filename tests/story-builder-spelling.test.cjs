@@ -72,3 +72,9 @@ test('추가 자료의 모든 오타를 검출하며 정답은 오답으로 처�
   assert.deepEqual(errors(item.good),[],'정답을 오검출함: '+item.good);
  }
 });
+
+test('빈칸 문맥은 완성 문장으로 검사하고 다른 뜻의 단어는 보호한다',()=>{
+ assert.ok(errors('소풍까지 몇일 남았을까?').includes('소풍까지 몇일 남았을까'));
+ assert.deepEqual(errors('소풍까지 며칠 남았을까?'),[]);
+ assert.deepEqual(errors('들이키다'),[]);
+});

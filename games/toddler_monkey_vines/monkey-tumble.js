@@ -290,7 +290,7 @@ function finish(){
   if(state.over)return;state.over=true;state.ready=false;state.moving=false;$('#spin').disabled=true;
   let html='';
   if(state.mode==='solo'){
-    const safe=state.monkeys.filter(m=>!m.fallen).length,stars=safe>=10?3:safe>=7?2:safe>=4?1:0;
+    const safe=state.monkeys.filter(m=>!m.fallen).length,stars=safe>=10?3:safe>=7?2:safe>=4?1:0;if(safe>=7){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
     html='<div class="trophy">'+(stars===3?'🏆':'🌟')+'</div><h2>혼자 도전 끝!</h2><div class="stars">'+('⭐'.repeat(stars))+('☆'.repeat(3-stars))+'</div><p>타워에 <b>'+safe+'마리</b>를 남겼어요.</p>';
     speak('게임 끝! '+safe+'마리가 남았어요.');
   }else{

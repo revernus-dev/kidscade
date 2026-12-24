@@ -51,7 +51,7 @@
         }
 
         body {
-            font-family: 'Comic Sans MS', '맑은 고딕', sans-serif;
+            font-family: var(--kc-font);
             background-color: var(--bg-color); 
             color: var(--text-color);
             text-align: center;
@@ -116,15 +116,6 @@
         @keyframes fadeIn { from { opacity: 0;
         } to { opacity: 1; } }
 
-        header {
-            background-color: var(--header-bg);
-            color: white; padding: 20px 20px 40px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1); position: relative; transition: background-color 0.3s;
-        }
-        .header-top { display: flex; justify-content: space-between; align-items: center; max-width: 1200px;
-        margin: 0 auto 20px; flex-wrap: wrap; gap: 10px; }
-        .header-controls { display: flex;
-        gap: 10px; align-items: center; }
         
         .header-btn {
             background: none;
@@ -137,20 +128,9 @@
         }
         .age-change-btn:hover { background: #f8f9fa; color: var(--header-bg);
         }
-        .shop-btn { background: #fbbf24; border-color: #fbbf24; color: #92400e;
-        }
-        .shop-btn:hover { background: #f59e0b; color: white;
-        }
         
         .profile-container { display: flex;
         gap: 10px; align-items: stretch; }
-        .coin-display {
-            background: rgba(0,0,0,0.3);
-            padding: 10px 20px; border-radius: 15px;
-            display: flex; align-items: center; justify-content: center; font-size: 1.2em; font-weight: bold;
-            color: #fbbf24;
-            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
-        }
         .profile-card { background: rgba(255,255,255,0.2);
             padding: 10px 20px; border-radius: 15px; text-align: left; backdrop-filter: blur(5px); display: flex; align-items: center; gap: 10px;
         }
@@ -219,9 +199,6 @@
         }
 
         /* 필터 네비게이션 */
-        .filter-nav { margin: 30px auto 10px;
-        display: flex; justify-content: center; flex-wrap: wrap; gap: 15px; padding: 0 20px; max-width: 1000px;
-        }
         .filter-btn { background-color: var(--card-bg); border: 2px solid #ff9fb6; color: #ff9fb6;
         padding: 10px 20px; font-size: 1.1em; font-weight: bold; border-radius: 30px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.05);
         }
@@ -310,7 +287,7 @@
         #game-modal { position: fixed;
         top: 0; left: 0; width: 100vw; height: 100dvh; min-height:100dvh; background-color: var(--modal-bg); z-index: 9999; display: flex; flex-direction: column;
         }
-        .modal-header { height: 60px; background-color: var(--modal-header); color: white; display: flex; justify-content: space-between;
+        .modal-header { height: var(--kc-modal-header-h, 60px); background-color: var(--modal-header); color: white; display: flex; justify-content: space-between;
         align-items: center; padding: 0 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); z-index: 10;
         }
         .modal-title-text { font-size: 1.2em; font-weight: bold; color: #ff9fb6;
@@ -324,60 +301,7 @@
         }
 
         /* 상점 모달 */
-        #shop-modal { position: fixed;
-        top: 0; left: 0; width: 100vw; height: 100vh; background-color: rgba(0,0,0,0.8); z-index: 9999; display: flex; align-items: center; justify-content: center;
-        }
-        .shop-content { background: var(--card-bg); width: 90%; max-width: 800px; max-height: 90vh; border-radius: 20px;
-        display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.5); border: 4px solid #fbbf24;
-        }
-        .shop-header { background: #fbbf24; padding: 15px 20px; display: flex; justify-content: space-between;
-        align-items: center; color: #92400e; font-size: 1.5em; font-weight: bold; }
-        .shop-nav { display: flex;
-        background: #fef3c7; border-bottom: 2px solid #fde68a; }
-        .shop-tab { flex: 1; padding: 15px;
-        font-weight: bold; cursor: pointer; border: none; background: none; color: #b45309; transition: background 0.2s;
-        }
-        .shop-tab:hover { background: #fde68a;
-        }
-        .shop-tab.active { background: white; border-bottom: 3px solid #f59e0b; color: #d97706;
-        }
-        body.dark-mode .shop-content { border-color: #d97706;
-        }
-        body.dark-mode .shop-nav { background: #451a03; border-bottom-color: #78350f;
-        }
-        body.dark-mode .shop-tab { color: #fcd34d;
-        }
-        body.dark-mode .shop-tab.active { background: var(--card-bg); border-bottom-color: #fbbf24;
-        }
         
-        .shop-body { padding: 20px;
-        overflow-y: auto; flex: 1; display: flex; flex-wrap: wrap; gap: 15px; justify-content: center;
-        }
-        .shop-item { background: var(--bg-color); border: 2px solid #cbd5e1; border-radius: 15px; padding: 15px;
-        width: 200px; display: flex; flex-direction: column; align-items: center; gap: 10px;
-        }
-        body.dark-mode .shop-item { border-color: #4a5568;
-        }
-        .shop-item.owned { border-color: #4ade80; background: rgba(74, 222, 128, 0.1);
-        }
-        .item-icon { font-size: 3em;
-        }
-        .item-name { font-weight: bold; font-size: 1.1em;
-        }
-        .item-desc { font-size: 0.8em; color: #718096; flex: 1;
-        }
-        .item-btn { width: 100%; padding: 8px; border: none; border-radius: 8px; font-weight: bold;
-        cursor: pointer; transition: background 0.2s; }
-        .btn-buy { background: #fbbf24; color: #92400e;
-        }
-        .btn-buy:hover { background: #f59e0b;
-        }
-        .btn-equip { background: #4ade80; color: white;
-        }
-        .btn-equip:hover { background: #22c55e;
-        }
-        .btn-equipped { background: #cbd5e1; color: #64748b; cursor: not-allowed;
-        }
 
         /* =========================================
             🐾 에듀 펫 플로팅 위젯 & 마이룸 스타일
@@ -396,21 +320,7 @@
         .fill-clean { background: #3b82f6; }
         .fill-energy { background: #f59e0b; }
 
-        #pet-room-area { position: relative; width: 100%; height: 150px; background: #f0fdf4; border-radius: 15px; border: 2px solid #bbf7d0; display: flex; align-items: center; justify-content: center; margin-bottom: 15px; overflow: hidden; }
-        body.dark-mode #pet-room-area { background: #064e3b; border-color: #047857; }
-        #pet-room-avatar { font-size: 5em; position: relative; z-index: 10; transition: transform 0.2s; user-select: none; }
-        .poop-emoji { position: absolute; font-size: 1.5em; z-index: 5; cursor: pointer; user-select: none; transition: transform 0.2s; }
-        .poop-emoji:hover { transform: scale(1.2); }
-        #pet-room-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; display: none; align-items: center; justify-content: center; font-size: 2em; }
-        .sick-overlay { background: rgba(74, 222, 128, 0.4); display: flex !important; }
-        .sleep-overlay { background: rgba(15, 23, 42, 0.7); display: flex !important; }
 
-        .pet-btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-bottom: 10px; }
-
-        .item-stock {
-            font-size: 0.85em; font-weight: bold; color: #16a34a;
-            background: rgba(74, 222, 128, 0.14); padding: 4px 8px; border-radius: 999px;
-        }
 
 
 
@@ -469,32 +379,11 @@
             content: "바로 입장";
             background: linear-gradient(135deg, #f59e0b, #fb7185);
         }
-        header {
-            background:
-                linear-gradient(135deg, rgba(255, 107, 138, 0.96), rgba(139, 92, 246, 0.92)),
-                var(--header-bg);
-            border-bottom-left-radius: 34px;
-            border-bottom-right-radius: 34px;
-        }
-        body.dark-mode header {
-            background:
-                linear-gradient(135deg, rgba(30, 41, 59, 0.98), rgba(76, 29, 149, 0.82)),
-                var(--header-bg);
-        }
-        .header-btn, .profile-card, .coin-display {
+        .header-btn, .profile-card {
             box-shadow: 0 8px 20px rgba(15, 23, 42, 0.15);
         }
         .header-btn {
             min-height: 38px;
-        }
-        .filter-nav {
-            position: sticky;
-            top: 0;
-            z-index: 80;
-            padding: 12px 20px;
-            background: color-mix(in srgb, var(--bg-color) 78%, transparent);
-            backdrop-filter: blur(12px);
-            border-radius: 0 0 24px 24px;
         }
         .filter-btn {
             border-width: 0;
@@ -623,120 +512,6 @@
         }
 
 
-        /* 쑥쑥이 대화 추천 시스템 */
-        .pet-talk-panel {
-            width: 100%;
-            background: linear-gradient(180deg, rgba(139, 92, 246, 0.10), rgba(34, 197, 94, 0.08)), var(--bg-color);
-            border: 2px solid rgba(139, 92, 246, 0.28);
-            border-radius: 18px;
-            padding: 14px;
-            box-sizing: border-box;
-            margin: 8px 0 12px;
-            color: var(--text-color);
-            text-align: left;
-        }
-        .pet-talk-title {
-            font-weight: 900;
-            color: #7c3aed;
-            margin-bottom: 10px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        body.dark-mode .pet-talk-title { color: #c4b5fd; }
-        .pet-talk-log {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            max-height: 190px;
-            overflow-y: auto;
-            padding-right: 4px;
-            margin-bottom: 10px;
-        }
-        .pet-msg {
-            border-radius: 16px;
-            padding: 10px 12px;
-            line-height: 1.45;
-            word-break: keep-all;
-            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.06);
-        }
-        .pet-msg.sook {
-            align-self: flex-start;
-            background: #f0fdf4;
-            border: 1px solid #86efac;
-            color: #14532d;
-        }
-        .pet-msg.user {
-            align-self: flex-end;
-            background: #ede9fe;
-            border: 1px solid #c4b5fd;
-            color: #4c1d95;
-        }
-        body.dark-mode .pet-msg.sook { background: #052e16; color: #bbf7d0; border-color: #047857; }
-        body.dark-mode .pet-msg.user { background: #2e1065; color: #ddd6fe; border-color: #6d28d9; }
-        .pet-talk-choices {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-        }
-        .pet-choice-btn, .pet-rec-btn {
-            border: none;
-            border-radius: 12px;
-            padding: 10px 12px;
-            font-weight: 900;
-            cursor: pointer;
-            background: white;
-            color: #475569;
-            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
-            transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
-        }
-        .pet-choice-btn:hover, .pet-rec-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 18px rgba(15, 23, 42, 0.12);
-            background: #fef3c7;
-        }
-        body.dark-mode .pet-choice-btn, body.dark-mode .pet-rec-btn { background: #334155; color: #e2e8f0; }
-        .pet-recommendations {
-            margin-top: 10px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        .pet-rec-card {
-            background: var(--card-bg);
-            border: 1px solid rgba(148, 163, 184, 0.35);
-            border-radius: 16px;
-            padding: 10px;
-            display: grid;
-            grid-template-columns: 1fr auto;
-            gap: 8px;
-            align-items: center;
-        }
-        .pet-rec-title { font-weight: 900; color: var(--primary-strong); margin-bottom: 3px; }
-        body.dark-mode .pet-rec-title { color: #f9a8d4; }
-        .pet-rec-desc { font-size: 0.82rem; color: #64748b; line-height: 1.35; word-break: keep-all; }
-        body.dark-mode .pet-rec-desc { color: #cbd5e1; }
-        .pet-rec-btn { background: #8b5cf6; color: white; min-width: 74px; }
-        .pet-rec-btn:hover { background: #7c3aed; }
-        .pet-smart-note {
-            width: 100%;
-            background: rgba(34, 197, 94, 0.10);
-            border: 1px dashed rgba(22, 163, 74, 0.45);
-            color: var(--text-color);
-            border-radius: 14px;
-            padding: 10px 12px;
-            box-sizing: border-box;
-            font-size: 0.88em;
-            line-height: 1.45;
-            text-align: center;
-            word-break: keep-all;
-            margin-bottom: 10px;
-        }
-        @media (max-width: 520px) {
-            .pet-talk-choices { grid-template-columns: 1fr; }
-            .pet-rec-card { grid-template-columns: 1fr; }
-        }
-
         /* 반응형 */
         @media (max-width: 768px) {
             .age-screen-title { font-size: 2.5em;
@@ -750,19 +525,11 @@
             }
             .subtitle { font-size: 1em; word-break: keep-all;
             }
-            header { padding: 15px 15px 25px;
-            }
-            .header-top { flex-direction: column-reverse; align-items: stretch; margin-bottom: 15px;
-            gap: 15px;}
-            .header-controls { justify-content: center;
-            }
             .header-btn { padding: 6px 12px; font-size: 0.9em;
             }
             .profile-container { flex-direction: column; align-items: center;
             }
             
-            .filter-nav { gap: 8px;
-            padding: 0 10px; margin: 20px auto 10px; }
             .filter-btn { padding: 8px 14px;
             font-size: 0.95em; }
             .dashboard-title { flex-direction: column; align-items: flex-start;
@@ -775,14 +542,12 @@
             padding: 20px 15px; }
             #game-modal { height: 100%;
             height: 100dvh; }
-            .modal-header { height: 50px;
+            .modal-header {
             padding: 0 10px; }
             .modal-title-text { font-size: 0.9em;
             max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
             .close-btn { font-size: 0.8em;
             padding: 6px 10px; }
-            .shop-item { width: 100%;
-            }
 
         }
         .hidden { display: none !important;
@@ -825,116 +590,7 @@ body.dark-mode .site-credits {
 }
 
 
-        /* =========================================
-            🌱 쑥쑥랜드 개편: 추천 · 미션 · 꾸미기 중심
-           ========================================= */
-        .sook-coach-content { border-color: #22c55e !important; }
-        .sook-coach-header {
-            background: linear-gradient(135deg, #22c55e, #8b5cf6) !important;
-            color: white !important;
-        }
-        .sook-coach-body {
-            flex-direction: column !important;
-            align-items: stretch !important;
-            padding: 18px !important;
-            background: var(--card-bg) !important;
-        }
-        .sook-top-grid {
-            display: grid;
-            grid-template-columns: minmax(220px, 1fr) minmax(260px, 1.2fr);
-            gap: 14px;
-            width: 100%;
-        }
-        .sook-land-room {
-            position: relative;
-            min-height: 210px;
-            border-radius: 22px;
-            overflow: hidden;
-            border: 3px solid rgba(34, 197, 94, 0.34);
-            background: linear-gradient(180deg, #bfdbfe 0%, #e0f2fe 55%, #bbf7d0 56%, #86efac 100%);
-            box-shadow: inset 0 -10px 0 rgba(22, 163, 74, 0.08), 0 12px 24px rgba(15, 23, 42, 0.10);
-        }
-        .sook-room-sky {
-            position: absolute; inset: 0 0 45% 0;
-            background:
-                radial-gradient(circle at 20% 25%, rgba(255,255,255,0.9) 0 18px, transparent 19px),
-                radial-gradient(circle at 78% 18%, rgba(253,224,71,0.9) 0 22px, transparent 23px);
-        }
-        .sook-room-floor {
-            position: absolute; left: 0; right: 0; bottom: 0; height: 44%;
-            background: repeating-linear-gradient(45deg, rgba(22, 163, 74, 0.14) 0 12px, rgba(255,255,255,0.14) 12px 24px);
-        }
-        #pet-room-avatar {
-            position: absolute;
-            left: 50%; bottom: 34px;
-            transform: translateX(-50%);
-            font-size: 5.2rem;
-            z-index: 3;
-            filter: drop-shadow(0 10px 10px rgba(15, 23, 42, 0.18));
-            transition: transform 0.2s;
-            user-select: none;
-        }
-        .sook-land-decor {
-            position: absolute;
-            left: 22px; bottom: 24px;
-            font-size: 3.1rem;
-            z-index: 2;
-            filter: drop-shadow(0 8px 8px rgba(15, 23, 42, 0.13));
-        }
-        body.land-desk #sook-land-decor::after { content: " 📚"; }
-        body.land-garden #sook-land-decor::after { content: " 🌳"; }
-        body.land-lab #sook-land-decor::after { content: " 🧪"; }
-        body.land-stage #sook-land-decor::after { content: " 🎹"; }
-        body.land-camp #sook-land-decor::after { content: " ⛺"; }
-        .sook-status-card {
-            background: linear-gradient(180deg, rgba(34, 197, 94, 0.09), rgba(139, 92, 246, 0.08)), var(--bg-color);
-            border: 2px solid rgba(139, 92, 246, 0.20);
-            border-radius: 22px;
-            padding: 16px;
-            color: var(--text-color);
-            text-align: left;
-        }
-        .sook-status-title {
-            font-size: 1.05rem;
-            font-weight: 900;
-            color: #16a34a;
-            margin-bottom: 14px;
-            word-break: keep-all;
-        }
-        body.dark-mode .sook-status-title { color: #86efac; }
-        .sook-mini-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-        .sook-mini-facts span {
-            background: var(--card-bg);
-            border: 1px solid rgba(148, 163, 184, 0.30);
-            border-radius: 999px;
-            padding: 7px 10px;
-            font-weight: 900;
-            font-size: 0.86rem;
-            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.06);
-        }
-        .sook-action-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(120px, 1fr));
-            gap: 10px;
-            width: 100%;
-            margin-top: 14px;
-        }
-        .sook-panel-block {
-            width: 100%;
-            margin-top: 14px;
-            background: color-mix(in srgb, var(--bg-color) 80%, white 20%);
-            border: 1px solid rgba(148, 163, 184, 0.25);
-            border-radius: 20px;
-            padding: 14px;
-            box-sizing: border-box;
-        }
-        .sook-section-title {
-            font-weight: 900;
-            color: #7c3aed;
-            text-align: left;
-            margin-bottom: 10px;
-        }
-        body.dark-mode .sook-section-title { color: #c4b5fd; }
+        /* Daily mission cards used by daily-ui.js */
         .sook-mission-list {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -954,586 +610,9 @@ body.dark-mode .site-credits {
         .mission-desc { font-size: 0.82rem; color: #64748b; line-height: 1.35; min-height: 2.6em; word-break: keep-all; }
         body.dark-mode .mission-desc { color: #cbd5e1; }
         .mission-progress { margin-top: 8px; font-weight: 900; font-size: 0.86rem; color: #16a34a; }
-        .sook-hint-text {
-            font-size: 0.88rem;
-            color: #64748b;
-            text-align: center;
-            word-break: keep-all;
-            line-height: 1.5;
-            margin-top: 12px;
-        }
-        body.dark-mode .sook-hint-text { color: #cbd5e1; }
-        .shop-item {
-            position: relative;
-            overflow: hidden;
-        }
-        .shop-item::before {
-            content: "";
-            position: absolute;
-            top: 0; left: 0; right: 0;
-            height: 6px;
-            background: linear-gradient(90deg, #22c55e, #fbbf24, #8b5cf6);
-            opacity: 0.8;
-        }
-        body.card-skin-rainbow .game-card::before { background: linear-gradient(90deg, #fb7185, #fbbf24, #34d399, #60a5fa, #a78bfa); }
-        body.card-skin-cloud .game-card::before { background: linear-gradient(90deg, #bae6fd, #e0f2fe, #ffffff, #bae6fd); }
-        body.card-skin-note .game-card::before { background: repeating-linear-gradient(90deg, #fde68a 0 18px, #fca5a5 18px 22px, #bfdbfe 22px 40px); }
-        body.card-skin-forest .game-card::before { background: linear-gradient(90deg, #16a34a, #84cc16, #22c55e); }
-        body.card-skin-neon .game-card::before { background: linear-gradient(90deg, #06b6d4, #8b5cf6, #ec4899); }
-        body.card-skin-cloud .game-card { border: 2px solid rgba(125, 211, 252, 0.45); }
-        body.card-skin-note .game-card { border: 2px dashed rgba(251, 191, 36, 0.65); }
-        body.card-skin-forest .game-card { border: 2px solid rgba(34, 197, 94, 0.45); }
-        body.card-skin-neon .game-card { box-shadow: 0 18px 34px rgba(139, 92, 246, 0.20); }
         @media (max-width: 760px) {
-            .sook-top-grid { grid-template-columns: 1fr; }
-            .sook-action-grid { grid-template-columns: 1fr 1fr; }
             .sook-mission-list { grid-template-columns: 1fr; }
         }
-        @media (max-width: 520px) {
-            .sook-action-grid { grid-template-columns: 1fr; }
-        }
-
-
-
-        /* =========================================
-            🐠 쑥쑥 펫: Canvas 3D 느낌 선택형 모델
-           ========================================= */
-        .sook-coach-content { max-width: 980px !important; }
-        .sook-top-grid { grid-template-columns: minmax(380px, 1.45fr) minmax(260px, 0.95fr) !important; }
-        .sook-3d-room {
-            height: auto !important;
-            min-height: 430px !important;
-            padding: 12px;
-            box-sizing: border-box;
-            display: grid !important;
-            grid-template-rows: auto 1fr auto;
-            gap: 10px;
-            background:
-                radial-gradient(circle at 22% 14%, rgba(255,255,255,0.95), transparent 18%),
-                linear-gradient(135deg, rgba(224,242,254,0.98), rgba(240,253,244,0.98)) !important;
-            border: 3px solid rgba(59, 130, 246, 0.25) !important;
-        }
-        .sook-pet-picker {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            z-index: 4;
-        }
-        .sook-pet-choice {
-            border: 2px solid rgba(148, 163, 184, 0.24);
-            background: rgba(255,255,255,0.78);
-            color: #334155;
-            border-radius: 16px;
-            padding: 9px 8px;
-            cursor: pointer;
-            font-weight: 900;
-            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
-            transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
-            word-break: keep-all;
-        }
-        .sook-pet-choice:hover { transform: translateY(-2px); box-shadow: 0 12px 22px rgba(15, 23, 42, 0.12); }
-        .sook-pet-choice.active {
-            background: linear-gradient(135deg, rgba(255,255,255,0.98), rgba(236,253,245,0.96));
-            border-color: #22c55e;
-            color: #15803d;
-        }
-        .sook-pet-stage-wrap {
-            position: relative;
-            min-height: 300px;
-            border-radius: 24px;
-            overflow: hidden;
-            background: rgba(255,255,255,0.45);
-            box-shadow: inset 0 0 0 2px rgba(255,255,255,0.54), inset 0 -18px 24px rgba(15,23,42,0.06);
-            z-index: 2;
-        }
-        #sook-pet-canvas { width: 100%; height: 100%; display: block; touch-action: manipulation; }
-        .sook-pet-caption {
-            position: absolute;
-            left: 14px;
-            right: 14px;
-            bottom: 12px;
-            background: rgba(15, 23, 42, 0.74);
-            color: white;
-            border-radius: 999px;
-            padding: 8px 12px;
-            font-size: 0.86rem;
-            font-weight: 900;
-            box-shadow: 0 10px 22px rgba(15,23,42,0.18);
-            backdrop-filter: blur(8px);
-            pointer-events: none;
-            word-break: keep-all;
-        }
-        .sook-pet-action-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 8px;
-            z-index: 4;
-        }
-        .sook-pet-action-btn {
-            min-height: 44px;
-            border: none;
-            border-radius: 14px;
-            background: white;
-            color: #334155;
-            font-weight: 900;
-            cursor: pointer;
-            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
-            transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
-            word-break: keep-all;
-        }
-        .sook-pet-action-btn:hover { transform: translateY(-2px); background: #fef3c7; box-shadow: 0 12px 22px rgba(15, 23, 42, 0.12); }
-        .sook-pet-action-btn[data-sook-action="feed"] { color: #d97706; }
-        .sook-pet-action-btn[data-sook-action="play"] { color: #2563eb; }
-        .sook-3d-statbox {
-            margin-top: 12px;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-        }
-        .sook-need-row {
-            background: rgba(255,255,255,0.72);
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            border-radius: 14px;
-            padding: 8px 9px;
-            box-shadow: 0 6px 14px rgba(15,23,42,0.04);
-        }
-        .sook-need-label {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.78rem;
-            font-weight: 900;
-            color: #475569;
-            margin-bottom: 5px;
-        }
-        .sook-need-track { height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
-        .sook-need-fill { height: 100%; width: 50%; border-radius: 999px; background: linear-gradient(90deg, #22c55e, #a3e635); transition: width 0.24s ease; }
-        .sook-need-fill.hunger { background: linear-gradient(90deg, #f97316, #facc15); }
-        .sook-need-fill.happy { background: linear-gradient(90deg, #ec4899, #fb7185); }
-        .sook-need-fill.energy { background: linear-gradient(90deg, #3b82f6, #06b6d4); }
-        .sook-need-fill.health { background: linear-gradient(90deg, #22c55e, #86efac); }
-        body.dark-mode .sook-pet-choice,
-        body.dark-mode .sook-pet-action-btn,
-        body.dark-mode .sook-need-row { background: rgba(30,41,59,0.82); color: #e2e8f0; border-color: rgba(148,163,184,0.20); }
-        body.dark-mode .sook-pet-choice.active { background: rgba(6,78,59,0.84); color: #bbf7d0; border-color: #22c55e; }
-        @media (max-width: 860px) {
-            .sook-top-grid { grid-template-columns: 1fr !important; }
-            .sook-3d-room { min-height: 420px !important; }
-        }
-        @media (max-width: 620px) {
-            .sook-pet-picker { grid-template-columns: 1fr; }
-            .sook-pet-action-grid { grid-template-columns: 1fr 1fr; }
-            .sook-3d-statbox { grid-template-columns: 1fr; }
-            .sook-3d-room { min-height: 500px !important; }
-        }
-
-
-        .sook-pet-shop-grid {
-            display: grid;
-            grid-template-columns: repeat(6, 1fr);
-            gap: 8px;
-            z-index: 4;
-        }
-        .sook-pet-shop-btn {
-            min-height: 42px;
-            border: 1px solid rgba(148, 163, 184, 0.24);
-            border-radius: 14px;
-            background: rgba(255,255,255,0.88);
-            color: #334155;
-            font-weight: 900;
-            cursor: pointer;
-            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.07);
-            transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
-            word-break: keep-all;
-            font-size: 0.82rem;
-        }
-        .sook-pet-shop-btn small {
-            display: inline-block;
-            margin-left: 2px;
-            padding: 2px 5px;
-            border-radius: 999px;
-            background: #dcfce7;
-            color: #166534;
-            font-size: 0.72rem;
-        }
-        .sook-pet-shop-btn:hover { transform: translateY(-2px); background: #ecfdf5; box-shadow: 0 12px 22px rgba(15, 23, 42, 0.12); }
-        .sook-care-guide {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-top: 10px;
-        }
-        .sook-care-card {
-            border: 1px solid rgba(148, 163, 184, 0.24);
-            border-radius: 14px;
-            background: rgba(255,255,255,0.82);
-            padding: 9px 10px;
-            text-align: left;
-            box-shadow: 0 6px 14px rgba(15,23,42,0.04);
-            word-break: keep-all;
-        }
-        .sook-care-card strong {
-            display: block;
-            color: #15803d;
-            font-size: 0.78rem;
-            margin-bottom: 3px;
-        }
-        .sook-care-card span {
-            display: block;
-            color: #475569;
-            font-size: 0.76rem;
-            font-weight: 800;
-            line-height: 1.35;
-        }
-        body.dark-mode .sook-pet-shop-btn,
-        body.dark-mode .sook-care-card { background: rgba(30,41,59,0.82); color: #e2e8f0; border-color: rgba(148,163,184,0.20); }
-        body.dark-mode .sook-care-card strong { color: #86efac; }
-        body.dark-mode .sook-care-card span { color: #cbd5e1; }
-        @media (max-width: 620px) { .sook-care-guide { grid-template-columns: 1fr; } }
-        @media (max-width: 760px) {
-            .sook-pet-shop-grid { grid-template-columns: 1fr 1fr 1fr; }
-        }
-        @media (max-width: 520px) {
-            .sook-pet-shop-grid { grid-template-columns: 1fr 1fr; }
-        }
-
-    
-
-        /* =========================================
-            🐾 쑥쑥 펫 v7: 용품 확장과 UI 정리
-           ========================================= */
-        .sook-coach-content { max-width: 1120px !important; }
-        .sook-top-grid { grid-template-columns: minmax(520px, 1.35fr) minmax(300px, .9fr) !important; align-items: start; }
-        .sook-3d-room {
-            min-height: 620px !important;
-            padding: 14px !important;
-            gap: 12px !important;
-            border-radius: 26px !important;
-            background:
-                radial-gradient(circle at 14% 8%, rgba(255,255,255,.95), transparent 18%),
-                radial-gradient(circle at 88% 10%, rgba(251,191,36,.18), transparent 22%),
-                linear-gradient(135deg, rgba(224,242,254,.98), rgba(240,253,244,.98)) !important;
-        }
-        .sook-pet-hero {
-            display: grid;
-            grid-template-columns: minmax(210px, 1fr) minmax(240px, 1.1fr);
-            gap: 10px;
-            align-items: stretch;
-            z-index: 5;
-        }
-        .sook-pet-profile-card, .sook-pet-summary-card, .sook-owned-supplies {
-            background: rgba(255,255,255,.84);
-            border: 1px solid rgba(148,163,184,.24);
-            border-radius: 20px;
-            box-shadow: 0 10px 22px rgba(15,23,42,.08);
-            backdrop-filter: blur(10px);
-        }
-        .sook-pet-profile-card {
-            display: grid;
-            grid-template-columns: 54px 1fr;
-            gap: 10px;
-            padding: 12px;
-            text-align: left;
-        }
-        .sook-pet-profile-icon {
-            width: 54px;
-            height: 54px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 18px;
-            background: linear-gradient(135deg,#dcfce7,#dbeafe);
-            font-size: 2rem;
-            box-shadow: inset 0 0 0 2px rgba(255,255,255,.8);
-        }
-        .sook-pet-profile-title {
-            font-size: 1.02rem;
-            font-weight: 1000;
-            color: #14532d;
-            margin-bottom: 4px;
-            word-break: keep-all;
-        }
-        .sook-pet-profile-sub {
-            font-size: .78rem;
-            font-weight: 900;
-            color: #64748b;
-            line-height: 1.35;
-            word-break: keep-all;
-        }
-        .sook-pet-summary-card {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            padding: 10px;
-        }
-        .sook-pet-summary-chip {
-            min-height: 48px;
-            border-radius: 15px;
-            background: rgba(248,250,252,.92);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            padding: 7px 9px;
-            font-weight: 900;
-            color: #334155;
-            text-align: left;
-        }
-        .sook-pet-summary-chip small {
-            display: block;
-            margin-top: 2px;
-            color: #64748b;
-            font-size: .70rem;
-            line-height: 1.2;
-        }
-        .sook-pet-picker {
-            background: rgba(255,255,255,.56);
-            border: 1px solid rgba(255,255,255,.72);
-            border-radius: 20px;
-            padding: 8px !important;
-        }
-        .sook-pet-choice {
-            min-height: 54px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            gap: 2px;
-            padding: 8px 6px !important;
-        }
-        .sook-pet-choice.locked {
-            background: linear-gradient(135deg, rgba(255,251,235,.95), rgba(254,243,199,.88)) !important;
-        }
-        .sook-pet-stage-wrap {
-            min-height: 360px !important;
-            border-radius: 26px !important;
-            box-shadow:
-                inset 0 0 0 3px rgba(255,255,255,.62),
-                inset 0 -20px 26px rgba(15,23,42,.07),
-                0 14px 28px rgba(15,23,42,.10) !important;
-        }
-        .sook-pet-caption {
-            left: 18px !important;
-            right: 18px !important;
-            bottom: 16px !important;
-            border-radius: 20px !important;
-            padding: 10px 14px !important;
-            line-height: 1.35 !important;
-        }
-        .sook-pet-panel-title {
-            margin: 2px 2px -4px;
-            color: #166534;
-            font-weight: 1000;
-            text-align: left;
-            font-size: .92rem;
-            z-index: 4;
-        }
-        .sook-pet-shop-grid {
-            max-height: 118px;
-            overflow-y: auto;
-            padding: 2px 3px 6px;
-        }
-        .sook-pet-shop-btn {
-            min-height: 48px !important;
-            padding: 7px 8px;
-            font-size: .79rem !important;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            flex-wrap: wrap;
-        }
-        .sook-owned-supplies {
-            z-index: 4;
-            padding: 10px 12px;
-            text-align: left;
-            color: #334155;
-            font-size: .80rem;
-            font-weight: 900;
-            line-height: 1.45;
-            max-height: 74px;
-            overflow-y: auto;
-        }
-        .sook-owned-supplies strong { color: #15803d; }
-        .sook-owned-supply-chip {
-            display: inline-block;
-            margin: 2px 4px 2px 0;
-            padding: 4px 8px;
-            border-radius: 999px;
-            background: #ecfdf5;
-            color: #166534;
-            border: 1px solid rgba(34,197,94,.22);
-        }
-        .sook-care-guide {
-            grid-template-columns: repeat(2, minmax(0,1fr)) !important;
-        }
-        body.dark-mode .sook-pet-profile-card,
-        body.dark-mode .sook-pet-summary-card,
-        body.dark-mode .sook-owned-supplies { background: rgba(30,41,59,.84); color: #e2e8f0; border-color: rgba(148,163,184,.20); }
-        body.dark-mode .sook-pet-profile-title,
-        body.dark-mode .sook-pet-panel-title,
-        body.dark-mode .sook-owned-supplies strong { color: #86efac; }
-        body.dark-mode .sook-pet-profile-sub,
-        body.dark-mode .sook-pet-summary-chip small { color: #cbd5e1; }
-        body.dark-mode .sook-pet-summary-chip { background: rgba(15,23,42,.55); color: #e2e8f0; }
-        @media (max-width: 960px) {
-            .sook-top-grid { grid-template-columns: 1fr !important; }
-            .sook-3d-room { min-height: 650px !important; }
-        }
-        @media (max-width: 680px) {
-            .sook-pet-hero { grid-template-columns: 1fr; }
-            .sook-pet-summary-card { grid-template-columns: 1fr; }
-            .sook-care-guide { grid-template-columns: 1fr !important; }
-        }
-
-
-        /* =========================================
-            쑥쑥랜드 모달: 한 화면 집중형 레이아웃
-           ========================================= */
-        #pet-modal {
-            position: fixed;
-            inset: 0;
-            z-index: 9999;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 18px;
-            background: rgba(2, 8, 23, .82);
-            backdrop-filter: blur(9px);
-        }
-        #pet-modal.hidden { display: none !important; }
-        #pet-modal .sook-coach-content {
-            width: min(1380px, 97vw) !important;
-            max-width: 1380px !important;
-            height: min(930px, 95dvh);
-            max-height: none !important;
-            border-radius: 28px;
-            overflow: hidden;
-        }
-        #pet-modal .sook-coach-header { flex: 0 0 64px; padding: 12px 20px !important; }
-        .sook-main-tabs {
-            flex: 0 0 auto;
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 8px;
-            padding: 10px 14px;
-            background: color-mix(in srgb, var(--card-bg) 88%, #dcfce7 12%);
-            border-bottom: 1px solid rgba(148,163,184,.20);
-        }
-        .sook-main-tab {
-            min-height: 44px;
-            border: 1px solid rgba(148,163,184,.24);
-            border-radius: 14px;
-            background: var(--card-bg);
-            color: var(--text-color);
-            font-weight: 1000;
-            cursor: pointer;
-            box-shadow: 0 6px 14px rgba(15,23,42,.06);
-        }
-        .sook-main-tab.active {
-            border-color: transparent;
-            color: white;
-            background: linear-gradient(135deg, #22c55e, #8b5cf6);
-            box-shadow: 0 10px 20px rgba(34,197,94,.20);
-        }
-        #pet-modal .sook-coach-body {
-            flex: 1 1 auto;
-            min-height: 0;
-            display: block !important;
-            padding: 14px !important;
-            overflow: hidden !important;
-        }
-        .sook-tab-panel { display: none; height: 100%; min-height: 0; }
-        .sook-tab-panel.active { display: flex; flex-direction: column; gap: 10px; }
-        .sook-tab-panel[data-sook-panel="room"] .sook-top-grid {
-            flex: 1 1 auto;
-            min-height: 0;
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) 350px !important;
-            gap: 12px;
-            align-items: stretch;
-        }
-        #pet-modal .sook-3d-room {
-            height: 100%;
-            min-height: 0 !important;
-            overflow: hidden;
-            grid-template-rows: auto auto minmax(220px, 1fr) auto !important;
-            padding: 11px !important;
-            gap: 8px !important;
-        }
-        #pet-modal .sook-pet-hero { grid-template-columns: minmax(180px,.85fr) minmax(330px,1.5fr); gap: 8px; }
-        #pet-modal .sook-pet-profile-card { padding: 9px 10px; grid-template-columns: 44px 1fr; }
-        #pet-modal .sook-pet-profile-icon { width: 44px; height: 44px; border-radius: 14px; font-size: 1.65rem; }
-        #pet-modal .sook-pet-summary-card { padding: 7px; gap: 6px; }
-        #pet-modal .sook-pet-summary-chip { min-height: 42px; padding: 5px 7px; font-size: .77rem; }
-        #pet-modal .sook-pet-picker {
-            grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
-            max-height: none !important;
-            overflow: visible !important;
-            padding: 6px !important;
-            gap: 6px;
-        }
-        #pet-modal .sook-pet-choice { min-height: 45px; padding: 5px 3px !important; font-size: .76rem; }
-        #pet-modal .sook-pet-choice small { font-size: .61rem; }
-        #pet-modal .sook-pet-stage-wrap {
-            height: 100% !important;
-            min-height: 0 !important;
-            border-radius: 21px !important;
-        }
-        #pet-modal .sook-pet-caption { bottom: 10px !important; padding: 7px 11px !important; font-size: .78rem; }
-        #pet-modal .sook-pet-action-grid { gap: 6px; }
-        #pet-modal .sook-pet-action-btn { min-height: 40px; font-size: .77rem; border-radius: 12px; }
-        #pet-room-status {
-            height: 100%;
-            min-height: 0;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            padding: 16px;
-        }
-        #pet-room-status .sook-3d-statbox { grid-template-columns: 1fr 1fr !important; margin-top: 0; gap: 7px; }
-        #pet-room-status .sook-need-row { padding: 9px 10px; }
-        #pet-room-status .pet-smart-note { margin: 0; }
-        .sook-status-actions { margin-top: auto; display: grid; gap: 8px; }
-        .sook-compact-shop-btn {
-            width: 100%;
-            min-height: 46px;
-            margin-top: 0;
-            border: 0;
-            border-radius: 14px;
-            background: linear-gradient(135deg,#fbbf24,#f97316);
-            color: #7c2d12;
-            font-weight: 1000;
-            cursor: pointer;
-            box-shadow: 0 8px 18px rgba(249,115,22,.18);
-        }
-        .sook-room-shortcuts { display: none !important; }
-        #pet-modal #pet-room-hint { margin: 0; font-size: .78rem; }
-        .sook-full-panel, .sook-tab-panel[data-sook-panel="recommend"] > .pet-talk-panel {
-            height: 100%;
-            min-height: 0;
-            margin: 0;
-            overflow: auto;
-        }
-        .sook-full-panel .sook-mission-list { grid-template-columns: repeat(3, minmax(0,1fr)); }
-        .sook-tab-panel[data-sook-panel="recommend"] .pet-talk-log { max-height: none; flex: 1 1 auto; }
-        .sook-tab-panel[data-sook-panel="recommend"] .pet-talk-panel { display: flex; flex-direction: column; }
-        @media (max-width: 980px) {
-            #pet-modal { padding: 8px; }
-            #pet-modal .sook-coach-content { width: 100% !important; height: 98dvh; border-radius: 20px; }
-            #pet-modal .sook-coach-body { overflow-y: auto !important; }
-            .sook-tab-panel[data-sook-panel="room"] .sook-top-grid { grid-template-columns: 1fr !important; }
-            #pet-modal .sook-3d-room { min-height: 620px !important; }
-            #pet-room-status { height: auto; overflow: visible; }
-        }
-        @media (max-width: 650px) {
-            .sook-main-tabs { padding: 7px; gap: 5px; }
-            .sook-main-tab { min-height: 40px; font-size: .76rem; }
-            #pet-modal .sook-pet-hero { grid-template-columns: 1fr; }
-            #pet-modal .sook-pet-picker { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
-            #pet-modal .sook-3d-room { min-height: 700px !important; }
-            .sook-full-panel .sook-mission-list { grid-template-columns: 1fr; }
-        }
-
         /* =========================================
             👤 Kidscade 아바타 광장 · SVG 옷장
            ========================================= */
@@ -1618,8 +697,6 @@ body.dark-mode .site-credits {
             transition: transform .16s ease, box-shadow .16s ease;
         }
         .avatar-open-btn:hover { transform: translateY(-2px); box-shadow: 0 16px 30px rgba(139,92,246,.30); }
-        .avatar-plaza-seeds { text-align: center; font-weight: 1000; color: #15803d; font-size: .92rem; }
-        body.dark-mode .avatar-plaza-seeds { color: #86efac; }
 
         #avatar-modal {
             position: fixed;
@@ -1870,11 +947,18 @@ body.dark-mode .site-credits {
            이 구간에서 메인 로비 스타일을 한 번만 최종 정의합니다.
            ======================================================== */
         :root {
+            --kc-font:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,"맑은 고딕",sans-serif;
+            --kc-action:#6353ce;
+            --kc-action-pressed:#5142b0;
+            --kc-action-text:#5840bc;
+            --kc-control-radius:12px;
+            --kc-control-gap:8px;
+            --kc-touch:44px;
             --kc-shell:#f7f8fc;
             --kc-panel:#ffffff;
             --kc-line:#e7e9f2;
             --kc-ink:#202434;
-            --kc-muted:#747b8e;
+            --kc-muted:#60697e;
             --kc-brand:#ff5c87;
             --kc-brand-strong:#ef4775;
             --kc-brand2:#7c5cff;
@@ -1892,6 +976,7 @@ body.dark-mode .site-credits {
             --kc-line:#334155;
             --kc-ink:#f8fafc;
             --kc-muted:#b7c1d1;
+            --kc-action-text:#d4caff;
             --kc-shadow:0 16px 36px rgba(0,0,0,.25);
             --kc-soft-shadow:0 9px 20px rgba(0,0,0,.20);
         }
@@ -1907,6 +992,8 @@ body.dark-mode .site-credits {
         /* ---------- Header ---------- */
         #main-app > .kc-topbar {
             min-height:78px;
+            border-radius:0 0 34px 34px;
+            transition:background-color .3s;
             padding:11px 22px;
             display:grid;
             grid-template-columns:minmax(230px,auto) minmax(320px,720px) auto;
@@ -1989,7 +1076,7 @@ body.dark-mode .site-credits {
         }
         body.dark-mode .avatar-plaza-preview { background:linear-gradient(180deg,#172337,#27223f) !important; }
         .avatar-plaza-info { padding:13px 16px 8px; }
-        .avatar-plaza-kicker,.avatar-plaza-desc,.avatar-plaza-seeds { display:none !important; }
+        .avatar-plaza-kicker,.avatar-plaza-desc { display:none !important; }
         .avatar-plaza-title { margin:0 0 4px !important; font-size:1.02rem !important; }
         .avatar-plaza-chips { margin-top:7px !important; gap:5px !important; }
         .avatar-plaza-chip {
@@ -2011,11 +1098,6 @@ body.dark-mode .site-credits {
         .profile-text-wrap { min-width:0; }
         .profile-title { color:var(--kc-muted); font-size:.68rem !important; }
         .profile-badge { color:var(--kc-ink) !important; text-shadow:none !important; font-size:.93rem !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .coin-display {
-            padding:7px 11px !important; border-radius:999px !important; background:#edfbf3 !important; color:#17864d !important;
-            box-shadow:inset 0 1px 0 rgba(255,255,255,.8) !important; font-size:.78rem !important; white-space:nowrap;
-        }
-        body.dark-mode .coin-display { background:#103526 !important; color:#8de7b7 !important; }
 
         /* ---------- Sooksook / side buttons ---------- */
         .kc-side-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
@@ -2062,11 +1144,10 @@ body.dark-mode .site-credits {
         .tool-panel-info span { padding:6px 9px !important; border-radius:999px; background:#f7f8fc !important; border:1px solid var(--kc-line); box-shadow:none !important; }
         body.dark-mode .tool-panel-info span { background:#202b3b !important; }
         .filter-nav {
-            position:static !important; margin:10px 0 0 !important; padding:0 !important; background:transparent !important;
-            display:flex !important; justify-content:flex-start !important; gap:8px !important; flex-wrap:wrap; border-radius:0 !important; backdrop-filter:none !important;
+            display:flex;flex-wrap:wrap;gap:8px;max-width:1000px;margin:10px 0 0;
         }
         .filter-btn {
-            min-height:42px; padding:0 14px !important; border:2px solid rgba(255,92,135,.18) !important; border-radius:999px !important;
+            min-height:44px; padding:0 14px !important; border:2px solid rgba(255,92,135,.18) !important; border-radius:999px !important;
             background:linear-gradient(180deg,#fff,#fafaff) !important; color:#687084 !important;
             box-shadow:0 6px 14px rgba(30,41,59,.05), inset 0 1px 0 rgba(255,255,255,.92) !important;
             font-size:.79rem !important; font-weight:950 !important; transition:transform .16s ease,box-shadow .16s ease !important;
@@ -2139,7 +1220,7 @@ body.dark-mode .site-credits {
         #game-list > .game-card .category-chip {
             top:15px !important; left:14px !important; padding:5px 8px !important; border-radius:999px !important;
             background:#f3f4f8 !important; color:#646d7d !important; border:1px solid #e6e9f0 !important;
-            font-size:.64rem !important; font-weight:950 !important;
+            font-size:.75rem !important; font-weight:950 !important;
         }
         body.dark-mode #game-list > .game-card .category-chip { background:#283446 !important; color:#cbd5e1 !important; border-color:#3a4658 !important; }
         #game-list > .game-card .fav-star { top:12px !important; right:13px !important; font-size:1.35rem !important; z-index:3; }
@@ -2163,15 +1244,6 @@ body.dark-mode .site-credits {
         body.dark-mode #game-list > .game-card .game-icon { background:#243044; }
 
         /* 상점에서 고른 카드 스킨은 카테고리 색보다 우선합니다. */
-        body.card-skin-rainbow #game-list > .game-card::before { background:linear-gradient(90deg,#fb7185,#fbbf24,#34d399,#60a5fa,#a78bfa) !important; }
-        body.card-skin-cloud #game-list > .game-card::before { background:linear-gradient(90deg,#bae6fd,#e0f2fe,#ffffff,#bae6fd) !important; }
-        body.card-skin-note #game-list > .game-card::before { background:repeating-linear-gradient(90deg,#fde68a 0 18px,#fca5a5 18px 22px,#bfdbfe 22px 40px) !important; }
-        body.card-skin-forest #game-list > .game-card::before { background:linear-gradient(90deg,#16a34a,#84cc16,#22c55e) !important; }
-        body.card-skin-neon #game-list > .game-card::before { background:linear-gradient(90deg,#06b6d4,#8b5cf6,#ec4899) !important; }
-        body.card-skin-cloud #game-list > .game-card { border-color:rgba(125,211,252,.52) !important; }
-        body.card-skin-note #game-list > .game-card { border-style:dashed !important; border-color:rgba(251,191,36,.60) !important; }
-        body.card-skin-forest #game-list > .game-card { border-color:rgba(34,197,94,.46) !important; }
-        body.card-skin-neon #game-list > .game-card { box-shadow:0 14px 28px rgba(139,92,246,.18) !important; }
 
         /* Keep legacy floating pet only on compact layouts */
 
@@ -2209,14 +1281,14 @@ body.dark-mode .site-credits {
             .kc-top-search { min-height:48px !important; }
             .kc-hero { grid-template-columns:1fr; }
             .kc-hero-status { text-align:left; }
-            .filter-nav { gap:6px !important; }
-            .filter-btn { min-height:39px; padding:0 11px !important; font-size:.72rem !important; }
+            .filter-nav { gap:6px; }
+            .filter-btn { min-height:44px; padding:0 11px !important; font-size:.75rem !important; }
             #game-list.game-container { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:10px !important; }
             #game-list > .game-card { min-height:226px !important; padding:44px 10px 11px !important; border-radius:18px !important; }
             #game-list > .game-card .game-icon { width:72px; height:72px; font-size:2.85rem !important; border-radius:20px; margin-bottom:10px !important; }
             #game-list > .game-card .game-title { font-size:.88rem !important; }
-            #game-list > .game-card .game-desc { font-size:.67rem !important; -webkit-line-clamp:2; }
-            #game-list > .game-card .category-chip { left:9px !important; top:10px !important; font-size:.58rem !important; }
+            #game-list > .game-card .game-desc { font-size:.75rem !important; -webkit-line-clamp:2; }
+            #game-list > .game-card .category-chip { left:9px !important; top:10px !important; }
             #game-list > .game-card .fav-star { right:8px !important; top:8px !important; }
         }
         @media (max-width:380px) { #game-list.game-container { grid-template-columns:1fr !important; } }
@@ -2229,7 +1301,7 @@ body.dark-mode .site-credits {
         }
 
 /* 2026-09 OUTBREAK/mobile game viewport polish */
-@media(max-width:780px){#game-modal .modal-header{height:44px!important;min-height:44px!important;padding:0 8px!important;flex:0 0 44px!important}#game-modal .modal-title-text{font-size:.72em!important;max-width:46vw!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#game-modal .close-btn{font-size:.72em!important;padding:6px 9px!important;border-radius:7px!important;white-space:nowrap}#game-modal #game-iframe{min-height:0!important}}
+@media(max-width:780px){#game-modal .modal-header{padding:0 8px}#game-modal .modal-title-text{font-size:.75rem!important;max-width:46vw!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#game-modal .close-btn{font-size:.75rem!important;padding:6px 9px!important;border-radius:7px!important;white-space:nowrap}#game-modal #game-iframe{min-height:0!important}}
 
 
 /* ===== KIDSCADE mobile age selector v2 ===== */
@@ -2375,36 +1447,50 @@ body.dark-mode .site-credits {
 }
 
 
+/* Lobby notices, leaderboard consent and certificate entry */
+#kc-lobby-dialog {
+  box-sizing:border-box;width:min(400px,calc(100vw - 32px));margin:auto;padding:22px;
+  border:1px solid var(--kc-line);border-radius:20px;background:var(--kc-panel);
+  color:var(--kc-ink);font-family:var(--kc-font);text-align:left;word-break:keep-all;
+  overflow-wrap:anywhere;box-shadow:0 20px 64px #0f172a40;
+}
+#kc-lobby-dialog:not([open]),#kc-lobby-dialog [hidden]{display:none}
+#kc-lobby-dialog::backdrop{background:rgba(15,23,42,.62)}
+#kc-dialog-title{margin:0;font-size:1.25rem;color:inherit}
+#kc-dialog-note{white-space:pre-line;margin:12px 0 18px;line-height:1.6;font-size:1rem}
+#kc-lobby-dialog input{box-sizing:border-box;width:100%;font:inherit;border:1px solid var(--kc-muted);border-radius:10px;padding:12px;background:var(--kc-shell);color:inherit}
+.kc-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--kc-control-gap);margin-top:18px}
+.kc-dialog-actions button{min-height:var(--kc-touch);border:1px solid var(--kc-line);border-radius:var(--kc-control-radius);background:var(--kc-shell);color:inherit;padding:8px 16px;cursor:pointer;font:inherit;font-weight:800}
+.kc-dialog-actions button[type=submit]{background:var(--kc-action);color:white}
+#kc-lobby-dialog :focus-visible{outline:3px solid var(--kc-action-text);outline-offset:3px}
+
 /* Common game start / loading / error shell */
 .kc-game-stage{
-  position:absolute;inset:60px 0 0;z-index:9;display:flex;align-items:center;justify-content:center;
-  padding:clamp(14px,3vw,34px);background:
-    radial-gradient(circle at 18% 15%,rgba(255,255,255,.16),transparent 34%),
-    linear-gradient(135deg,#172554 0%,#312e81 48%,#0f172a 100%);
-  overflow:auto
+  position:absolute;inset:var(--kc-modal-header-h) 0 0;z-index:9;display:flex;align-items:flex-start;justify-content:center;
+  padding:clamp(14px,3vw,34px);background:#151b29;overflow:auto;overscroll-behavior:contain
 }
 .kc-game-stage.hidden{display:none!important}
 #game-iframe.kc-game-frame-hidden{visibility:hidden}
 .kc-game-stage-card{
-  width:min(920px,100%);display:grid;grid-template-columns:minmax(250px,.9fr) minmax(300px,1.1fr);
-  overflow:hidden;border:1px solid rgba(255,255,255,.2);border-radius:28px;
-  background:rgba(15,23,42,.9);box-shadow:0 26px 70px rgba(0,0,0,.34);color:#fff;backdrop-filter:blur(18px)
+  display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.15fr);align-items:start;
+  width:min(1080px,100%);margin-block:auto;flex-shrink:0;overflow:hidden;color:#fff;
+  border-radius:16px;background:#20293b;border:1px solid #3a465b;box-shadow:0 12px 32px #0004
 }
-.kc-game-stage-cover-wrap{min-height:300px;background:rgba(255,255,255,.06);overflow:hidden}
-.kc-game-stage-cover{width:100%;height:100%;min-height:300px;object-fit:cover;display:block}
+.kc-game-stage-cover-wrap{min-height:0;aspect-ratio:16/10;align-self:start;margin:20px 0 20px 20px;border-radius:10px;background:#101624;overflow:hidden}
+.kc-game-stage-cover{display:block;width:100%;height:100%;min-height:0;object-fit:contain}
 .kc-game-stage-cover-wrap[hidden]{display:none}
 .kc-game-stage-cover-wrap[hidden]+.kc-game-stage-copy{grid-column:1/-1;max-width:720px;width:100%;margin:auto}
-.kc-game-stage-copy{padding:clamp(24px,4vw,44px);display:flex;flex-direction:column;justify-content:center;min-width:0}
-.kc-game-stage-kicker{font-size:.78rem;font-weight:900;letter-spacing:.14em;color:#f9a8d4;text-transform:uppercase}
-.kc-game-stage-title{margin:8px 0 10px;font-size:clamp(1.8rem,4vw,3rem);line-height:1.08;word-break:keep-all}
-.kc-game-stage-desc{margin:0;color:#dbeafe;line-height:1.65;font-weight:650;word-break:keep-all}
-.kc-game-stage-meta{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
-.kc-game-stage-chip{display:inline-flex;align-items:center;min-height:34px;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);font-size:.85rem;font-weight:800;color:#f8fafc}
+.kc-game-stage-copy{padding:clamp(16px,3vw,30px);display:flex;flex-direction:column;justify-content:flex-start;min-width:0}
+.kc-game-stage-kicker{color:#b6b8ef;font-size:.8rem;font-weight:900}
+.kc-game-stage-title{font-size:clamp(1.55rem,3vw,2.4rem);margin:6px 0 8px;overflow-wrap:anywhere;line-height:1.08;word-break:keep-all}
+.kc-game-stage-desc{margin:0;color:#d8e0ee;line-height:1.65;font-weight:500;word-break:keep-all}
+.kc-game-stage-meta{display:flex;flex-wrap:wrap;margin:12px 0;gap:6px}
+.kc-game-stage-chip{display:inline-flex;align-items:center;border-radius:6px;min-height:28px;padding:4px 8px;background:#2b3547;border:0;color:#e2e8f0;font-size:.78rem;font-weight:800}
 .kc-game-stage-status{display:flex;align-items:center;gap:10px;min-height:42px;margin:4px 0 14px;padding:10px 12px;border-radius:12px;background:rgba(15,23,42,.56);color:#cbd5e1;font-size:.86rem;font-weight:800}
-.kc-game-stage-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:2px}
-.kc-game-stage-primary,.kc-game-stage-secondary{min-height:48px;padding:12px 20px;border-radius:14px;font:900 .98rem/1 system-ui,-apple-system,"Noto Sans KR",sans-serif;cursor:pointer}
-.kc-game-stage-primary{border:0;background:#f472b6;color:#fff;box-shadow:0 6px 0 #be185d}
-.kc-game-stage-primary:active{transform:translateY(3px);box-shadow:0 3px 0 #be185d}
+.kc-game-stage-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:0;gap:var(--kc-control-gap)}
+.kc-game-stage-primary,.kc-game-stage-secondary{min-height:48px;padding:12px 20px;border-radius:var(--kc-control-radius);font:900 .98rem/1 var(--kc-font);cursor:pointer}
+.kc-game-stage-primary{border:0;background:var(--kc-action);color:white}
+.kc-game-stage-primary:active{background:var(--kc-action-pressed)}
 .kc-game-stage-secondary{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff}
 .kc-game-stage-primary:focus-visible,.kc-game-stage-secondary:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .kc-game-stage-card.is-loading .kc-game-stage-cover-wrap{filter:saturate(.65) brightness(.72)}
@@ -2413,24 +1499,16 @@ body.dark-mode .site-credits {
 .kc-game-stage-spinner{width:20px;height:20px;flex:0 0 20px;border-radius:50%;border:3px solid rgba(255,255,255,.22);border-top-color:#fff;animation:kcGameStageSpin .8s linear infinite}
 @keyframes kcGameStageSpin{to{transform:rotate(360deg)}}
 
-@media(max-width:720px){
-  .kc-game-stage{inset:60px 0 0;padding:10px}
-  .kc-game-stage-card{grid-template-columns:1fr;border-radius:20px}
-  .kc-game-stage-cover-wrap{min-height:150px;max-height:28vh}
-  .kc-game-stage-cover{min-height:150px}
-  .kc-game-stage-copy{padding:20px}
-  .kc-game-stage-title{font-size:1.7rem}
-  .kc-game-stage-actions{display:grid;grid-template-columns:1fr}
-  .kc-game-stage-primary,.kc-game-stage-secondary{width:100%}
-}
 
 @supports not (height:100dvh){#game-modal{height:100vh;min-height:100vh}}
 
 
 /* v45 game frame viewport sizing */
+#game-modal{--kc-modal-header-h:60px}
+#game-modal .close-btn{min-height:44px;box-sizing:border-box}
 #game-modal>.modal-header{
-  flex:0 0 60px;
-  min-height:60px
+  flex:0 0 var(--kc-modal-header-h);
+  min-height:var(--kc-modal-header-h)
 }
 #game-modal>#game-iframe{
   flex:1 1 0;
@@ -2438,11 +1516,8 @@ body.dark-mode .site-credits {
   height:auto;
   display:block
 }
-@media (max-width:768px){
-  #game-modal>.modal-header{
-    flex-basis:50px;
-    min-height:50px
-  }
+@media (max-width:780px){
+  #game-modal{--kc-modal-header-h:50px}
 }
 
 
@@ -2547,9 +1622,9 @@ body.kc-lobby-booting .kc-lobby-boot-screen {
     border-radius: 999px;
     background: rgba(248,250,252,.9);
     color: #64748b;
-    font-size: .72rem;
+    font-size: .75rem;
     font-weight: 900;
-    white-space: nowrap;
+    white-space: normal;
 }
 .kc-boot-status-dot {
     width: 8px;
@@ -2710,7 +1785,7 @@ body.kc-lobby-booting .kc-lobby-boot-screen {
 @media (max-width: 720px) {
     .kc-lobby-boot-screen { padding: 14px; }
     .kc-boot-shell { padding: 17px; border-radius: 25px; }
-    .kc-boot-status { padding: 7px 9px; font-size: .64rem; }
+    .kc-boot-status { padding: 7px 9px; font-size: .75rem; }
     .kc-boot-hero { grid-template-columns: 64px minmax(0,1fr); padding: 17px; gap: 13px; }
     .kc-boot-arcade-icon { width: 64px; border-radius: 20px; font-size: 2.3rem; }
     .kc-boot-skeleton-row { grid-template-columns: repeat(2, minmax(0,1fr)); }
@@ -2725,3 +1800,68 @@ body.kc-lobby-booting .kc-lobby-boot-screen {
     .kc-boot-skeleton-card i::after,
     .kc-boot-skeleton-card b::after { animation: none; }
 }
+
+/* Per-game season leaderboard: expandable, independent of launch and loading. */
+.kc-game-season-board { margin:0 0 14px; padding:10px 12px; border:1px solid rgba(255,255,255,.18); border-radius:14px; background:rgba(15,23,42,.36); color:#f8fafc; }
+.kc-game-season-board[hidden]{display:none!important}
+.kc-game-season-board summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:900;gap:6px}
+.kc-game-season-board summary::before{content:'▸';color:#f9a8d4}
+.kc-game-season-board[open] summary::before{content:'▾'}
+.kc-season-board-controls{display:flex;gap:8px;flex-wrap:wrap}
+.kc-season-board-controls label{flex:1 1 95px;display:grid;gap:3px;font-size:.72rem;color:#cbd5e1}
+.kc-season-board-controls select,.kc-game-season-board button{min-height:44px;border-radius:9px;border:1px solid #718096;background:#25324b;color:white;font:inherit;padding:7px}
+.kc-game-season-board button{width:100%;font-size:.8rem;font-weight:800;cursor:pointer}
+.kc-game-season-board p{margin:7px 0;font-size:.78rem;overflow-wrap:anywhere}
+.kc-game-season-board ol{list-style:none;max-height:220px;overflow:auto;padding:0;margin:8px 0;display:grid;gap:4px}
+.kc-game-season-board li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 8px;background:#ffffff0c;border-radius:7px;font-size:.78rem}
+.kc-game-season-board li span{overflow-wrap:anywhere}
+.kc-game-season-board li.is-self{background:#6544c7}
+.kc-game-season-board [data-board-self]{font-weight:900;color:#fbcfe8}
+.kc-game-season-board :focus-visible{outline:2px solid white;outline-offset:2px}
+
+.kc-game-season-board [data-board-withdraw]{margin-top:5px}
+
+.kc-game-season-board [data-board-rule],.kc-game-season-board [data-board-lifetime]{color:#cbd5e1;line-height:1.45}
+
+
+/* Game detail / launch: retain the shared runtime and existing game artwork. */
+.kc-game-stage-status[hidden],.kc-game-detail[hidden],.kc-game-detail [hidden]{display:none!important}
+.kc-game-detail{margin-top:18px;min-width:0}
+.kc-game-detail-nav{display:flex;border-bottom:1px solid #465268;gap:4px;margin-bottom:12px}
+.kc-game-detail-nav button{flex:1 1 0;min-width:0;min-height:44px;padding:7px 4px;border:0;border-bottom:3px solid transparent;background:transparent;color:#c5cfdf;font-weight:700;font-size:.85rem;cursor:pointer}
+.kc-game-detail-nav button[aria-pressed=true]{color:#fff;border-bottom-color:#aaa0ff;background:#303b50}
+.kc-game-detail-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr));gap:8px}
+.kc-game-detail-stats>div{background:#2b3548;border:1px solid #424f66;border-radius:8px;padding:10px;min-width:0}
+.kc-game-detail-stats span{display:block;color:#c6d0e2;font-size:.72rem}
+.kc-game-detail-stats strong{display:block;margin-top:5px;font-size:1.05rem;line-height:1.35;overflow-wrap:anywhere}
+.kc-game-detail-note{font-size:.8rem;line-height:1.5;color:#c6d0e2;margin:8px 0}
+.kc-game-detail-link{border:1px solid #54627c;border-radius:8px;background:transparent;color:#e8e6ff;min-height:44px;padding:8px 12px;font-weight:700;cursor:pointer;text-align:left}
+.kc-game-detail .kc-game-season-board{padding:0;border:0;background:none;margin:0}
+.kc-game-detail .kc-game-season-board ol{max-height:240px;overscroll-behavior:contain}
+.kc-game-detail .kc-game-season-board li{border-radius:6px;grid-template-columns:auto minmax(0,1fr) minmax(0,auto);background:#2b3548}
+.kc-game-detail .kc-game-season-board li.is-self{background:#5547aa}
+.kc-game-detail .kc-game-season-board li strong{text-align:right;overflow-wrap:anywhere}
+.kc-game-detail .kc-game-season-board [data-board-withdraw]{background:transparent}
+.kc-game-detail-reward{display:grid;gap:4px;padding:12px;border:1px solid #7768bb;border-radius:8px;background:#332f50;margin-bottom:12px}
+.kc-game-detail-reward span,.kc-game-detail-reward small{color:#d2c8ff;font-size:.77rem}
+.kc-game-detail-reward strong{font-size:1.1rem}
+.kc-game-detail-reward p,.kc-game-detail-goal p{margin:0;font-size:.82rem;line-height:1.5;color:#d4ddec;overflow-wrap:anywhere}
+.kc-game-detail-goals{display:grid;gap:6px}
+.kc-game-detail-goal{padding:10px 12px;border:1px solid #414d62;border-radius:7px;background:#263044}
+.kc-game-detail-goal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:4px}
+.kc-game-detail-goal-head strong{font-size:.87rem;overflow-wrap:anywhere}
+.kc-game-detail-goal-head span,.kc-game-detail-goal small{font-size:.72rem;color:#c0cbe0}
+.kc-game-detail-goal-head span{flex-shrink:0}
+.kc-game-detail-goal-head span.is-complete{color:#a5e4b8}
+.kc-game-detail button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:720px){
+ .kc-game-stage{padding:10px}
+ .kc-game-stage-card{grid-template-columns:minmax(0,1fr);border-radius:12px}
+ .kc-game-stage-cover-wrap{margin:10px 10px 0;aspect-ratio:16/9;max-height:24vh}
+ .kc-game-stage-copy{padding:14px}
+ .kc-game-stage-title{font-size:1.55rem}
+ .kc-game-stage-primary{width:100%}
+ .kc-game-stage-secondary{width:auto;padding-inline:12px}
+}
+
+@media(prefers-reduced-motion:reduce){.kc-game-stage-spinner{animation:none}}

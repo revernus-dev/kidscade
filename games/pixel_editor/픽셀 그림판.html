@@ -393,7 +393,8 @@
     </main>
   </div>
 
-  <script>
+  <script src="../../kidscade-game-sdk.js" data-game-id="pixel_editor" data-title="픽셀 그림판" data-shell="false"></script>
+<script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
 
@@ -630,7 +631,7 @@
       draw();
     }
 
-    function downloadImage(extension) {
+    function downloadImage(extension) {if(pixels.flat().filter(Boolean).length>=10){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
       const exportCanvas = document.createElement('canvas');
       const scale = 20;
       exportCanvas.width = gridWidth * scale;

@@ -230,6 +230,10 @@ async function authorize(){
         $('gateText').textContent='3D 아바타는 계정 로그인 후 이용할 수 있어요.';
         return false;
       }
+      if(data.account.role!=='teacher'){
+        $('gateText').textContent='학생용 3D 아바타는 종료되었습니다. 키즈케이드에서 내 캐릭터를 꾸며 주세요.';
+        return false;
+      }
       accountServerAvatar=sanitizeChibiAccountAvatar(data.state?.chibiAvatar);
       document.body.classList.add(accountPreview?'kc-account-preview':'kc-account-editor');
       $('gate').classList.add('hidden');

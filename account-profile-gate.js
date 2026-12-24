@@ -36,7 +36,7 @@
       body[data-kc-profile-access="guest"] #kc-account-slot{display:none!important}
       body[data-kc-profile-access="guest"] #${GATE_ID}{display:block!important;grid-column:1/-1;padding:13px 14px 15px;border-top:1px solid rgba(148,163,184,.16)}
       body[data-kc-profile-access="guest"] #kc-local-profile-card{display:none!important}
-      body[data-kc-profile-access="guest"] .kc-myspace-inner > :not(.avatar-shell):not(#kc-activity-strip):not(#kc-popular-hub):not(#kc-live-stats){display:none!important}
+      body[data-kc-profile-access="guest"] .kc-myspace-inner > :not(.avatar-shell):not(#kc-activity-strip):not(#kc-popular-hub):not(#kc-live-stats):not(#kc-sprout-power-entry){display:none!important}
       body[data-kc-profile-access="guest"] .kc-side-card.avatar-shell{min-height:0!important;display:block!important}
 
       body[data-kc-profile-access="account"] #kc-local-profile-card .kph-note{font-size:0!important}
@@ -73,7 +73,7 @@
         <button class="kpg-login" type="button">계정 로그인</button>
         <div class="kpg-benefits">
           <div class="kpg-benefit">☁️ 기록 동기화</div>
-          <div class="kpg-benefit">🌱 씨앗 보관</div>
+          <div class="kpg-benefit">🌱 새싹력 기록</div>
           <div class="kpg-benefit">🌟 새싹력 랭킹</div>
           <div class="kpg-benefit">🎨 아바타 저장</div>
         </div>

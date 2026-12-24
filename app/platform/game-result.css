@@ -1,0 +1,118 @@
+/* Shared presentation only; result values and awards remain owned by each game. */
+.kc-result{--kr-bg:#192338;--kr-surface:#25334b;--kr-line:#465675;--kr-ink:#f4f7fd;--kr-muted:#c0cce0;--kr-gold:#f8d58c;box-sizing:border-box;text-align:center;color:var(--kr-ink);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;overflow-wrap:anywhere}
+#result .panel.kc-result,.kc-result.result-card{background:var(--kr-bg);border:1px solid var(--kr-line);border-radius:16px;box-shadow:0 16px 40px #08111f66;padding:clamp(14px,3vw,28px);max-width:min(720px,100%);overflow:auto}
+.kc-result .kr-kicker{color:var(--kr-muted);font-size:12px;font-weight:750;letter-spacing:.06em;margin:0 0 10px}
+.kc-result .kr-emblem{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 8px;background:#39465c;border:2px solid #b8a16e;color:var(--kr-gold);border-radius:16px;font-size:20px;font-weight:950;line-height:1}
+.kc-result .kr-title{margin:0 0 12px;font-size:clamp(23px,4vw,38px);line-height:1.25;font-weight:950;color:var(--kr-ink);letter-spacing:-.045em}
+.kc-result .kr-summary{font-size:14px;color:var(--kr-muted);line-height:1.55;margin:10px 0}
+.kc-result .kr-summary [role=status]{padding:8px 10px;background:#1c2940;border:1px solid var(--kr-line);border-radius:8px;color:var(--kr-ink)}
+.kc-result .kr-scoreboard{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:12px;background:var(--kr-surface);border-radius:10px;border:1px solid var(--kr-line)}
+.kc-result .kr-scoreboard div{min-width:0;display:grid;gap:4px}
+.kc-result .kr-scoreboard span,.kc-result .kr-hero span{color:var(--kr-muted);font-size:13px}
+.kc-result .kr-scoreboard strong,.kc-result .kr-hero strong{font-size:clamp(30px,6vw,56px);line-height:1.12;font-variant-numeric:tabular-nums}
+.kc-result .kr-scoreboard div:first-child strong{color:#b5ebcb}.kc-result .kr-scoreboard div:last-child strong{color:#aed5ff}
+.kc-result .kr-hero{display:grid;gap:6px;place-items:center;background:var(--kr-surface);border:1px solid var(--kr-line);border-radius:10px;padding:12px}
+.kc-result .kr-record{color:var(--kr-gold)!important;font-weight:850}.kc-result .kr-record[hidden]{display:none}
+.kc-result .kr-actions,.kc-result .result-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px;margin-top:12px}
+.kc-result button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.kc-result button:focus-visible{outline:3px solid #f8d58c;outline-offset:2px}
+#result .kc-result button.primary,.kc-result button.primary{background:#f3d185;color:#172136;border:1px solid #f3d185;border-radius:8px;box-shadow:none;font-size:16px;font-weight:900}
+#result .kc-result button.secondary,.kc-result button.soft{background:#35435c;color:var(--kr-ink);border:1px solid #62728d;border-radius:8px;box-shadow:none;font-size:14px}
+.kc-result .kr-actions button{margin:0}
+#result .kc-result-quiz .result-grid{border:0;gap:8px;margin:12px 0;padding:0}
+.kc-result-quiz .stat{background:var(--kr-surface);border:1px solid var(--kr-line);border-radius:8px;padding:9px 4px;color:var(--kr-muted)}
+#result .kc-result-quiz .stat b{color:var(--kr-ink);text-decoration:none;font-size:clamp(20px,4vw,28px)}
+.kc-result-quiz .setting{text-align:left;border-top:1px solid var(--kr-line);padding-top:9px;margin:12px 0}
+.kc-result-quiz .wrong-item span,.kc-result-quiz .row{color:var(--kr-muted)}
+.kc-result-quiz .wrong-list{max-height:230px;overflow:auto}
+.kc-result.result-card{width:min(520px,92%);max-height:calc(100% - 12px);max-width:92%}
+.kc-result-stage .stars{font-size:clamp(25px,5vw,40px);margin:5px 0;color:var(--kr-gold)}
+.kc-result-stage .kr-rating{font-size:13px;color:var(--kr-muted)}
+@media(max-height:480px) and (orientation:landscape){.kc-result .kr-emblem{width:42px;height:42px;font-size:14px;margin-bottom:4px}.kc-result .kr-kicker{margin-bottom:4px}.kc-result .kr-title{margin-bottom:6px;font-size:24px}.kc-result .kr-summary{margin:5px 0}.kc-result .kr-scoreboard{padding:6px}.kc-result .kr-scoreboard strong{font-size:34px}.kc-result .kr-actions,.kc-result .result-actions{margin-top:6px}.kc-result.result-card{padding:8px 12px}}
+@media(prefers-reduced-motion:no-preference){.kc-result .kr-emblem{animation:kc-result-in .24s ease-out both}@keyframes kc-result-in{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}}
+
+.kc-result .kr-awards{display:grid;gap:6px;margin:10px 0;text-align:left}
+.kc-result .kr-awards[hidden]{display:none}
+.kc-result .kr-award{display:grid;grid-template-columns:36px minmax(0,1fr);gap:9px;align-items:center;border:1px solid #967d4d;background:#302f37;border-radius:8px;padding:8px 10px}
+.kc-result .kr-award-icon{font-size:23px;text-align:center;color:var(--kr-gold)}
+.kc-result .kr-award strong,.kc-result .kr-award small{display:block}
+.kc-result .kr-award strong{color:var(--kr-ink);font-size:14px}
+.kc-result .kr-award small{color:var(--kr-gold);font-size:11px;font-weight:800}
+.kc-result .kr-award img{width:36px;height:46px;object-fit:contain}
+
+.kc-result .kr-rank-card[role=status]{display:grid;gap:5px;text-align:left;background:#202d45;border:1px solid #647998;padding:10px;border-radius:9px}
+.kc-result .kr-rank-label{font-size:11px;font-weight:800;color:#f4d38b}
+.kc-result .kr-rank-tier{font-size:clamp(19px,3vw,27px);font-weight:950;color:#e5edff;line-height:1.2}
+.kc-result .kr-rank-points,.kc-result .kr-rank-detail{font-size:12px;color:#d1dcef}
+.kc-result .kr-rank-meter{height:7px;background:#101a2c;border-radius:6px;overflow:hidden}
+.kc-result .kr-rank-meter i{display:block;height:100%;background:#94c9e9;border-radius:6px}
+.kc-result .kr-rank-sp{color:#f8d58c;font-size:13px;font-weight:850;padding-top:5px;border-top:1px solid #465675}
+
+.kc-result .kr-earned-sp{display:block;color:#ffdb88;font-weight:950;font-size:clamp(19px,4vw,28px);line-height:1.25}
+.kc-result .kr-season-rank{display:block;color:#b6dafa;font-weight:800;font-size:13px;border-top:1px solid #465675;padding-top:5px}
+
+/* Keep the performance summary first, achievements and rank as separate compact receipts. */
+.kc-result .kr-rank-card[role=status]{position:relative;grid-template-columns:minmax(0,1fr);gap:7px;padding:12px;border-color:#566c8b;box-shadow:inset 0 1px #ffffff0c}
+.kc-result .kr-rank-label{text-align:center;color:#c8d3e5;letter-spacing:.04em}
+.kc-result .kr-rank-emblems{display:flex;justify-content:center;align-items:center;gap:12px;min-height:0}
+.kc-result .kr-rank-emblems:empty{display:none}
+.kc-result .kr-rank-shield{width:64px;height:70px;flex:0 0 64px;filter:drop-shadow(0 3px 3px #0005)}
+.kc-result .kr-rank-old{width:48px;height:53px;flex-basis:48px;opacity:.78}
+.kc-result .kr-rank-arrow{font-size:22px;color:#b9cce8;font-weight:850}
+.kc-result .kr-rank-tier,.kc-result .kr-rank-points{text-align:center}
+.kc-result .kr-promoted[role=status]{border-color:#d3b274;background:linear-gradient(160deg,#30415d,#202d45 65%)}
+.kc-result .kr-promoted .kr-rank-label{color:#f8d58c}
+.kc-result .kr-earned-sp{margin-top:3px;padding:8px;border:1px solid #9e8050;background:#393335;border-radius:8px;text-align:center;font-variant-numeric:tabular-nums}
+.kc-result .kr-rank-sp{text-align:center}
+.kc-result .kr-rank-up{color:#b5ebcb}
+.kc-result .kr-award{border-color:#7b705f;background:#303443}
+.kc-result .kr-award-item{grid-template-columns:52px minmax(0,1fr);border-color:#b69a68;background:linear-gradient(120deg,#423c37,#302f37)}
+.kc-result .kr-award-item .kr-award-icon{display:grid;place-items:center;min-height:48px;background:#1e2736;border-radius:6px}
+.kc-result .kr-award-item img{width:50px;height:62px;image-rendering:auto}
+.kc-result .kr-emblem[data-outcome="loss"]{background:#344359;border-color:#859bb9;color:#dae4f6}
+.kc-result .kr-emblem[data-outcome="win"]{background:#3c4b3e;border-color:#e8c880;color:#ffe3a3}
+.kc-result .kr-quiz-actions .minirow{display:grid;grid-template-columns:1fr 1fr;margin-top:8px}
+.kc-result .kr-quiz-actions>button{width:100%}
+#result .panel.kc-result-match,.kc-result.result-card{overscroll-behavior:contain;scrollbar-gutter:stable;scroll-padding-bottom:64px}
+#result .kc-result-match .kr-actions,.kc-result-stage .result-actions{position:sticky;bottom:-2px;background:var(--kr-bg);z-index:2;padding:8px 0 2px;border-top:1px solid var(--kr-line)}
+@media(max-height:480px) and (orientation:landscape){
+  #result .panel.kc-result-match{max-height:calc(100dvh - 40px);padding:10px 14px}
+  .kc-result .kr-rank-shield{width:42px;height:46px;flex-basis:42px}
+  .kc-result .kr-rank-old{width:32px;height:36px;flex-basis:32px}
+  .kc-result .kr-rank-card[role=status]{gap:4px;padding:7px}
+  .kc-result .kr-earned-sp{font-size:18px;padding:5px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .kc-result .kr-rank-new{animation:kr-shield-arrive .35s cubic-bezier(.16,1,.3,1) both}
+  .kc-result .kr-rewarded .kr-earned-sp,.kc-result .kr-award{animation:kr-receipt-arrive .28s ease-out both}
+  @keyframes kr-shield-arrive{from{opacity:.2;transform:translateY(6px) scale(.84)}to{opacity:1;transform:none}}
+  @keyframes kr-receipt-arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+}
+
+/* Expanded results keep game-specific facts, diagrams and actions. */
+.kc-result-football{padding:4px 0}
+.kc-result-football .fact-box,.kc-result-football .history-moment{text-align:left;margin-top:10px}
+.kc-result-football .action-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kc-result .kr-league-summary{background:#344453;border:1px solid #a78f63;color:#ffe3a3;padding:8px;border-radius:8px;font-weight:850;margin:8px 0}
+.kc-result-pi.result,.kc-result-war.panel{box-sizing:border-box;background:var(--kr-bg);color:var(--kr-ink);border:1px solid var(--kr-line);max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain}
+.kc-result-pi .result-spiral{width:min(260px,100%);margin:8px auto}
+.kc-result-pi .result-actions{position:sticky;bottom:-2px;background:var(--kr-bg);padding:8px 0 2px}
+.kc-result-war .lead,.kc-result-war .fine{color:var(--kr-muted)}
+.kc-result-war .grid .mini{background:var(--kr-surface);border:1px solid var(--kr-line)}
+.kc-result-war .kcr-save-box{background:none;border:0;padding:0}
+@media(max-height:480px) and (orientation:landscape){.kc-result-pi.result,.kc-result-war.panel{padding:12px;max-height:calc(100dvh - 24px)}.kc-result-pi .result-spiral{width:min(180px,100%)}}
+
+/* Competitive-only games: receipts show the server's actual units, never encoded scores. */
+.kc-result .kr-season-receipt{margin:8px 0;padding:10px 12px;border:1px solid #657e9b;border-radius:9px;background:#24384c;color:#e1efff;font-size:13px;font-weight:750;line-height:1.6;text-align:left;overflow-wrap:anywhere}
+.kc-result .kr-season-receipt:empty,.kc-result .kr-summary:empty{display:none}
+.kc-result-academic{background:var(--kr-bg);padding:clamp(12px,3vw,22px);border:1px solid var(--kr-line);border-radius:16px}
+.kc-result-academic .kr-hero{display:grid;gap:6px;place-items:center;background:#263750;color:var(--kr-ink);border:1px solid var(--kr-line);padding:14px}
+.kc-result-academic .score-display{color:var(--kr-gold);font-variant-numeric:tabular-nums}
+.kc-result-academic .best-score,.kc-result-academic .setting-group>label{color:var(--kr-muted)}
+.kc-result-academic .wrong-list{max-height:240px;overflow:auto}
+.kc-result-periodic.panel{background:var(--kr-bg);color:var(--kr-ink);border-color:var(--kr-line)}
+.kc-result-periodic .result-score{color:var(--kr-gold);font-variant-numeric:tabular-nums}
+.kc-result-periodic .result-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kc-result-timing .kr-season-receipt{font-size:12px;margin:6px 0;padding:7px 9px}
+.kc-result-timing .kr-awards{margin:6px 0}
+@media(max-width:440px){.kc-result-periodic .result-actions{grid-template-columns:1fr}.kc-result-academic .kr-hero{padding:8px}}

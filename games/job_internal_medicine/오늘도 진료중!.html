@@ -402,6 +402,7 @@ button:disabled{cursor:not-allowed;opacity:.45}
 
 <div class="toast" id="toast"></div>
 
+<script src="../../kidscade-game-sdk.js" data-game-id="job_internal_medicine" data-title="오늘도 진료중!" data-shell="false"></script>
 <script>
 (function(){
 'use strict';
@@ -913,7 +914,7 @@ function finishEncounter(){
   }
   state.index++;
   save();
-  if(state.index>=PATIENTS_PER_DAY){openReview();return}
+  if(state.index>=PATIENTS_PER_DAY){try{window.KidscadeGame?.result?.({scope:'shift',status:'completed',patients:state.today.length,successful:state.today.filter(x=>x.success).length});}catch(_){}openReview();return}
   startPatient();
 }
 

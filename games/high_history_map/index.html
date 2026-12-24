@@ -2149,7 +2149,7 @@ function renderWarConclusion(){
 }
 function openResult(reason){
   if(presentationBusy){presentationPendingResult=reason;return;}
-  document.getElementById("modalEyebrow").textContent="캠페인 기록";
+  document.getElementById("modalEyebrow").textContent="캠페인 기록";if(reason==='unification'){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
   var title=reason==="unification"?"삼국의 건국 수도를 모두 확보했습니다.":reason==="defeat"?"세력이 무너졌습니다.":"48턴의 역사가 끝났습니다.";
   document.getElementById("modalTitle").textContent=title;
   var goals=OBJECTIVES[state.player].filter(function(o){return o.check();}).length,score=campaignScore(state.player);

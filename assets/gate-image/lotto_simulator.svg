@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#15305a"/><stop offset="1" stop-color="#006c70"/></linearGradient>
+<radialGradient id="shine" cx=".32" cy=".18" r=".8"><stop stop-color="white" stop-opacity=".8"/><stop offset=".55" stop-color="white" stop-opacity="0"/><stop offset="1" stop-opacity=".16"/></radialGradient></defs>
+<rect width="960" height="540" fill="url(#bg)"/>
+<g text-anchor="middle" font-family="sans-serif" font-weight="900">
+<text x="480" y="96" font-size="38" fill="#98fce0" letter-spacing="8">확률 실험 6/45</text>
+<text x="480" y="215" font-size="96" fill="white">로또 시뮬레이터</text>
+<g transform="translate(120 370)"><circle r="88" fill="#ffcd38"/><circle r="88" fill="url(#shine)"/><text y="26" font-size="76" fill="#112942">7</text></g>
+<g transform="translate(300 410)"><circle r="88" fill="#65ccff"/><circle r="88" fill="url(#shine)"/><text y="26" font-size="76" fill="#112942">12</text></g>
+<g transform="translate(480 370)"><circle r="88" fill="#ff7a79"/><circle r="88" fill="url(#shine)"/><text y="26" font-size="76" fill="#112942">23</text></g>
+<g transform="translate(660 410)"><circle r="88" fill="#ccbbff"/><circle r="88" fill="url(#shine)"/><text y="26" font-size="76" fill="#112942">36</text></g>
+<g transform="translate(840 370)"><circle r="88" fill="#53edbb"/><circle r="88" fill="url(#shine)"/><text y="26" font-size="76" fill="#112942">45</text></g>
+</g></svg>

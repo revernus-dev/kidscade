@@ -393,9 +393,10 @@ section{margin-bottom:18px}.progress-card,.question-card,.result-grid,.rank-resu
   function startSession(mode){
     clearTransition();
     const total=sessionLength();
+    window.KidscadeGame?.beginSeasonRun?.(mode===3&&settings.continent==='world'&&settings.difficulty==='standard'&&total===15);
     state={
       mode,total,answered:0,current:null,score:0,combo:0,bestCombo:0,
-      correctQuestions:0,correctParts:0,totalParts:0,mistakes:0,xpEarned:0,
+      seasonCorrect:0,seasonStart:performance.now(),correctQuestions:0,correctParts:0,totalParts:0,mistakes:0,xpEarned:0,
       queue:buildBaseQueue(total),reviewQueue:[],missed:new Set(),review:false,
       locked:false,token:Date.now()
     };
@@ -531,7 +532,7 @@ section{margin-bottom:18px}.progress-card,.question-card,.result-grid,.rank-resu
     const fullCorrect=result.fullCorrect;
     const partial=result.partsCorrect>0&&!fullCorrect;
     if(fullCorrect){
-      state.correctQuestions++;
+      state.correctQuestions++;if(!state.review)state.seasonCorrect++;
       state.combo++;
       state.bestCombo=Math.max(state.bestCombo,state.combo);
     }else{
@@ -616,6 +617,7 @@ section{margin-bottom:18px}.progress-card,.question-card,.result-grid,.rank-resu
   }
 
   function abandonSession(){
+    window.KidscadeGame?.beginSeasonRun?.(false);
     if(!state)return renderMenu();
     clearTransition();
     try{window.KidscadeGame?.result?.({scope:'session',status:'abandoned',score:state.score,answered:state.answered,total:state.total})}catch(_){}
@@ -641,6 +643,8 @@ section{margin-bottom:18px}.progress-card,.question-card,.result-grid,.rank-resu
       });
     }catch(_){}
     renderResult(finished,accuracy,perfect);
+    const ticks=Math.ceil((performance.now()-finished.seasonStart)/100);
+    if(finished.answered===15&&ticks>=1&&ticks<=36000)window.KidscadeGame?.finishSeasonRun?.(finished.seasonCorrect*36001+36000-ticks,{completed:true,mode:finished.mode,continent:settings.continent,difficulty:settings.difficulty,total:finished.total,correct:finished.seasonCorrect,ticks},document.querySelector('.result-hero h2'));
   }
 
   function renderResult(finished,accuracy,perfect){

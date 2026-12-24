@@ -3,10 +3,9 @@
 
   const STYLE_ID = 'kidscade-information-architecture-style';
   const PROFILE_IDENTITY_ID = 'kc-profile-identity';
-  const ACTIVITY_STRIP_ID = 'kc-activity-strip';
-  const MOBILE_SIGNATURE = 'profile-search-v2';
+  const MOBILE_SIGNATURE = 'profile-search-v3';
   let bodyObserver = null;
-  let modalObserver = null;
+  let profileModeObserver = null;
   let syncQueued = false;
 
   function addStyles() {
@@ -171,89 +170,10 @@
       #kc-local-profile-card .kph-name { font-size:.92rem !important; }
       #kc-local-profile-card .kph-note { font-size:.62rem !important; }
 
-      /* Cube Pets는 진입 버튼이 아니라 월드 안 친구들의 현황 카드입니다. */
-      #sidebar-recommend { display:none !important; }
-
-      /* 미션은 프로필 사이드바에서 제거하고 게임 영역의 활동 도구로 이동합니다. */
-      #sidebar-mission-card { display:none !important; }
-      #${ACTIVITY_STRIP_ID} {
-        display:grid;
-        grid-template-columns:repeat(2,minmax(0,1fr));
-        gap:9px;
-        margin:0 0 14px;
-      }
-      #${ACTIVITY_STRIP_ID} .kc-activity-btn {
-        min-width:0;
-        min-height:64px;
-        padding:10px 12px;
-        border:1px solid var(--kc-line,rgba(148,163,184,.22));
-        border-radius:17px;
-        background:var(--kc-panel,#fff);
-        color:var(--kc-ink,#334155);
-        box-shadow:0 8px 18px rgba(15,23,42,.06);
-        cursor:pointer;
-        text-align:left;
-        transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease;
-      }
-      #${ACTIVITY_STRIP_ID} .kc-activity-btn:hover {
-        transform:translateY(-2px);
-        border-color:rgba(124,92,255,.28);
-        box-shadow:0 12px 23px rgba(15,23,42,.10);
-      }
-      #${ACTIVITY_STRIP_ID} .kc-activity-title {
-        display:flex;
-        align-items:center;
-        justify-content:space-between;
-        gap:8px;
-        font-size:.83rem;
-        font-weight:1000;
-      }
-      #${ACTIVITY_STRIP_ID} .kc-activity-sub {
-        display:block;
-        margin-top:4px;
-        color:var(--kc-muted,#64748b);
-        font-size:.67rem;
-        line-height:1.35;
-        font-weight:750;
-      }
-      #${ACTIVITY_STRIP_ID} .kc-activity-count {
-        flex:none;
-        padding:4px 7px;
-        border-radius:999px;
-        background:#eefaf3;
-        color:#258754;
-        font-size:.62rem;
-        font-weight:1000;
-      }
-
-      @media (min-width:941px) {
-        #${ACTIVITY_STRIP_ID}.kc-activity-sidebar {
-          grid-template-columns:1fr;
-          gap:8px;
-          margin:0;
-        }
-        #${ACTIVITY_STRIP_ID}.kc-activity-sidebar .kc-activity-btn {
-          min-height:58px;
-          padding:10px 11px;
-          border-radius:16px;
-        }
-        #${ACTIVITY_STRIP_ID}.kc-activity-sidebar .kc-activity-title {
-          font-size:.77rem;
-        }
-        #${ACTIVITY_STRIP_ID}.kc-activity-sidebar .kc-activity-sub {
-          font-size:.62rem;
-          line-height:1.4;
-        }
-      }
-
-      /* 같은 모달을 사용하지만 탭을 숨겨 각 진입점이 독립 기능처럼 보이게 합니다. */
-      #pet-modal .sook-main-tabs { display:none !important; }
-      #pet-modal .sook-coach-body { padding-top:12px !important; }
 
       @media (max-width:940px) {
         .kc-side-card.avatar-shell { scroll-margin-top:12px; }
         #kc-local-profile-card { scroll-margin-top:12px; }
-        #${ACTIVITY_STRIP_ID} { margin-bottom:11px; }
 
         /* 모바일 메인은 게임만 보여주고 프로필은 하단 탭에서만 엽니다. */
         body:not([data-kc-mobile-section]) .kc-myspace,
@@ -273,10 +193,6 @@
         .avatar-plaza-actions { grid-template-columns:1fr 1fr !important; gap:6px !important; }
         .avatar-plaza-actions #avatar-open-btn,
         .avatar-plaza-actions #btn-open-shop { min-height:42px !important; font-size:.67rem !important; }
-        #${ACTIVITY_STRIP_ID} { grid-template-columns:1fr 1fr; gap:7px; }
-        #${ACTIVITY_STRIP_ID} .kc-activity-btn { min-height:58px; padding:8px 9px; }
-        #${ACTIVITY_STRIP_ID} .kc-activity-title { font-size:.75rem; }
-        #${ACTIVITY_STRIP_ID} .kc-activity-sub { font-size:.61rem; }
       }
     `;
     document.head.appendChild(style);
@@ -339,24 +255,158 @@
     }
 
     const name = identity.querySelector('[data-kc-profile-name]');
-    const nickname = getNickname();
+    const account = window.KidscadeAccount?.account;
+    const nickname = account?.nickname || getNickname();
     if (name && name.textContent !== nickname) name.textContent = nickname;
+    const label = identity.querySelector('.kc-profile-id-label');
+    const labelText = account ? 'MY CHARACTER' : '게스트 프로필';
+    if (label && label.textContent !== labelText) label.textContent = labelText;
 
-    const avatarButton = document.getElementById('avatar-open-btn');
-    if (avatarButton && avatarButton.textContent !== '👕 아바타 꾸미기 ›') avatarButton.textContent = '👕 아바타 꾸미기 ›';
-
-    const shopButton = document.getElementById('btn-open-shop');
-    const avatarActions = shell.querySelector('.avatar-plaza-actions');
-    if (shopButton && avatarActions) {
-      if (shopButton.parentElement !== avatarActions) avatarActions.appendChild(shopButton);
-      if (!shopButton.querySelector('.kc-world-main')) {
-        shopButton.innerHTML = '<span class="kc-world-main"><span class="kc-world-icon">🌱</span><span class="kc-world-copy"><span class="kc-world-title">씨앗 월드</span><span class="kc-world-meta">마을을 돌보고 보상을 확인해요</span></span></span><span class="kc-world-arrow" aria-hidden="true">›</span>';
-      }
-      shopButton.classList.add('kc-profile-shop-btn');
-      shopButton.dataset.openLifeWorld = 'profile-world';
-      shopButton.setAttribute('aria-label', '씨앗 월드 들어가기');
-    }
     return true;
+  }
+
+  // Reparent the original nodes, never duplicate IDs, login listeners, or portrait state.
+  // Search/classic home and the mobile profile tab retain the original sidebar.
+  function syncHomeProfile() {
+    const body = document.body;
+    const sidebar = document.querySelector('.kc-side-card.avatar-shell');
+    const head = sidebar?.querySelector('.kc-side-head');
+    const card = document.getElementById('kc-home-profile-card');
+    const identity = document.getElementById(PROFILE_IDENTITY_ID);
+    const plaza = document.getElementById('avatar-plaza');
+    const gate = document.getElementById('kc-account-profile-gate');
+    if (!body || !sidebar || !head || !identity || !plaza) return;
+    const mobileProfile = window.innerWidth <= 940 &&
+      (body.dataset.kcMobileSection === 'profile' || body.dataset.kcGuestMobileSection === 'profile');
+    const docked = Boolean(card && body.classList.contains('kc-home-v2-ready') &&
+      body.dataset.kcHomeMode === 'home' && !mobileProfile);
+
+    const identityHost = docked ? card : head;
+    const plazaHost = docked ? card : sidebar;
+    if (identity.parentElement !== identityHost) identityHost.prepend(identity);
+    if (plaza.parentElement !== plazaHost) {
+      if (docked) card.appendChild(plaza);
+      else head.after(plaza);
+    }
+    if (gate && gate.parentElement !== plazaHost) plaza.after(gate);
+    body.classList.toggle('kc-home-profile-docked', docked);
+
+    if (card && card.dataset.kcProfileBound !== '1') {
+      card.dataset.kcProfileBound = '1';
+      card.addEventListener('click', event => {
+        const preview = event.target.closest?.('#avatar-plaza-preview');
+        if (!preview || event.target.closest?.('button, a, input')) return;
+        preview.querySelector('#avatar-open-btn')?.click();
+      });
+    }
+  }
+
+  function showcaseSeason(date = new Date()) {
+    const month = Number(new Intl.DateTimeFormat('en-US', { timeZone:'Asia/Seoul', month:'numeric' }).format(date));
+    return month >= 3 && month <= 5 ? 'spring' : month >= 6 && month <= 8 ? 'summer' :
+      month >= 9 && month <= 11 ? 'autumn' : 'winter';
+  }
+
+  // A native disclosure keeps the original account controls and their handlers.
+  // Only the recommended home uses the compact menu; the full profile stays unchanged.
+  function syncShowcaseMenu() {
+    const identity = document.getElementById(PROFILE_IDENTITY_ID);
+    const card = document.getElementById('kc-home-profile-card');
+    if (!identity || !card) return;
+    const docked = identity.parentElement === card;
+    const season = showcaseSeason();
+    if (card.dataset.kcShowcaseSeason !== season) card.dataset.kcShowcaseSeason = season;
+    const signedIn = Boolean(window.KidscadeAccount?.account);
+    const top = identity.querySelector('.kc-profile-id-top');
+    const edit = identity.querySelector('.kc-profile-id-edit');
+    const slot = document.getElementById('kc-account-slot');
+    let menu = identity.querySelector('.kc-showcase-account');
+    const compact = docked && signedIn && Boolean(slot && top && edit);
+    if (compact) {
+      if (!menu) {
+        menu = document.createElement('details');
+        menu.className = 'kc-showcase-account';
+        menu.innerHTML = '<summary aria-label="계정 메뉴" title="계정 메뉴">계정 <span aria-hidden="true">⌄</span></summary><div class="kc-showcase-account-panel"></div>';
+        identity.appendChild(menu);
+        menu.addEventListener('keydown', event => {
+          if (event.key !== 'Escape' || !menu.open) return;
+          event.stopPropagation();
+          menu.open = false;
+          menu.querySelector('summary')?.focus();
+        });
+      }
+      const panel = menu.querySelector('.kc-showcase-account-panel');
+      if (edit.parentElement !== panel) panel.appendChild(edit);
+      if (slot.parentElement !== panel) panel.appendChild(slot);
+    } else if (menu) {
+      if (edit && top && edit.parentElement !== top) top.appendChild(edit);
+      if (slot && slot.parentElement !== identity) identity.appendChild(slot);
+      menu.remove();
+    }
+    const gate = document.getElementById('kc-account-profile-gate');
+    const title = gate?.querySelector('.kpg-title');
+    const copy = gate?.querySelector('.kpg-copy');
+    const titleText = docked ? '나만의 캐릭터 만들기' : '게스트 아바타로 바로 체험 중';
+    const copyText = docked ? '로그인하면 캐릭터와 게임 기록을 저장할 수 있어요. 게스트 꾸미기도 가능해요.' :
+      '기본 아바타가 바로 제공돼요. 위의 👕 꾸미기에서 로그인 없이 조합을 확인할 수 있고, 변경 내용은 이 브라우저에 임시 저장돼요.';
+    if (title && title.textContent !== titleText) title.textContent = titleText;
+    if (copy && copy.textContent !== copyText) copy.textContent = copyText;
+  }
+
+  // Keep the original nodes and event handlers, but remove the desktop home sidebar.
+  // Search/library and the mobile profile tab keep the original profile layout.
+  function syncHomeSidebar() {
+    const card = document.getElementById('kc-home-profile-card');
+    const sidebar = document.querySelector('.kc-myspace-inner');
+    const shell = sidebar?.querySelector('.avatar-shell');
+    const arcade = document.querySelector('.kc-arcade');
+    if (!card || !sidebar || !shell || !arcade) return;
+    const docked = document.body.classList.contains('kc-home-profile-docked');
+    let tools = card.querySelector('.kc-home-profile-tools');
+    let footer = document.getElementById('kc-home-footer');
+    if (docked) {
+      if (!tools) {
+        tools = document.createElement('div');
+        tools.className = 'kc-home-profile-tools';
+        card.appendChild(tools);
+      }
+      if (!footer) {
+        footer = document.createElement('footer');
+        footer.id = 'kc-home-footer';
+        arcade.appendChild(footer);
+      }
+      const profile = document.querySelector('.kc-profile-row');
+      const achievement = document.getElementById('kc-achievement-entry');
+      const rank = document.getElementById('kc-sprout-power-entry');
+      const stats = document.getElementById('kc-live-stats');
+      const credits = document.querySelector('.kc-credits');
+      for (const node of [profile, achievement, rank]) {
+        if (node && node.parentElement !== tools) tools.appendChild(node);
+      }
+      if (stats && stats.parentElement !== footer) footer.prepend(stats);
+      if (stats?.classList.contains('kc-stats-sidebar')) stats.classList.remove('kc-stats-sidebar');
+      if (credits && credits.parentElement !== footer) footer.appendChild(credits);
+    } else {
+      const profile = tools?.querySelector('.kc-profile-row');
+      const achievement = tools?.querySelector('#kc-achievement-entry');
+      const rank = tools?.querySelector('#kc-sprout-power-entry');
+      const credits = footer?.querySelector('.kc-credits');
+      const stats = footer?.querySelector('#kc-live-stats');
+      if (profile) shell.appendChild(profile);
+      if (achievement) shell.appendChild(achievement);
+      if (rank) shell.after(rank);
+      if (credits) sidebar.appendChild(credits);
+      if (stats) {
+        const list = document.getElementById('game-list');
+        if (window.innerWidth > 940) {
+          stats.classList.add('kc-stats-sidebar');
+          sidebar.insertBefore(stats, credits || null);
+        } else if (list?.parentElement) list.before(stats);
+        else sidebar.appendChild(stats);
+      }
+      tools?.remove();
+      footer?.remove();
+    }
   }
 
   function normalizePlayRecordCard() {
@@ -375,108 +425,6 @@
     return true;
   }
 
-  function openMission() {
-    const source = document.getElementById('sidebar-mission-card');
-    if (source) source.click();
-  }
-
-  function openRecommendation() {
-    const source = document.getElementById('sidebar-recommend');
-    if (source) source.click();
-  }
-
-  function desktopActivitySidebarEnabled() {
-    return window.matchMedia?.('(min-width: 941px)')?.matches ?? window.innerWidth > 940;
-  }
-
-  function positionActivityStrip(strip) {
-    if (!strip) return false;
-    const sidebar = document.querySelector('.kc-myspace-inner');
-    const avatar = sidebar?.querySelector('.kc-side-card.avatar-shell');
-    const hero = document.querySelector('.kc-arcade .kc-hero');
-
-    if (desktopActivitySidebarEnabled() && sidebar && avatar) {
-      strip.classList.add('kc-activity-sidebar');
-      if (avatar.nextElementSibling !== strip) avatar.insertAdjacentElement('afterend', strip);
-      return true;
-    }
-
-    strip.classList.remove('kc-activity-sidebar');
-    if (hero && hero.nextElementSibling !== strip) hero.insertAdjacentElement('afterend', strip);
-    return Boolean(hero);
-  }
-
-  function ensureActivityStrip() {
-    const arcade = document.querySelector('.kc-arcade');
-    const hero = arcade?.querySelector('.kc-hero');
-    if (!arcade || !hero) return false;
-
-    let strip = document.getElementById(ACTIVITY_STRIP_ID);
-    if (!strip) {
-      strip = document.createElement('section');
-      strip.id = ACTIVITY_STRIP_ID;
-      strip.setAttribute('aria-label', '오늘의 활동 도구');
-      strip.innerHTML = `
-        <button class="kc-activity-btn" type="button" data-kc-activity="missions">
-          <span class="kc-activity-title"><span>🎯 오늘의 미션</span><span class="kc-activity-count" data-kc-mission-count>0 / 3</span></span>
-          <span class="kc-activity-sub" data-kc-mission-note>게임을 플레이하고 오늘의 목표를 채워보세요.</span>
-        </button>
-        <button class="kc-activity-btn" type="button" data-kc-activity="recommend">
-          <span class="kc-activity-title"><span>💬 게임 추천</span><span class="kc-activity-count">맞춤 추천</span></span>
-          <span class="kc-activity-sub">무엇을 할지 고민되면 지금 나에게 맞는 게임을 골라봐요.</span>
-        </button>
-      `;
-      hero.insertAdjacentElement('afterend', strip);
-      strip.querySelector('[data-kc-activity="missions"]')?.addEventListener('click', openMission);
-      strip.querySelector('[data-kc-activity="recommend"]')?.addEventListener('click', openRecommendation);
-    }
-    positionActivityStrip(strip);
-    syncActivityStrip();
-    return true;
-  }
-
-  function syncActivityStrip() {
-    const strip = document.getElementById(ACTIVITY_STRIP_ID);
-    if (!strip) return;
-    const sourceCount = document.getElementById('sidebar-mission-count')?.textContent?.trim();
-    const sourceNote = document.getElementById('sidebar-mission-note')?.textContent?.trim();
-    const targetCount = strip.querySelector('[data-kc-mission-count]');
-    const targetNote = strip.querySelector('[data-kc-mission-note]');
-    if (targetCount && sourceCount && targetCount.textContent !== sourceCount) targetCount.textContent = sourceCount;
-    if (targetNote && sourceNote && targetNote.textContent !== sourceNote) targetNote.textContent = sourceNote;
-  }
-
-  function activeSookPanel() {
-    return document.querySelector('#pet-modal .sook-tab-panel.active')?.dataset?.sookPanel || 'room';
-  }
-
-  function syncModalIdentity() {
-    const modal = document.getElementById('pet-modal');
-    if (!modal) return false;
-    const title = modal.querySelector('.sook-coach-header > span');
-    const mode = activeSookPanel();
-    const labels = {
-      room: ['🌱 씨앗 월드', '씨앗 월드'],
-      missions: ['🎯 오늘의 미션', '오늘의 미션'],
-      recommend: ['💬 게임 추천', '게임 추천']
-    };
-    const [text, aria] = labels[mode] || labels.room;
-    if (title && title.textContent !== text) title.textContent = text;
-    if (modal.getAttribute('aria-label') !== aria) modal.setAttribute('aria-label', aria);
-    return true;
-  }
-
-  function attachModalObserver() {
-    const modal = document.getElementById('pet-modal');
-    if (!modal || modal.dataset.iaModalObserved === '1') return false;
-    modal.dataset.iaModalObserved = '1';
-    modalObserver?.disconnect?.();
-    modalObserver = new MutationObserver(() => syncModalIdentity());
-    modalObserver.observe(modal, { attributes:true, subtree:true, attributeFilter:['class'] });
-    syncModalIdentity();
-    return true;
-  }
-
   function setMobileActive(name) {
     document.querySelectorAll('.kc-mobile-nav-btn').forEach(button => {
       button.classList.toggle('active', button.dataset.mobileNav === name);
@@ -491,7 +439,7 @@
       nav.dataset.iaSignature = MOBILE_SIGNATURE;
       nav.setAttribute('aria-label', 'Kidscade 주요 메뉴');
       nav.innerHTML = `
-        <button class="kc-mobile-nav-btn active" type="button" data-mobile-nav="games"><span class="kc-mobile-nav-icon">🎮</span>게임</button>
+        <button class="kc-mobile-nav-btn active" type="button" data-mobile-nav="games"><span class="kc-mobile-nav-icon">🎮</span>홈</button>
         <button class="kc-mobile-nav-btn" type="button" data-mobile-nav="profile"><span class="kc-mobile-nav-icon">👤</span>내 프로필</button>
         <button class="kc-mobile-nav-btn" type="button" data-mobile-nav="search"><span class="kc-mobile-nav-icon">🔎</span>찾기</button>
       `;
@@ -507,7 +455,9 @@
         setMobileActive(target);
         if (target === 'games') {
           document.body.dataset.kcMobileSection = 'games';
-          document.querySelector('.kc-arcade')?.scrollIntoView({ behavior:'smooth', block:'start' });
+          if (document.body.dataset.kcProfileAccess === 'guest') document.body.dataset.kcGuestMobileSection = 'games';
+          if (window.KidscadeHomeV2?.showHome) window.KidscadeHomeV2.showHome();
+          else document.querySelector('.kc-arcade')?.scrollIntoView({ behavior:'smooth', block:'start' });
         } else if (target === 'profile') {
           document.body.dataset.kcMobileSection = 'profile';
           window.scrollTo({ top:0, behavior:'smooth' });
@@ -527,19 +477,16 @@
   function removeLegacyWording() {
     const sideTitle = document.querySelector('.kc-side-card.avatar-shell .kc-side-title');
     if (sideTitle && sideTitle.textContent !== '내 프로필') sideTitle.textContent = '내 프로필';
-    const petHeader = document.querySelector('#pet-modal .sook-coach-header > span');
-    if (petHeader && /내 공간/.test(petHeader.textContent || '')) syncModalIdentity();
   }
 
   function sync() {
     syncQueued = false;
     addStyles();
     ensureProfileIdentity();
+    syncHomeProfile();
+    syncShowcaseMenu();
+    syncHomeSidebar();
     normalizePlayRecordCard();
-    normalizeGrowthArea();
-    ensureActivityStrip();
-    attachModalObserver();
-    syncModalIdentity();
     ensureMobileNav();
     removeLegacyWording();
   }
@@ -554,6 +501,12 @@
     if (bodyObserver || !document.body) return;
     bodyObserver = new MutationObserver(scheduleSync);
     bodyObserver.observe(document.body, { childList:true, subtree:true, characterData:true });
+    // Observe only the body navigation state, not every attribute in the lobby.
+    profileModeObserver = new MutationObserver(scheduleSync);
+    profileModeObserver.observe(document.body, { attributes:true, attributeFilter:[
+      'data-kc-home-mode', 'data-kc-mobile-section', 'data-kc-guest-mobile-section',
+      'data-kc-profile-access', 'class'
+    ] });
   }
 
   function init() {
@@ -573,6 +526,12 @@
     document.addEventListener('kidscade:profile-history-changed', scheduleSync);
     document.addEventListener('kidscade:dashboard-rendered', scheduleSync);
     document.addEventListener('kidscade:catalog-ready', scheduleSync);
+    document.addEventListener('kidscade:account-changed', () => {
+      const menu = document.querySelector('.kc-showcase-account');
+      if (menu?.open) menu.open = false;
+      scheduleSync();
+    });
+    document.addEventListener('kidscade:home-layout-changed', scheduleSync);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once:true });

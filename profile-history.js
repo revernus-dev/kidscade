@@ -109,6 +109,7 @@
           .filter(item => item && String(item.id || '').trim())
           .slice(0, MAX_RECENT_SESSIONS)
           .map(item => ({
+            ...(validEventId(item.eventId) ? {eventId:item.eventId,week:item.week} : {}),
             id: String(item.id),
             category: String(item.category || 'all'),
             seconds: clampInt(item.seconds),
@@ -123,12 +124,56 @@
     keys.slice(MAX_WEEK_BUCKETS).forEach(key => delete record.weeks[key]);
   }
 
+  // Only rebase counters when both deltas are completely explained by the
+  // bounded journal. Older clients and long offline gaps require review.
+  function mergeConcurrentGame(id, before, local, remote) {
+    const start = before.games?.[id] || normalizeGameRecord();
+    const known = new Set((before.recent || []).map(e=>e.eventId).filter(Boolean));
+    const events = new Map();
+    for (const history of [local,remote]) {
+      const record = history.games?.[id];
+      if (!record) return null;
+      const changes = (history.recent || []).filter(e=>e.id===id && e.eventId && !known.has(e.eventId));
+      if (!changes.length || record.plays-start.plays !== changes.length ||
+          record.seconds-start.seconds !== changes.reduce((n,e)=>n+e.seconds,0)) return null;
+      const seen = new Set();
+      for (const e of changes) {
+        if (seen.has(e.eventId) || !Number.isSafeInteger(e.seconds) || e.seconds<MIN_VALID_SECONDS ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(e.week) || !Number.isFinite(Date.parse(e.at))) return null;
+        seen.add(e.eventId);
+        const other = events.get(e.eventId);
+        if (other && (other.seconds!==e.seconds || other.at!==e.at || other.week!==e.week)) return null;
+        events.set(e.eventId,e);
+      }
+    }
+    const out = normalizeGameRecord(start);
+    for (const event of events.values()) {
+      out.plays++;
+      out.seconds += event.seconds;
+      const bucket = out.weeks[event.week] ||= {plays:0,seconds:0};
+      bucket.plays++;
+      bucket.seconds += event.seconds;
+      if (!out.firstPlayedAt || event.at < out.firstPlayedAt) out.firstPlayedAt = event.at;
+      if (event.at >= out.lastPlayedAt) {
+        out.lastPlayedAt = event.at;
+        out.category = event.category;
+      }
+    }
+    pruneWeeks(out);
+    return out;
+  }
+
+  const validEventId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{12,64}$/.test(value);
+
   function recordSessionState(historyInput, session = {}, now = Date.now()) {
     const history = normalizeHistory(historyInput);
     const id = String(session.id || '').trim();
     const seconds = clampInt(session.seconds);
     if (!id || seconds < MIN_VALID_SECONDS) return history;
 
+    const eventId = validEventId(session.eventId) ? session.eventId :
+      globalThis.crypto?.randomUUID?.() || (Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+    if (history.recent.some(entry=>entry.eventId===eventId)) return history;
     const iso = new Date(now).toISOString();
     const currentWeek = weekKey(now);
     const record = history.games[id] || normalizeGameRecord();
@@ -144,7 +189,7 @@
     pruneWeeks(record);
     history.games[id] = record;
 
-    history.recent.unshift({ id, category: record.category, seconds, at: iso });
+    history.recent.unshift({ eventId, week:currentWeek, id, category: record.category, seconds, at: iso });
     history.recent = history.recent.slice(0, MAX_RECENT_SESSIONS);
     return history;
   }
@@ -420,6 +465,7 @@
     normalizeProfile,
     emptyHistory,
     normalizeHistory,
+    mergeConcurrentGame,
     recordSessionState,
     summarize,
     formatDuration,

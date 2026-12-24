@@ -69,12 +69,6 @@
         padding:8px 13px 12px !important;
         border-top:1px solid rgba(148,163,184,.13);
       }
-      .kc-profile-row .coin-display {
-        min-height:34px;
-        padding:0 10px !important;
-        border-radius:11px !important;
-        font-size:.75rem !important;
-      }
 
       /* 플레이 기록: 숫자가 먼저 읽히는 조밀한 카드 */
       #${RECORD_CARD_ID} {
@@ -127,57 +121,6 @@
       }
       body.dark-mode #${TOGGLE_ID} { background:rgba(167,139,250,.10); color:#ddd6fe; border-color:rgba(167,139,250,.2); }
 
-      /* 오늘의 활동: 두 기능을 확실히 구분하되 과한 장식은 줄임 */
-      #kc-activity-strip { gap:8px !important; margin-bottom:12px !important; }
-      #kc-activity-strip .kc-activity-btn {
-        min-height:60px !important;
-        padding:10px 11px !important;
-        border-radius:16px !important;
-        box-shadow:0 7px 18px rgba(15,23,42,.055) !important;
-        position:relative;
-        overflow:hidden;
-      }
-      #kc-activity-strip .kc-activity-btn::before {
-        content:'';
-        position:absolute;
-        inset:0 auto 0 0;
-        width:4px;
-        border-radius:4px;
-        background:#8b5cf6;
-      }
-      #kc-activity-strip .kc-activity-btn[data-kc-activity="missions"] { background:linear-gradient(135deg,rgba(255,251,235,.96),var(--kc-panel,#fff) 72%) !important; }
-      #kc-activity-strip .kc-activity-btn[data-kc-activity="missions"]::before { background:#f59e0b; }
-      #kc-activity-strip .kc-activity-btn[data-kc-activity="recommend"] { background:linear-gradient(135deg,rgba(245,243,255,.98),var(--kc-panel,#fff) 72%) !important; }
-      body.dark-mode #kc-activity-strip .kc-activity-btn[data-kc-activity="missions"],
-      body.dark-mode #kc-activity-strip .kc-activity-btn[data-kc-activity="recommend"] { background:var(--kc-panel,#1e293b) !important; }
-      #kc-activity-strip .kc-activity-title { font-size:.78rem !important; }
-      #kc-activity-strip .kc-activity-sub { margin-top:3px !important; font-size:.63rem !important; }
-
-      @media (min-width:941px) {
-        #kc-activity-strip.kc-activity-sidebar {
-          grid-template-columns:1fr !important;
-          gap:7px !important;
-          margin:0 !important;
-        }
-        #kc-activity-strip.kc-activity-sidebar .kc-activity-btn {
-          min-height:56px !important;
-          padding:9px 10px !important;
-          border-radius:15px !important;
-          box-shadow:0 6px 16px rgba(15,23,42,.05) !important;
-        }
-        #kc-activity-strip.kc-activity-sidebar .kc-activity-title {
-          font-size:.75rem !important;
-        }
-        #kc-activity-strip.kc-activity-sidebar .kc-activity-sub {
-          margin-top:3px !important;
-          font-size:.60rem !important;
-          line-height:1.38 !important;
-        }
-        #kc-activity-strip.kc-activity-sidebar .kc-activity-count {
-          padding:3px 6px !important;
-          font-size:.58rem !important;
-        }
-      }
 
       /* 이어서 플레이 / 즐겨찾기 */
       .kc-quick-zone { gap:10px !important; margin-bottom:14px !important; }
@@ -305,7 +248,6 @@
         #${RECORD_CARD_ID} .kph-stat b { font-size:.82rem !important; }
         #${RECORD_CARD_ID} .kph-stat span { font-size:.54rem !important; }
 
-        #kc-activity-strip { gap:7px !important; }
         .dashboard-container .mini-card.kc-has-cover {
           width:132px !important;
           min-width:132px !important;
@@ -335,15 +277,11 @@
         .kc-profile-row .profile-emoji { font-size:1.25rem !important; }
         .kc-profile-row .profile-title { font-size:.56rem !important; }
         .kc-profile-row .profile-badge { font-size:.72rem !important; }
-        .kc-profile-row .coin-display { min-height:30px; font-size:.65rem !important; }
 
         #${RECORD_CARD_ID} .kph-stats { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
         #${TOGGLE_ID} { display:block; }
         #${RECORD_CARD_ID}.kc-vp-record-collapsed .kc-vp-record-detail { display:none !important; }
 
-        #kc-activity-strip .kc-activity-btn { min-height:55px !important; padding:8px 9px !important; }
-        #kc-activity-strip .kc-activity-title { font-size:.71rem !important; }
-        #kc-activity-strip .kc-activity-sub { display:none !important; }
 
         .kc-quick-zone { margin-bottom:11px !important; }
         .dashboard-section:not(.hidden) { padding:8px !important; }
@@ -387,7 +325,6 @@
       @media (max-width:380px) {
         .kc-side-card.avatar-shell { grid-template-columns:112px minmax(0,1fr) !important; }
         .avatar-plaza-preview { height:106px !important; }
-        #kc-activity-strip { grid-template-columns:1fr !important; }
         #game-list.game-container { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
       }
     `;

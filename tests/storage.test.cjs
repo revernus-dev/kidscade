@@ -18,7 +18,7 @@ function loadStorage() {
 
 test('storage registry keeps current save keys compatible', () => {
   const storage = loadStorage();
-  assert.equal(storage.keys.seeds, 'kidscade_coins');
+  assert.equal(storage.keys.seeds, undefined);
   assert.equal(storage.keys.sproutPower, 'kidscade_sprout_power');
   assert.equal(storage.keys.favorites, 'kidscade_favs');
   assert.equal(storage.keys.recents, 'kidscade_recents');
@@ -53,9 +53,9 @@ test('storage initializes a schema version without erasing existing values', () 
   const storage = loadStorage();
   assert.equal(localStorage.getItem('kidscade_save_version'), '1');
 
-  localStorage.setItem('kidscade_coins', '321');
+  localStorage.setItem('kidscade_sprout_power', '321');
   storage.ensureSaveVersion();
-  assert.equal(storage.getInt('seeds'), 321);
+  assert.equal(storage.getInt('sproutPower'), 321);
 });
 
 test('typed helpers round-trip JSON and booleans', () => {

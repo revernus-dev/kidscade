@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {survival} from '../games/yi-sun-sin/survival-sim.mjs';
+function runTests(E,check){
+  let s=E.create(18),t=E.create(18);check(JSON.stringify(s.offers)===JSON.stringify(t.offers),"seeded offers");
+  check(s.slots.length===8&&s.slots.filter(Boolean).length===2,"six guns and two support slots");
+  s.offers[0]="rapid";let money=s.coins;
+  check(!E.buy(s,0,7)&&s.coins===money,"reject wrong slot");check(E.buy(s,0,0)&&s.coins===money-3&&s.offers[0]===null,"purchase consumes offer");
+  s.offers[1]="rapid";check(E.buy(s,1,0)&&s.slots[0].tier===2,"purchase merge");
+  check(!E.buy(s,1,0),"cannot repeat sold offer");
+  check(E.move(s,1,4)&&s.slots[4].tier===2&&!s.slots[1],"equal tier slot merge");
+  check(!E.move(s,4,6),"reject cross type move");
+  check(E.sell(s,0)&&!s.slots[0],"sell clears slot");
+  s.coins=20;s.offers[0]="armor";const hp=E.stats(s).maxHp;check(E.buy(s,0,6)&&E.stats(s).maxHp===hp+35,"armor effect");
+  s.hp=20;check(E.heal(s)&&s.hp===65,"paid heal");
+  money=s.coins;const c=E.rerollCost(s);check(E.reroll(s)&&s.coins===money-c&&E.rerollCost(s)===c+1,"reroll cost");
+  check(E.start(s)&&!E.sell(s,4),"no shop actions in combat");
+  check(E.pause(s),"pause");const tm=s.time;E.step(s,.05,{x:1});check(s.time===tm&&E.resume(s),"pause freezes clock");
+  s.enemies=[];s.spawn=999;s.time=E.duration(s)-.01;E.step(s,.05);check(s.mode==="shop"&&s.wave===2&&s.cleared===1,"wave clear and shop");
+  s.wave=3;E.start(s);s.time=E.duration(s)-.01;s.spawn=999;E.step(s,.05);check(s.mode==="playing"&&s.enemies.some(e=>e.type==="boss"),"boss blocks shop");
+  s.enemies.find(e=>e.type==="boss").hp=0;E.step(s,.05);check(s.mode==="shop"&&s.wave===4,"boss clear");
+  s=E.create(2);s.slots=Array(8).fill(null);check(!E.start(s),"no weapon no departure");
+  s=E.create(3);s.slots[0]={id:"rapid",tier:1,cd:0};s.slots[2]={id:"scatter",tier:1,cd:0};check(E.stats(s).rapid===1.18,"family bonus");
+  s.slots[3]={id:"fire",tier:1,cd:0};s.slots[5]={id:"arrow",tier:1,cd:0};check(E.stats(s).fire===1.3,"fire family bonus");
+  const startHp=s.hp; E.start(s);s.enemies=[];s.spawn=999;s.time=E.duration(s)-.01;s.hp=startHp-50;E.step(s,.05);check(s.hp===startHp-15,"35 hp wave repair");
+  s=E.create(4);E.start(s);s.spawn=999;E.spawnEnemy(s,"scout");let e=s.enemies[0];e.x=s.x;e.y=s.y-130;e.hp=10;e.attack=999;for(let i=0;i<55;i++)E.step(s,.05);check(s.kills===1&&s.coins===10,"actual broadside kill rewards");
+  s=E.create(5);E.start(s);for(let i=0;i<120;i++)E.spawnEnemy(s,"scout");check(s.enemies.length===E.LIMIT,"enemy cap");
+  s=E.create(6);E.start(s);s.hp=1;s.spawn=999;E.spawnEnemy(s,"scout");s.enemies[0].x=s.x;s.enemies[0].y=s.y;E.step(s,.05);check(s.mode==="defeat"&&s.hp===0,"defeat");
+  s=E.create(7);E.start(s);for(let i=0;i<6000&&s.mode==="playing";i++)E.step(s,.05,{x:Math.cos(i*.015),y:Math.sin(i*.015)});check(Number.isFinite(s.hp)&&s.enemies.length<=E.LIMIT&&s.shots.length<=E.MAX_SHOTS,"long simulation bounded");
+}
+test('survival economy, combat, wave, pause and caps',()=>runTests(survival,(ok,name)=>assert.ok(ok,name)));

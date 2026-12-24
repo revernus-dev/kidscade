@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>달려라! 분리수거 트럭</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../../kidscade-game-sdk.js" data-game-id="trash_runner" data-title="달려라! 분리수거 트럭" data-shell="false"></script>
+<script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Jua&display=swap');
         body{font-family:'Jua',sans-serif;margin:0;overflow:hidden;background:#0f2028;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -256,7 +257,8 @@
     // ==========================================
     // 3. 게임 상태 및 로직
     // ==========================================
-    let status = 'start'; 
+    let status = 'start';
+    let seasonCorrect=0; 
     let score = 0;
     let lives = 3;
     let combo = 0;
@@ -410,7 +412,8 @@
             window.TrashRunner3D?.correct?.();
             const earned = 10 + (combo * 2);
             score += earned;
-            combo++;
+            seasonCorrect++;
+            combo++;if(combo===5){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
             const correctBin = BINS.find(b => b.id === heldTrash.type).name;
             const learn = heldTrash.reason || `${heldTrash.name} → ${correctBin}`;
             showMsg(`정답! ${learn} (+${earned}점)`);
@@ -444,6 +447,8 @@
         }
         AudioEngine.init();
         status = 'playing';
+        seasonCorrect=0;
+        window.KidscadeGame?.beginSeasonRun?.();
         score = 0;
         lives = 3;
         combo = 0;
@@ -464,7 +469,9 @@
     }
 
     function endGame() {
+        if(status!=='playing')return;
         status = 'gameover';
+        window.KidscadeGame?.finishSeasonRun?.(seasonCorrect,{completed:true,lives,correct:seasonCorrect},document.getElementById('final-score-text'));
         clearTimeout(spawnTimer);
         AudioEngine.stopBGM();
         window.TrashRunner3D?.stop?.();

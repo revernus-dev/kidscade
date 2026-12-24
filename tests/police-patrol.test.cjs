@@ -15,11 +15,11 @@ const rootEntry=fs.readFileSync(path.join(root,'경찰차 시뮬레이터.html')
 test('Police Patrol loads its local Three.js 3D runtime',()=>{
   assert.match(html,/id="game3d"/);
   assert.match(html,/type="importmap"/);
-  assert.match(html,/police-patrol-loader\.js\?v=11/);
+  assert.match(html,/police-patrol-loader\.js\?v=12/);
   assert.match(html,/police-patrol\.css\?v=7/);
   assert.match(loader,/GLTFLoader/);
-  assert.match(loader,/police-patrol\.js\?v=11/);
-  assert.match(rootEntry,/games\/job_police_car\/police-patrol-loader\.js\?v=11/);
+  assert.match(loader,/police-patrol\.js\?v=12/);
+  assert.match(rootEntry,/games\/job_police_car\/police-patrol-loader\.js\?v=12/);
   assert.doesNotMatch(rootEntry,/location\.replace|http-equiv="refresh"/i);
 });
 
@@ -183,12 +183,12 @@ test('Police Patrol only uses valid shared static audio keys',()=>{
   for(const key of keys)assert.ok(audio.sounds[key],'missing audio key '+key);
 });
 
-test('catalog points to Police Patrol v11',()=>{
+test('catalog points to Police Patrol v12',()=>{
   const catalog=JSON.parse(fs.readFileSync(path.join(root,'data','games.json'),'utf8'));
   const game=catalog.games.find(g=>g.id==='job_police_car');
-  assert.equal(game.href,'games/job_police_car/경찰차 시뮬레이터.html?v=11');
-  assert.match(html,/police-patrol-loader\.js\?v=11/);
-  assert.match(loader,/police-patrol\.js\?v=11/);
+  assert.equal(game.href,'games/job_police_car/경찰차 시뮬레이터.html?v=12');
+  assert.match(html,/police-patrol-loader\.js\?v=12/);
+  assert.match(loader,/police-patrol\.js\?v=12/);
 });
 
 

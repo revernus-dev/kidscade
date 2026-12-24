@@ -8,6 +8,9 @@
 <link rel="stylesheet" href="./cube-architect.css?v=20261007-homestead2&furnishing=1&math=20261013-2&netview=20261020">
 <link rel="stylesheet" href="./cube-architect-ui.css?v=20261006-experience1&magic=20261012">
 <link rel="stylesheet" href="./cube-architect-cuboid-puzzle.css?v=20261006-2">
+<link rel="stylesheet" href="./cube-geometry-studio.css?v=20261030-touch3">
+<script src="../../app/features/avatar/avatar-v4-runtime.js?v=46"></script>
+<script src="../../app/features/avatar/game-avatar-bridge.js?v=4"></script>
 <script src="../../kidscade-storage.js?v=20260929-cube-architect-5"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="cube3d" data-title="큐브 아키텍트" data-shell="true" data-mute="false" data-orientation="landscape"></script>
 </head>
@@ -29,33 +32,18 @@
         </div>
       </div>
       <div class="mode-grid">
-        <button class="mode-card mode-card-featured" data-mode="cuboidPuzzle">
+        <button class="mode-card mode-card-featured" data-mode="studio">
           <span class="mode-icon">💠</span>
-          <div class="mode-copy"><b>직육면체 퍼즐</b><p>직육면체를 굴려 중력을 바꾸고, 홈 속 레이저 장치를 움직여 모든 빛을 연결해요.</p></div>
-          <span class="tag">중력 · 회전 · 공간 감각</span>
-        </button>
-        <button class="mode-card" data-mode="challenge">
-          <span class="mode-icon">🏗️</span>
-          <div class="mode-copy"><b>설계도 챌린지</b><p>겨냥도를 보고 3D 건축물을 직접 복원해요.</p></div>
-          <span class="tag">겨냥도 → 3D</span>
-        </button>
-        <button class="mode-card" data-mode="net">
-          <span class="mode-icon">📦</span>
-          <div class="mode-copy"><b>전개도 연구실</b><p>전개도가 접히면 어떤 면이 만나는지 확인해요.</p></div>
-          <span class="tag">2D → 3D</span>
+          <div class="mode-copy"><b>입체도형 스튜디오</b><p>쌓기나무와 입체도형을 만들고, 전개도·설계도·공간 퍼즐을 한곳에서 탐구해요. 내 도형으로 퀴즈에도 도전해요.</p></div>
+          <span class="tag">만들기 · 측정 · 전개도 · 퀴즈</span>
         </button>
         <button class="mode-card" data-mode="free">
           <span class="mode-icon">🌲</span>
           <div class="mode-copy"><b>생존 탐험</b><p>재료를 모으고 던전을 돌파하며 월드를 탐험해요.</p></div>
           <span class="tag">생존 · 탐험</span>
         </button>
-        <button class="mode-card" data-mode="creative">
-          <span class="mode-icon">✨</span>
-          <div class="mode-copy"><b>크리에이티브 월드</b><p>모든 재료를 사용해 자유롭게 만들고 실험해요.</p></div>
-          <span class="tag">자유 건축</span>
-        </button>
       </div>
-      <div class="home-note"><b>오늘은 무엇을 해볼까?</b><span>처음이라면 직육면체 퍼즐부터 시작해도 좋아요.</span></div>
+      <div class="home-note"><b>오늘은 무엇을 해볼까?</b><span>스튜디오에서 도형을 만들고 관찰한 뒤, 문제로 확인해 보세요.</span></div>
     </div>
   </section>
 
@@ -449,6 +437,10 @@
 <script src="./cube-architect-math.js?v=20261013-geometry2"></script>
 <script src="./cube-architect.js?v=20261007-homestead4&furnishing=1&magic=20261012&math=20261013-2&netview=20261020"></script>
 <script src="./cube-architect-cuboid-puzzle.js?v=20261006-2"></script>
+<script src="./cube-geometry-logic.js?v=20261030-touch3"></script>
+<script src="./cube-geometry-quiz.js?v=20261030-touch3"></script>
+<script src="./cube-geometry-diagram.js?v=20261030-touch3"></script>
+<script src="./cube-geometry-studio.js?v=20261030-touch3"></script>
 <script>
 (()=>{
   const buttons=Array.from(document.querySelectorAll('[data-mode]'));
@@ -461,6 +453,10 @@
   }
   buttons.forEach(btn=>btn.addEventListener('click',()=>{
     const selected=btn.dataset.mode;
+    if(selected==='studio'){
+      try{window.CubeGeometryStudio.enter()}catch(err){say('스튜디오를 시작하지 못했어요: '+err.message,true);console.error(err)}
+      return;
+    }
     if(selected==='cuboidPuzzle'){
       const puzzle=window.CubeArchitectCuboidPuzzle;
       if(!puzzle||typeof puzzle.enter!=='function'){

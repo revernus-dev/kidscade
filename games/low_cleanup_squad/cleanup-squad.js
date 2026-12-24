@@ -432,7 +432,7 @@ function checkRoomBonus(zone){
 }
 
 function endGame(forceWin=false){
-  if(state.mode!=='game')return;state.running=false;document.exitPointerLock?.();const pct=cleanliness(),win=forceWin||pct>=85;
+  if(state.mode!=='game')return;state.running=false;document.exitPointerLock?.();const pct=cleanliness(),win=forceWin||pct>=85;if(pct>=85){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
   state.mode='end';ui.endOverlay.classList.remove('hidden');ui.mobile.classList.add('hidden');ui.endIcon.textContent=win?'🏆':'🧽';ui.endTitle.textContent=win?'학교가 반짝반짝!':'조금만 더 청소!';
   ui.endText.textContent=win?'청소 특공대 임무 성공! 학교가 다시 깨끗해졌어요.':'악당이 꽤 많이 어질렀네요. 다시 출동하면 더 깨끗하게 만들 수 있어요.';
   ui.resultClean.textContent=pct+'%';ui.resultCount.textContent=state.cleaned;ui.resultCombo.textContent=state.bestCombo;

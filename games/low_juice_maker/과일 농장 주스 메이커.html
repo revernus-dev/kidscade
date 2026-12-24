@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#7cc46b">
 <title>과일 농장 주스 메이커</title>
+<script src="../../app/features/avatar/avatar-v4-runtime.js?v=46"></script>
+<script src="../../app/features/avatar/game-avatar-bridge.js?v=4"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="low_juice_maker" data-title="과일 농장 주스 메이커" data-shell="true" data-mute="false" data-pauseable="true" data-orientation="landscape"></script>
 <script type="importmap">{"imports":{"three":"../../assets/vendor/three-r160/three.module.js","three/addons/":"../../assets/vendor/three-r160/addons/"}}</script>
 <style>
@@ -302,11 +304,8 @@ function drawAvatarFallback(){
  avatarCtx.fillStyle='#2f3d42';avatarCtx.fillRect(95,195,24,43);avatarCtx.fillRect(137,195,24,43);avatarCtx.fillStyle='#fff';avatarCtx.fillRect(87,233,39,12);avatarCtx.fillRect(133,233,39,12);
  avatarTex.needsUpdate=true
 }
-function avatarSource(){
- try{const h=parent&&parent!==window&&parent.location.origin===location.origin?parent:window;return h.localStorage?.getItem('kidscade-avatar-studio-preview')||localStorage.getItem('kidscade-avatar-studio-preview')||'../../assets/game/characters/kidscade-avatar-v3/school-starter/guest-default.png'}catch(_){return '../../assets/game/characters/kidscade-avatar-v3/school-starter/guest-default.png'}
-}
 function loadAvatar(){
- drawAvatarFallback();const img=new Image();img.onload=()=>{avatarCtx.clearRect(0,0,256,256);avatarCtx.imageSmoothingEnabled=false;avatarCtx.drawImage(img,0,0,256,256);avatarTex.needsUpdate=true};img.src=avatarSource()
+ drawAvatarFallback();const img=new Image();img.onload=()=>{avatarCtx.clearRect(0,0,256,256);avatarCtx.imageSmoothingEnabled=false;avatarCtx.drawImage(img,0,0,256,256);avatarTex.needsUpdate=true};window.KidscadeGameAvatar?.ready.then(ok=>{if(ok)img.src=window.KidscadeGameAvatar.preview()})
 }
 loadAvatar();loadPlayerBasket();
 

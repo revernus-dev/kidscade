@@ -1,0 +1,277 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const fs=require('node:fs');
+const path=require('node:path');
+const base=path.resolve(__dirname,'../games/matter-playground');
+const source=fs.readFileSync(path.join(base,'vendor/aether.js'),'utf8');
+function makeGrid(){
+  const c2d={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}};
+  const canvas={getContext:()=>c2d,style:{}};
+  let seed=41;
+  const math=Object.create(Math);
+  math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const ctx={window:{},document:{getElementById:id=>['sim','glow'].includes(id)?canvas:null},
+    console:{log(){},warn(){}},Math:math,atob,btoa};
+  vm.runInNewContext(source,ctx);
+  return ctx.window.MatterGrid;
+}
+function ticks(g,n){while(n>0){g.advance(Math.min(8,n));n-=8;}}
+test('catalog entry, first-party app and bundled engine notices exist',()=>{
+  const data=require('../data/games.json');
+  const games=data.games.filter(g=>g.id==='matter_playground');
+  assert.equal(games.length,1);
+  const g=games[0];
+  assert.equal(g.genre,'sandbox');
+  assert.equal(g.subject,'science');
+  assert.match(fs.readFileSync(path.resolve(__dirname,'..',g.href),'utf8'),/lang="ko"/);
+  for(const file of ['vendor/AETHER-LICENSE.txt','vendor/LIQUIDFUN-LICENSE.txt','vendor/Box2D.wasm']){
+    assert.ok(fs.statSync(path.join(base,file)).size>500);
+  }
+  assert.ok(fs.existsSync(path.resolve(__dirname,'..',g.cover)));
+});
+test('grain settles, water flows and the hot-and-cold display draws',()=>{
+  const g=makeGrid();
+  g.seedRect('wall',0,155,288,3);
+  g.seedRect('sand',35,35,6,4);
+  g.seedRect('water',135,70,40,24);
+  ticks(g,145);
+  assert.equal(g.count('sand'),24);
+  assert.ok(Array.from({length:35},(_,i)=>g.read(i+23,153).key).includes('sand'));
+  assert.ok(g.count('water')>800);
+  for(const v of ['heat','pressure','normal']){g.view(v);g.draw(2500);}
+});
+test('warming converts water to steam; cooling a separate pool makes ice',()=>{
+  const g=makeGrid();
+  g.seedRect('water',80,60,16,12);
+  for(let i=0;i<9;i++)g.paint('heat',10,87,65);
+  ticks(g,8);
+  assert.ok(g.count('steam')>0);
+  g.clear();g.seedRect('water',80,60,16,12);
+  for(let i=0;i<12;i++)g.paint('cool',10,87,65);
+  ticks(g,8);
+  assert.ok(g.count('ice')>0);
+});
+test('charge travels down a copper path',()=>{
+  const g=makeGrid();
+  g.seedRect('copper',60,90,40,1);
+  g.seedRect('bulb',100,89,4,3);
+  g.paint('spark',3,60,90);
+  let reached=false;
+  for(let i=0;i<60;i++){
+    g.advance();
+    if(g.read(92,90).charge>0) reached=true;
+  }
+  assert.ok(reached);
+});
+test('soil, water and seed grow into a sapling or tree',()=>{
+  const g=makeGrid();
+  g.seedRect('wall',0,149,288,3);
+  g.seedRect('soil',0,143,288,6);
+  g.seedRect('water',80,138,120,5);
+  g.seedRect('seed',80,142,120,1);
+  ticks(g,115);
+  assert.ok(g.count('sapling')+g.count('plant')+g.count('wood')>0);
+});
+test('an aquatic grazer can be painted in water and the pond stays bounded',()=>{
+  const g=makeGrid();
+  g.seedRect('wall',0,155,288,3);
+  g.seedRect('water',20,85,200,68);
+  g.seedRect('algae',85,87,90,3);
+  g.paint('krill',10,125,101);
+  g.paint('ciliate',5,155,117);
+  assert.ok(g.count('krill')>0&&g.count('ciliate')>0);
+  ticks(g,180);
+  assert.ok(g.count('water')>0);
+  assert.ok(g.count('algae')+g.count('krill')+g.count('ciliate')<288*180);
+});
+test('scene snapshots restore the fields and reject out-of-palette or malformed imports atomically',()=>{
+  const g=makeGrid();
+  g.seedRect('water',80,60,16,12);g.paint('heat',6,88,66);
+  const snapshot=Array.from(g.snapshot());
+  const temp=g.read(88,66).temp;
+  g.clear();g.restore(snapshot);
+  assert.equal(g.read(88,66).temp,temp);
+  assert.equal(g.count('water'),192);
+  const tampered=[...snapshot];
+  const bytes=Buffer.from(tampered[0],'base64');bytes[0]=85;tampered[0]=bytes.toString('base64');
+  assert.throws(()=>g.restore(tampered),/value/);
+  assert.throws(()=>g.restore(['bad']),/format/);
+  assert.equal(g.count('water'),192);
+});
+
+test('waterway moves a whole water packet and leaves other liquids untouched',async()=>{
+  const {validRoute,tickWaterway}=await import('../games/matter-playground/waterway.mjs');
+  const g=makeGrid(),route={intake:{x:50,y:70},outlet:{x:110,y:25},open:true};
+  let occupied=0,allow=true;
+  const workshop={waterRoom:()=>20-occupied,acceptWater(x,y,n){if(!allow)return false;occupied+=n;return true;}};
+  assert.equal(validRoute(route,g.width,g.height),true);
+  assert.equal(validRoute({...route,outlet:{x:288,y:79}},g.width,g.height),false);
+  g.seedRect('oil',47,67,13,2);
+  g.seedRect('water',49,70,3,3);
+  allow=false;
+  assert.equal(tickWaterway(g,workshop,route),'empty');
+  assert.equal(g.count('water'),9);
+  allow=true;
+  assert.equal(tickWaterway(g,workshop,route),'flow');
+  assert.equal(g.count('water')+occupied,9);
+  assert.equal(g.count('oil'),26);
+  g.seedRect('water',49,70,3,3);
+  occupied=13;
+  assert.equal(tickWaterway(g,workshop,route),'full');
+  assert.equal(g.count('water'),9);
+  assert.equal(tickWaterway(g,workshop,{...route,open:false}),'closed');
+});
+
+test('deployment audit permits only the known LiquidFun scheme guards and rejects real file URLs',()=>{
+  const {hasLocalFileUrl}=require('../scripts/deployment-audit.cjs');
+  const vendor='games/matter-playground/vendor/Box2D.js';
+  const script=fs.readFileSync(path.join(base,'vendor/Box2D.js'),'utf8');
+  assert.equal(hasLocalFileUrl(vendor,script),false);
+  assert.equal(hasLocalFileUrl('dist/'+vendor,script),false);
+  assert.equal(hasLocalFileUrl('games/other/vendor/Box2D.js',script),true);
+  for(const name of [vendor,'dist/'+vendor]){
+    assert.equal(hasLocalFileUrl(name,script+'\nfetch("file:///tmp/Box2D.wasm");'),true);
+  }
+});
+
+
+test('reverse waterway returns ordinary water without replacing occupied cells',async()=>{
+  const {validRoute,tickWaterway,returnCells}=await import('../games/matter-playground/waterway.mjs');
+  const g=makeGrid(),route={intake:{x:50,y:70},outlet:{x:110,y:25},open:true,direction:'reverse'};
+  let water=9,acceptCalls=0;
+  const workshop={moveWater(x,y,n,accept){if(water<n)return false;acceptCalls++;if(!accept())return false;water-=n;return true;}};
+  assert.equal(validRoute(route,g.width,g.height),true);
+  assert.equal(validRoute({...route,direction:'both'},g.width,g.height),false);
+  assert.equal(validRoute({...route,direction:undefined},g.width,g.height),true);
+  g.seedRect('wall',46,67,9,1);
+  assert.equal(tickWaterway(g,workshop,route),'flow');
+  assert.equal(g.count('water')+water,9);
+  assert.equal(g.count('wall'),9);
+  assert.equal(tickWaterway(g,workshop,route),'empty');
+  assert.equal(g.count('water'),9);
+  g.clear();g.seedRect('wall',38,67,25,7);water=9;
+  assert.equal(tickWaterway(g,workshop,route),'full');
+  assert.equal(water,9);assert.equal(acceptCalls,1);
+  g.clear();const cells=returnCells(g,0,0,9);
+  assert.equal(cells.length,9);assert.equal(new Set(cells.map(String)).size,9);
+  assert.ok(cells.every(([x,y])=>x>=0&&y>=0));
+  assert.equal(tickWaterway(g,workshop,{...route,open:false}),'closed');
+});
+
+
+test('waterwheel generator requires a rotating wheel and an actual copper terminal',async()=>{
+  const {tickGenerator}=await import('../games/matter-playground/generator.mjs');
+  const {validRoute}=await import('../games/matter-playground/waterway.mjs');
+  const g=makeGrid(),route={intake:{x:50,y:70},outlet:{x:110,y:25},open:true,power:{x:60,y:90}};
+  let speed=0;
+  const workshop={wheelSpeed:()=>speed};
+  assert.equal(validRoute(route,g.width,g.height),true);
+  assert.equal(validRoute({...route,power:{x:288,y:0}},g.width,g.height),false);
+  assert.equal(validRoute({...route,power:undefined},g.width,g.height),true);
+  g.seedRect('copper',60,90,40,1);
+  g.seedRect('wood',60,89,1,1);
+  g.seedRect('bulb',100,89,4,3);
+  assert.equal(tickGenerator(g,workshop,route),'still');
+  assert.equal(g.read(60,90).charge,0);
+  speed=.7;
+  const temperature=g.read(60,89).temp;
+  assert.equal(tickGenerator(g,workshop,route),'power');
+  assert.equal(g.read(60,90).charge,6);
+  assert.equal(g.read(60,89).temp,temperature);
+  let reached=false;
+  for(let i=0;i<60;i++){
+    if(i%3===0)tickGenerator(g,workshop,route);
+    g.advance();
+    if(g.read(92,90).charge>0)reached=true;
+  }
+  assert.ok(reached);
+  assert.equal(tickGenerator(g,workshop,{...route,open:false}),'off');
+  assert.equal(tickGenerator(g,workshop,{...route,power:{x:60,y:89}}),'wire');
+});
+
+
+test('powered waterway requires closed switch and charged copper, preserving existing manual routes',async()=>{
+  const {validRoute,tickWaterway,pumpState}=await import('../games/matter-playground/waterway.mjs');
+  const g=makeGrid(),route={intake:{x:50,y:70},outlet:{x:110,y:25},open:true,pump:{x:20,y:15},pumpOn:true};
+  let particles=0;
+  const workshop={waterRoom:()=>20-particles,acceptWater(x,y,n){particles+=n;return true;},moveWater(x,y,n,accept){if(particles<n||!accept())return false;particles-=n;return true;}};
+  g.seedRect('water',49,70,3,3);g.seedRect('copper',20,15,1,1);
+  assert.equal(validRoute(route,g.width,g.height),true);
+  assert.equal(validRoute({...route,pumpOn:'yes'},g.width,g.height),false);
+  assert.equal(validRoute({...route,pump:{x:-1,y:0}},g.width,g.height),false);
+  assert.equal(tickWaterway(g,workshop,route),'no-power');
+  assert.equal(g.count('water'),9);
+  assert.equal(g.energizeCopper(20,15),true);
+  assert.equal(pumpState(g,route),'powered');
+  assert.equal(tickWaterway(g,workshop,{...route,pumpOn:false}),'switch-off');
+  assert.equal(g.count('water'),9);
+  assert.equal(tickWaterway(g,workshop,route),'flow');
+  assert.equal(g.count('water')+particles,9);
+  assert.equal(tickWaterway(g,workshop,{...route,direction:'reverse'}),'flow');
+  assert.equal(g.count('water')+particles,9);
+  g.seedRect('wood',20,15,1,1);
+  assert.equal(tickWaterway(g,workshop,route),'no-wire');
+  assert.equal(tickWaterway(g,workshop,{...route,pump:null}),'flow');
+  assert.equal(g.count('water')+particles,9);
+});
+
+
+test('joint geometry and saved links are bounded and backward compatible',async()=>{
+  const {makeLink,worldPoint,validateLinks}=await import('../games/matter-playground/links.mjs');
+  const bodies=[['wall',3,3,.4],['weight',7,5,-.7],['float',10,7,0],['wall',5,5,0]];
+  const h=makeLink('hinge',0,1,bodies),s=makeLink('spring',1,2,bodies),r=makeLink('rod',0,2,bodies);
+  const a=worldPoint(h.ax,h.ay,bodies[0]),b=worldPoint(h.bx,h.by,bodies[1]);
+  assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])<1e-10);
+  assert.ok(Math.abs(s.length-Math.sqrt(13))<1e-10);
+  assert.deepEqual(validateLinks(undefined,bodies),[]);
+  assert.equal(validateLinks(JSON.parse(JSON.stringify([h,s,r])),bodies).length,3);
+  assert.equal(makeLink('hinge',0,3,bodies),null);
+  assert.equal(makeLink('rod',1,1,bodies),null);
+  for(const links of [[h,{...h,a:1,b:0}],[{...s,b:5}],[{...s,length:0}],[{...s,angle:Infinity}],Array(101).fill(h)])assert.throws(()=>validateLinks(links,bodies));
+});
+
+
+test('gear ratio, slider axis, and save validation use the bundled joint model',async()=>{
+  const {makeLink,validateLinks,worldPoint,wrapAngle}=await import('../games/matter-playground/links.mjs');
+  const bodies=[['motor',3,3,0],['gearLarge',5,3,0],['gearSmall',7,3,0],['wall',10,2,.4],['weight',10,4,0]];
+  const a=makeLink('gear',0,1,bodies),b=makeLink('gear',1,2,bodies),s=makeLink('slider',3,4,bodies);
+  assert.equal(a.ratio,2);assert.equal(b.ratio,.5);
+  assert.ok(Math.abs(Math.hypot(s.ux,s.uy)-1)<1e-9);
+  const p=worldPoint(s.ax,s.ay,bodies[3]),q=worldPoint(s.bx,s.by,bodies[4]);assert.ok(Math.hypot(p[0]-q[0],p[1]-q[1])<1e-9);
+  assert.equal(makeLink('gear',0,4,bodies),null);
+  assert.equal(validateLinks(JSON.parse(JSON.stringify([a,b,s])),bodies).length,3);
+  assert.throws(()=>validateLinks([a,b,makeLink('gear',2,0,bodies)],bodies),/cycle/);
+  assert.throws(()=>validateLinks([{...a,ratio:1}],bodies),/ratio/);
+  assert.throws(()=>validateLinks([{...s,ux:0,uy:0}],bodies),/axis/);
+  assert.ok(Math.abs(wrapAngle(10000))<=Math.PI);
+});
+
+// Run the real bundled WASM without a browser or network in the existing Node CI.
+// The Emscripten ESM bundle's Node branch expects CommonJS globals, so supply the
+// bytes and temporarily select its platform-neutral initialization branch.
+test('LiquidFun real WASM: gears, slider, unlink, restore and water packet',async()=>{
+  const {makeWorkshop}=await import('../games/matter-playground/mechanics.mjs');
+  const wasmBinary=fs.readFileSync(path.join(base,'vendor/Box2D.wasm'));
+  const savedProcess=globalThis.process;
+  let w;
+  try{globalThis.process=undefined;w=await makeWorkshop({getContext:()=>({})},{wasmBinary});}
+  finally{globalThis.process=savedProcess;}
+  w.example('gears');w.advance(120);
+  let snap=w.snapshot();
+  assert.equal(snap.links.length,3);
+  assert.ok(snap.bodies[0][8]>.1);
+  assert.ok(snap.bodies[1][8]<-.05);
+  assert.ok(Math.abs(snap.bodies[0][8]+2*snap.bodies[1][8])<.15);
+  assert.ok(Math.abs(snap.bodies[4][1]-12)<.1);
+  assert.ok(snap.bodies[4][2]<=5.6);
+  w.restore(JSON.parse(JSON.stringify(snap)));w.advance(60);
+  assert.equal(w.info().links,3);
+  w.action('unlink',4,4);w.action('unlink',6.1,4);assert.equal(w.info().links,2);
+  w.action('erase',6.1,4);assert.equal(w.info().links,1);
+  w.reset();assert.equal(w.info().links,0);
+  assert.equal(w.acceptWater(4,4,9),true);
+  assert.equal(w.moveWater(4,4,9,()=>true),true);
+  w.advance(1);assert.equal(w.info().particles,0);
+});

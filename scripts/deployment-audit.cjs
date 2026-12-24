@@ -22,6 +22,24 @@ const JS_STATIC_REF_RES = [
 ];
 const WINDOWS_ABS_RE = /(?:^|["'\s=(])(?:[a-zA-Z]:\\|[a-zA-Z]:\/)/;
 const FILE_URL_RE = /file:\/\//i;
+const LIQUIDFUN_RUNTIME = 'games/matter-playground/vendor/Box2D.js';
+const LIQUIDFUN_FILE_GUARDS = [
+  '!Ka.startsWith("file://"))return fetch(Ka,',
+  '||Ka.startsWith("file://")||"function"!==typeof fetch?'
+];
+
+function hasLocalFileUrl(name, source) {
+  if (name === LIQUIDFUN_RUNTIME || name === 'dist/' + LIQUIDFUN_RUNTIME) {
+    // The pinned LiquidFun runtime skips HTTP fetch for file URLs. These
+    // literals test a scheme; all other literals in the vendor file still
+    // go through the same deployment check as first-party code.
+    for (const guard of LIQUIDFUN_FILE_GUARDS) {
+      source = source.replace(guard, guard.replace('file://', '<file-scheme>'));
+    }
+  }
+  return FILE_URL_RE.test(source);
+}
+
 const LOCALHOST_RE = /https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?/i;
 const VERCEL_RE = /(?:^|["'])\/_vercel\//i;
 
@@ -162,7 +180,7 @@ function collect() {
     const name = rel(file);
     const ext = path.extname(file).toLowerCase();
 
-    if (FILE_URL_RE.test(source)) errors.push(`${name}: file:// 로컬 경로 사용`);
+    if (hasLocalFileUrl(name, source)) errors.push(`${name}: file:// 로컬 경로 사용`);
     if (WINDOWS_ABS_RE.test(source)) errors.push(`${name}: Windows 절대 경로 사용`);
     if (LOCALHOST_RE.test(source)) errors.push(`${name}: localhost 주소 사용`);
     if (VERCEL_RE.test(source)) warnings.push(`${name}: Vercel 전용 /_vercel/ 경로가 남아 있습니다. Cloudflare 전환 때 제거하세요.`);
@@ -219,11 +237,11 @@ function printReport(report) {
   }
 }
 
-const report = collect();
-printReport(report);
+if (require.main === module) printReport(collect());
 
 module.exports = {
   collect,
+  hasLocalFileUrl,
   stripQueryHash,
   resolveLocalTarget,
   isRuntimeFile,

@@ -62,14 +62,14 @@ document.body.appendChild(dead);
 
 const metersHost=document.querySelector('.meters')||document.body;const isoBtn=document.createElement('button');isoBtn.type='button';isoBtn.className='q17-iso-btn';isoBtn.id='q17IsoBtn';isoBtn.textContent='추가검사실 0/6 · CCTV';metersHost.appendChild(isoBtn);const helpBtn=document.createElement('button');helpBtn.type='button';helpBtn.className='q17-help-btn';helpBtn.textContent='튜토리얼';metersHost.appendChild(helpBtn);
 const iso=document.createElement('div');iso.id='q17Isolation';
-iso.innerHTML='<div class="q17-iso-card"><div class="q17-iso-head"><h2>추가검사 · 격리시설 CCTV · <span id="q17IsoCapacity">0 / 6</span></h2><div class="q17-iso-head-actions"><button type="button" class="q17-iso-close" id="q17FightRoom">직접 진입 · 좀비 소탕</button><button type="button" class="q17-burn-room" id="q17BurnRoom">B실 비상 소각</button><button type="button" class="q17-iso-close" id="q17IsoClose">닫기</button></div></div><div class="q17-iso-note"><b>A실은 추가검사·관찰 4명</b>, <b>B실은 양성·고위험 격리 2명</b> 전용입니다. 추가검사 판정자는 A실에서 정밀검사를 받고, 음성은 퇴실·양성은 B실로 분리합니다. B실이 가득 차면 양성자가 A실에 남아 다른 대기자를 노출시킬 수 있습니다. <b>격리 판정은 이 시설을 거치지 않고 즉시 소각 처리</b>됩니다.</div><div class="q17-iso-room" id="q17IsoRoom"></div><div class="q17-iso-log" id="q17IsoLog"></div></div>';
+iso.innerHTML='<div class="q17-iso-card"><div class="q17-iso-head"><h2>추가검사 · 격리시설 CCTV · <span id="q17IsoCapacity">0 / 6</span></h2><div class="q17-iso-head-actions"><button type="button" class="q17-iso-close" id="q17FightRoom">직접 진입 · 좀비 소탕</button><button type="button" class="q17-burn-room" id="q17BurnRoom">B실 비상 소각</button><button type="button" class="q17-iso-close" id="q17IsoClose">닫기</button></div></div><div class="q17-iso-note"><b>A실은 추가검사·관찰 4명</b>, <b>B실은 양성·고위험 격리 2명</b> 전용입니다. 추가검사 판정자는 A실에서 정밀검사를 받고, 음성은 퇴실·양성은 B실로 분리합니다. B실이 가득 차면 양성자가 A실에 남아 다른 대기자를 노출시킬 수 있습니다. <b>격리 판정은 이 시설을 거치지 않고 즉시 소각 처리</b>됩니다.</div><section class="q17-iso-overview" aria-label="격리시설 업무 현황"><div id="q17IsoSummary"></div><p id="q17IsoPriority"></p></section><div class="q17-iso-room" id="q17IsoRoom"></div><div class="q17-iso-log" id="q17IsoLog"></div></div>';
 document.body.appendChild(iso);
 
 const tutorial=document.createElement('div');tutorial.id='q17Tutorial';
 tutorial.innerHTML='<div class="q17-tutorial-card"><div class="q17-tutorial-progress" id="q17TutProgress"></div><h2 id="q17TutTitle"></h2><p id="q17TutText"></p><div class="q17-tutorial-demo" id="q17TutDemo"></div><div class="q17-tutorial-nav"><button type="button" id="q17TutPrev">이전</button><button type="button" id="q17TutClose">닫기</button><button type="button" class="next" id="q17TutNext">다음</button></div></div>';
 document.body.appendChild(tutorial);
 const tutorialSteps=[
- {title:'1. 검역 판정',text:'검사 결과와 이번 주 지침을 대조해 세 가지 처분을 고릅니다. 추가검사와 격리는 이제 서로 다른 단계입니다.',demo:'<b>1 통과</b> · <b>2 추가검사→A 관찰실</b> · <b>3 격리→즉시 소각</b><br>I/T/U/B/R/G로 검사 · V로 지금까지 본 결과 다시보기'},
+ {title:'1. 검역 판정',text:'검사 결과와 이번 주 지침을 대조해 세 가지 처분을 고릅니다. 추가검사와 격리는 이제 서로 다른 단계입니다.',demo:'<b>1 통과</b> · <b>2 추가검사→A 관찰실</b> · <b>3 격리→즉시 소각</b><br>I/D/T/U/B/R/G로 장비 선택 · 체온/호흡은 해당 부위를 누르고 UV는 볼 양쪽과 목 3곳을 조사 · 문서 4개 항목 직접 기록 · 가방 물품 개봉 · V로 결과 다시보기'},
  {title:'2. 추가검사실 관리',text:'추가검사 판정자는 A 관찰실에서 정밀검사를 받습니다. 검사 결과가 음성이면 퇴실시키고, 양성이면 B 고위험실로 분리한 뒤 처리해야 합니다.',demo:'정밀검사는 시간이 지나면 자동 완료됩니다. 급하면 <b>우선 분석</b>으로 결과를 앞당길 수 있습니다. B실이 만실이면 양성자가 A실에 남아 다른 시민을 감염시킬 수 있습니다.'},
  {title:'3. 세 화면 감시',text:'검역소에서 판정을 계속하면서 격리시설과 생존자 캠프 CCTV를 언제든 오갈 수 있습니다. 두 시설은 보고 있지 않아도 실시간으로 진행됩니다.',demo:'화면 아래의 <b>검역소 / 격리시설 / 생존자 캠프</b> 버튼으로 전환하세요. 캠프에서는 평소 주민들의 생활도 볼 수 있고, 경보 숫자가 뜨면 위험이 진행 중이라는 뜻입니다.'},
  {title:'4. 필요할 때 현장 출동',text:'좀비가 생겼다고 자동으로 전투가 시작되지는 않습니다. CCTV로 상황을 보고 CAMP-17 현장에 직접 출동할지, 검역을 계속할지 선택합니다.',demo:'캠프의 <b>현장 출동</b> 또는 격리시설의 <b>직접 진입</b>을 누르면 탑다운 현장 모드가 열립니다.<br><b>WASD/방향키</b> 이동 · <b>마우스/터치</b> 조준·사격 · <b>R</b> 재장전 · <b>E</b> 보급상자/의무소/자동포탑 상호작용'}
@@ -83,7 +83,7 @@ helpBtn.addEventListener('click',function(){openTutorial(0)});
 document.getElementById('q17TutPrev').addEventListener('click',function(){if(tutorialIndex>0){tutorialIndex--;renderTutorial()}});
 document.getElementById('q17TutNext').addEventListener('click',function(){if(tutorialIndex<tutorialSteps.length-1){tutorialIndex++;renderTutorial()}else closeTutorial()});
 document.getElementById('q17TutClose').addEventListener('click',closeTutorial);
-const startForTutorial=document.getElementById('startBtnV2');if(startForTutorial)startForTutorial.addEventListener('click',function(){let seen=false;try{seen=localStorage.getItem(Q17_TUTORIAL_KEY)==='1'||localStorage.getItem(Q17_TUTORIAL_LEGACY)==='1';if(seen&&!localStorage.getItem(Q17_TUTORIAL_KEY))localStorage.setItem(Q17_TUTORIAL_KEY,'1')}catch(e){}if(!seen)setTimeout(function(){openTutorial(0)},450)});
+// Detailed help remains available on demand; weekly briefings introduce tools in sequence.
 
 const canvas=document.getElementById('q17CombatCanvas'),ctx=canvas.getContext('2d');
 const images={};Object.keys(SPRITES).forEach(function(k){const im=new Image();im.src=SPRITES[k];images[k]=im});
@@ -173,7 +173,7 @@ function labResultHtml(d){
  return'<span class="q17-lab-result pending">'+escapeHtml(protocolName(d))+': 진행 중</span>';
 }
 function renderDetainee(d){
- const img=d.status==='zombie'?SPRITES.zombie:spriteUrl(d.sprite);
+ const img=window.Q17CitizenArt?window.Q17CitizenArt(d,d.status==='zombie'):d.status==='zombie'?SPRITES.zombie:spriteUrl(d.sprite);
  const cls=d.status==='zombie'?' zombie':d.status==='positive'||d.status==='turning'?' positive':d.status==='cleared'?' cleared':d.status==='security'?' cleared':d.status==='testing'?' testing':d.status==='exposed'?' exposed':'';
  const release=d.status==='cleared'?'<button type="button" class="release" data-iso-action="release" data-id="'+d.id+'">이상 없음 · 퇴실</button>':'';
  const security=d.status==='security'?'<button type="button" class="move" data-iso-action="security" data-id="'+d.id+'">보안대 이송</button>':'';
@@ -183,9 +183,24 @@ function renderDetainee(d){
  return '<div class="q17-detainee'+cls+'"><img src="'+img+'" alt=""><b>'+escapeHtml(d.name)+'</b><span class="q17-room-badge">'+escapeHtml(d.room||'A')+'실</span><small>'+escapeHtml(evidenceSummary(d))+'</small><div class="q17-status">'+escapeHtml(isoStatus(d))+'</div>'+labResultHtml(d)+(d.wrong?'<span class="q17-wrong">불필요 추가검사</span>':'')+'<div class="q17-detainee-actions">'+release+security+expedite+move+burn+'</div></div>';
 }
 function renderRoom(name){
- const list=isolation.filter(function(d){return(d.room||'A')===name});
+ const list=isolation.filter(function(d){return(d.room||'A')===name});const priority={zombie:0,turning:1,positive:2,exposed:3,cleared:4,security:4,testing:5};list.sort((a,b)=>(priority[a.status]??6)-(priority[b.status]??6)||a.id-b.id);
  const label=name==='A'?'A 관찰·검사실':'B 고위험 격리실';
  return '<section class="q17-room-zone" data-room="'+name+'"><h3>'+label+' · '+list.length+' / '+roomCapacity(name)+'</h3>'+(list.length?list.map(renderDetainee).join(''):'<div class="q17-room-empty">'+(name==='A'?'추가검사 대기 없음':'양성·고위험 대상 없음')+'</div>')+'</section>';
+}
+function isolationOverview(list,capacity){
+ const a=list.filter(d=>(d.room||'A')==='A').length,b=list.length-a;
+ const ready=list.filter(d=>d.status==='cleared'||d.status==='security').length;
+ const pending=list.filter(d=>d.status==='testing'||d.status==='exposed').length;
+ const danger=list.filter(d=>['positive','turning','zombie'].includes(d.status)).length;
+ const aDanger=list.filter(d=>(d.room||'A')==='A'&&['positive','turning','zombie'].includes(d.status)).length;
+ let priority='시설이 안정적입니다. 검역 업무를 계속하세요.';
+ if(list.some(d=>d.status==='zombie'))priority='좀비화 경보 · 시설의 위험 개체를 처리하세요.';
+ else if(aDanger)priority=b>=capacity.B?'A실 감염 위험 · B실이 만실입니다. 고위험실 수용 공간을 확인하세요.':'A실 감염 위험 · 양성자를 B실로 분리하세요.';
+ else if(danger)priority='B실 고위험 대상의 상태를 확인하세요.';
+ else if(ready)priority='검사 완료 · 음성자 퇴실 또는 신원 이상 대상 이송으로 공간을 확보하세요.';
+ else if(a>=capacity.A)priority='A실 만실 · 검사 결과를 기다리거나 우선 분석을 선택하세요.';
+ else if(pending)priority='정밀검사 진행 중 · 필요할 때 결과를 확인하세요.';
+ return {a,b,ready,pending,danger,aFull:a>=capacity.A,priority};
 }
 function renderIsolation(){
  isoBtn.textContent='추가검사실 '+isolation.length+'/'+ISOLATION_CAPACITY+' · CCTV';
@@ -194,7 +209,20 @@ function renderIsolation(){
  const dangerHere=isolation.filter(function(d){return d.status==='positive'||d.status==='turning'||d.status==='zombie'}).length;
  const fightBtn=document.getElementById('q17FightRoom');if(fightBtn){fightBtn.disabled=zombiesHere===0;fightBtn.textContent=zombiesHere?'직접 진입 · 좀비 '+zombiesHere+'명 소탕':'직접 진입 · 좀비 없음'}
  isoBtn.classList.toggle('alert',dangerHere>0||isolation.some(function(d){return d.status==='exposed'||d.acquired}));
- const room=document.getElementById('q17IsoRoom');if(room)room.innerHTML=renderRoom('A')+renderRoom('B');
+ const overview=isolationOverview(isolation,ROOM_CAPACITY);
+ const summary=document.getElementById('q17IsoSummary'),priority=document.getElementById('q17IsoPriority');
+ const summaryHtml='<span>A실 <b>'+overview.a+'/'+ROOM_CAPACITY.A+'</b></span><span>B실 <b>'+overview.b+'/'+ROOM_CAPACITY.B+'</b></span><span>퇴실·이송 가능 <b>'+overview.ready+'</b></span><span>검사 중 <b>'+overview.pending+'</b></span><span>고위험 <b>'+overview.danger+'</b></span>';
+ if(summary&&summary.innerHTML!==summaryHtml)summary.innerHTML=summaryHtml;
+ if(priority&&priority.textContent!==overview.priority){priority.textContent=overview.priority;priority.classList.toggle('urgent',overview.danger>0||overview.aFull)}
+ const room=document.getElementById('q17IsoRoom');
+ if(room){
+  const next=renderRoom('A')+renderRoom('B');
+  if(room.dataset.rendered!==next){
+   const focused=document.activeElement,focusKey=room.contains(focused)&&focused.dataset.isoAction?{id:focused.dataset.id,action:focused.dataset.isoAction}:null;
+   room.innerHTML=next;room.dataset.rendered=next;
+   if(focusKey){const controls=Array.from(room.querySelectorAll('button[data-iso-action]'));const replacement=controls.find(b=>b.dataset.id===focusKey.id&&b.dataset.isoAction===focusKey.action)||controls.find(b=>b.dataset.id===focusKey.id);if(replacement)replacement.focus({preventScroll:true});else document.getElementById('q17IsoClose')?.focus({preventScroll:true})}
+  }
+ }
  const log=document.getElementById('q17IsoLog');if(log)log.innerHTML=isoLog.length?isoLog.map(function(x){return '• '+x}).join('<br>'):'아직 추가검사 기록이 없습니다.';
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]})}
@@ -211,7 +239,7 @@ function resolveLab(d){
 }
 function addDetainee(p){
  const room=roomForNewDetainee();if(!room){notify('A 관찰실 정원 초과 · 음성 판정자를 퇴실시키거나 양성자를 B실로 보내세요.');openIsolation();return false}
- const d={id:++isoSeq,personId:p.personId||('iso'+isoSeq),name:p.name,sprite:p.sprite||'player',job:p.job||'',room:room,infectedAtEntry:!!p.infected,wrong:p.correct!=='retest',status:'testing',stage:0,labStage:1,labResult:'pending',exposure:0,acquired:false,caseData:p.caseData||{}};
+ const d={id:++isoSeq,personId:p.personId||('iso'+isoSeq),name:p.name,age:p.age,sprite:p.sprite||'player',job:p.job||'',room:room,infectedAtEntry:!!p.infected,wrong:p.correct!=='retest',status:'testing',stage:0,labStage:1,labResult:'pending',exposure:0,acquired:false,caseData:p.caseData||{}};
  isolation.push(d);addIsoLog('<b>'+escapeHtml(d.name)+'</b> A 관찰실 입실 · 정밀검사 자동 접수'+(d.wrong?' · 지침상 추가검사 불필요':''));renderIsolation();return true;
 }
 function advanceIsolation(){

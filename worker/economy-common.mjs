@@ -1,3 +1,4 @@
+import {isPersonalClass} from './personal-accounts.mjs';
 import { requireStudent } from './accounts.mjs';
 
 export const JSON_HEADERS = Object.freeze({
@@ -120,6 +121,7 @@ export async function ensureClassAccounts(env, classId, openingBalance) {
 export async function requireEconomyStudent(request, env) {
   const auth = await requireStudent(request, env);
   if (auth.response) return { response: auth.response };
+  if(isPersonalClass(auth.row.class_id))return {response:json({ok:false,error:'economy_not_enabled'},404)};
   const settings = await settingsRow(env, auth.row.class_id);
   if (!settings || !Number(settings.enabled)) {
     return { response: json({ ok: false, error: 'economy_not_enabled' }, 404) };

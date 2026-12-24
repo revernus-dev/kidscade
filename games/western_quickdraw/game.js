@@ -38,6 +38,7 @@ function chooseMode(m){
 function startMatch(){
  cancelTimers();difficulty=$('difficulty').value;opponent=Number($('opponent').value)||0;target=mode==='duo'?Number($('target').value)||5:5;
  scores=[0,0];round=0;matchResults=[];bestThisMatch=null;
+ window.KidscadeGame?.beginSeasonRun?.(mode==='solo'&&difficulty==='normal');
  document.body.classList.toggle('duo',mode==='duo');$('topName').textContent=mode==='duo'?'친구':mode==='solo'?names[opponent]:'연습';
  $('bottomName').textContent=mode==='duo'?'나':'보안관';
  $('topScore').textContent='0';$('bottomScore').textContent='0';drawMarks('topMarks',0);drawMarks('bottomMarks',0);
@@ -113,7 +114,7 @@ function fire(side){
 }
 function endMatch(){
  cancelTimers();state='finished';const won=scores[0]>=target;let newUnlock=false;
- if(mode==='solo'&&won){if(!saved.cleared.includes(opponent))saved.cleared.push(opponent);
+ if(mode==='solo'&&won){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}if(!saved.cleared.includes(opponent))saved.cleared.push(opponent);
  if(opponent+1===saved.unlocked&&saved.unlocked<10){saved.unlocked++;newUnlock=true}save()}
  sdk('result',{scope:'match',status:'completed',outcome:mode==='practice'?'clear':won?'win':'loss',
  ...(mode==='practice'?{}:{score:scores[0],scoreOptions:{unit:'승',higherIsBetter:true}}),
@@ -123,6 +124,7 @@ function endMatch(){
  $('resultMessage').textContent=mode==='practice'?'다섯 번의 신호에 잘 반응했어요.':mode==='duo'?(won?'아래쪽 보안관이 승리했어요!':'위쪽 친구가 승리했어요!'):(won?names[opponent]+'을(를) 이겼어요!':names[opponent]+'에게 졌어요. 다시 도전해요!');
  $('resultTime').textContent=bestThisMatch===null?'—':Math.round(bestThisMatch)+'ms';
  $('resultScore').textContent=mode==='practice'?scores[0]+'/5':scores[0]+' : '+scores[1];
+ if(won)window.KidscadeGame?.finishSeasonRun?.(5-scores[1],{completed:true,mode,difficulty,stage:opponent+1,playerWins:scores[0],opponentWins:scores[1]},$('resultScore'));
  $('resultRecord').textContent=newUnlock?'새 현상범이 해금됐어요!':saved.best?'내 최고 반응 '+Math.round(saved.best)+'ms':'';
  $('continueButton').textContent=mode==='solo'&&newUnlock?'다음 현상범 도전':mode==='practice'?'다시 연습':'다시 도전';
  setVisible('hud',false);setVisible('instruction',false);setVisible('result',true);refreshMenu();

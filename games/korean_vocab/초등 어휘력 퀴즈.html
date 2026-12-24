@@ -183,6 +183,7 @@ h1{font-size:clamp(30px,5vw,50px);line-height:1.06;margin:10px 0 12px;letter-spa
     </div>
   </section>
 </div>
+<script src="../../kidscade-game-sdk.js" data-game-id="korean_vocab" data-title="초등 어휘력 퀴즈" data-shell="false"></script>
 <script>
 const wordDictionary = [
     // --- 1. 정치/경제/사회/도덕 (100개) ---
@@ -1272,6 +1273,7 @@ const MASTER_KEY = "vocabMasteryV2";
 const BEST_KEY = "speedQuizBestScore";
 const RANK_KEY = "speedQuizRank";
 
+let seasonEpoch=0,seasonStart=0;
 let selectedCategory = "all";
 let selectedLevel = "all";
 let selectedTime = 10;
@@ -1426,10 +1428,12 @@ function weightedLearningPool(pool,count){
   return selected;
 }
 function startGame(mode){
+  seasonEpoch++;window.KidscadeGame?.beginSeasonRun?.(false);
   currentMode=mode;
   const pool=wordDictionary.filter(currentFilter);
   if(!pool.length){alert("선택한 조건에 맞는 낱말이 없어요. 난이도나 분야를 바꿔 주세요.");return;}
   const count=mode==="learn"?Math.min(12,pool.length):Math.min(20,pool.length);
+  seasonStart=performance.now();window.KidscadeGame?.beginSeasonRun?.(mode==="rank"&&selectedCategory==="all"&&selectedLevel==="all"&&selectedTime===10&&count===20);
   sessionQueue=mode==="learn"?weightedLearningPool(pool,count):shuffled(pool).slice(0,count);
   currentIndex=0;currentScore=0;correctCount=0;answeredCount=0;combo=0;bestCombo=0;wrongEntries=[];requeuedIds=new Set();
   sessionStartMastered=masteredCount(currentFilter);
@@ -1546,7 +1550,7 @@ function submitAnswer(value,clicked){
   if(currentMode==="learn"){
     document.getElementById("next-btn").classList.add("show");
   }else{
-    setTimeout(nextQuestion,720);
+    const epoch=seasonEpoch;setTimeout(()=>{if(epoch===seasonEpoch)nextQuestion()},720);
   }
 }
 function showFeedback(entry,isCorrect,timedOut){
@@ -1564,7 +1568,7 @@ function uniqueWrong(){
 function finishGame(){
   clearInterval(timerId);
   document.getElementById("progress-fill").style.width="100%";
-  const accuracy=answeredCount?Math.round(correctCount/answeredCount*100):0;
+  const accuracy=answeredCount?Math.round(correctCount/answeredCount*100):0;if(accuracy>=80){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
   const newly=Math.max(0,masteredCount(currentFilter)-sessionStartMastered);
   if(currentMode==="speed"){
     const old=parseInt(localStorage.getItem(BEST_KEY)||"0",10);if(currentScore>old)localStorage.setItem(BEST_KEY,String(currentScore));
@@ -1579,6 +1583,8 @@ function finishGame(){
   }
   document.getElementById("result-score").textContent=currentScore+"점";
   document.getElementById("result-subtitle").textContent="정답 "+correctCount+"개 · 총 응답 "+answeredCount+"개";
+  const ticks=Math.ceil((performance.now()-seasonStart)/100);
+  if(currentMode==="rank"&&answeredCount===20&&ticks>=1&&ticks<=36000)window.KidscadeGame?.finishSeasonRun?.(correctCount*36001+36000-ticks,{completed:true,mode:currentMode,category:selectedCategory,level:selectedLevel,timeLimit:selectedTime,total:answeredCount,correct:correctCount,ticks},document.getElementById("result-subtitle"));
   document.getElementById("result-accuracy").textContent=accuracy+"%";
   document.getElementById("result-mastered").textContent="+"+newly;
   document.getElementById("result-combo").textContent=bestCombo;
@@ -1594,6 +1600,7 @@ function finishGame(){
   setScreen("result");
 }
 function goHome(){
+  seasonEpoch++;currentQuestion=null;window.KidscadeGame?.beginSeasonRun?.(false);
   clearInterval(timerId);reviewOnlyIds=null;setScreen("start");renderStart();
 }
 function startReview(){

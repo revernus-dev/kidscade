@@ -32,7 +32,7 @@ test('mobile play record can collapse secondary detail without removing totals',
 
 test('second pass tightens profile, activity, ranking, and game card visuals', () => {
   assert.match(source, /\.kc-side-card\.avatar-shell/);
-  assert.match(source, /#kc-activity-strip/);
+  assert.doesNotMatch(source, /#kc-activity-strip/);
   assert.match(source, /\.kc-popular-panel/);
   assert.match(source, /#game-list > \.game-card/);
   assert.match(source, /\.game-card\.kc-has-cover \.game-cover-shell/);

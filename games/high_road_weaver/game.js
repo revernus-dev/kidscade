@@ -81,7 +81,7 @@ const drawingMode=()=>mode==='road'||mode==='overpass'||mode==='ramp';
 function finishBuild(points){
   const kind=mode==='overpass'?'bridge':mode==='ramp'?'ramp':'ground';
   const crossings=sim.previewCrossings(points,kind);
-  const result=sim.addRoad(points,kind==='ramp'?2:lanes,kind);
+  const result=sim.addRoad(points,kind==='ramp'?2:lanes,kind);if(result.ok&&crossings.length>0){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
   if(result.ok){
     const hint=crossings.length?' 교차로가 '+crossings.length+'곳 생겼어요. 차량 흐름을 살펴보세요.':'';
     notice((kind==='bridge'?'고가도로':kind==='ramp'?'진출입로':'도로')+' 완성! 자재 '+result.cost+'을 사용했어요.'+hint);

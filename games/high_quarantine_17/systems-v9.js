@@ -38,21 +38,21 @@ const RULESETS=[
   {result:'quarantine',reason:'고열 + 지속 기침 · 즉시 격리/소각 기준',when:p=>p.temp>=38&&p.cough},
   {result:'quarantine',reason:'D-7 혈액 양성 · 즉시 격리/소각',when:p=>p.district==='D-7'&&p.blood},
   {result:'retest',reason:'통행증 이상 · 추가검사/관찰 필요',when:p=>p.forged},
-  {result:'retest',reason:'D-7 외 단독 UV 반응 · 추가검사/관찰 대상',when:p=>p.uv}
+  {result:'retest',reason:'단독 UV 반응 · 추가검사/관찰 대상',when:p=>p.uv}
  ],
  [
   {result:'quarantine',reason:'오염 생체시료 반입 · 즉시 격리/소각',when:p=>p.bioSample},
   {result:'quarantine',reason:'고열 + 지속 기침 · 즉시 격리/소각 기준',when:p=>p.temp>=38&&p.cough},
   {result:'quarantine',reason:'D-7 혈액 양성 · 즉시 격리/소각',when:p=>p.district==='D-7'&&p.blood},
   {result:'retest',reason:'통행증 이상 · 추가검사/관찰 필요',when:p=>p.forged},
-  {result:'retest',reason:'D-7 외 단독 UV 반응 · 추가검사/관찰 대상',when:p=>p.uv}
+  {result:'retest',reason:'단독 UV 반응 · 추가검사/관찰 대상',when:p=>p.uv}
  ],
  [
   {result:'quarantine',reason:'오염 생체시료 반입 · 즉시 격리/소각',when:p=>p.bioSample},
   {result:'quarantine',reason:'D-7 혈액 양성 · 즉시 격리/소각',when:p=>p.district==='D-7'&&p.blood},
   {result:'quarantine',reason:'기침 + 비정상 호흡 · 즉시 격리/소각 기준',when:p=>p.cough&&p.resp},
   {result:'retest',reason:'통행증 이상 · 추가검사/관찰 필요',when:p=>p.forged},
-  {result:'retest',reason:'D-7 외 단독 UV 반응 · 추가검사/관찰 대상',when:p=>p.uv},
+  {result:'retest',reason:'단독 UV 반응 · 추가검사/관찰 대상',when:p=>p.uv},
   {result:'retest',reason:'고열·기침은 있으나 호흡 정상',when:p=>p.temp>=38&&p.cough&&!p.resp}
  ],
  [
@@ -60,7 +60,7 @@ const RULESETS=[
   {result:'quarantine',reason:'D-7 혈액 양성 · 즉시 격리/소각',when:p=>p.district==='D-7'&&p.blood},
   {result:'quarantine',reason:'기침 + 비정상 호흡 · 즉시 격리/소각 기준',when:p=>p.cough&&p.resp},
   {result:'retest',reason:'통행증 이상 · 추가검사/관찰 필요',when:p=>p.forged},
-  {result:'retest',reason:'D-7 외 단독 UV 반응 · 추가검사/관찰 대상',when:p=>p.uv},
+  {result:'retest',reason:'단독 UV 반응 · 추가검사/관찰 대상',when:p=>p.uv},
   {result:'retest',reason:'D-7 외 혈액 단독 양성 · 추가검사/관찰 필요',when:p=>p.blood&&p.district!=='D-7'}
  ],
  [
@@ -69,7 +69,7 @@ const RULESETS=[
   {result:'quarantine',reason:'기침 + 비정상 호흡 · 즉시 격리/소각 기준',when:p=>p.cough&&p.resp},
   {result:'quarantine',reason:'혈액 양성 + 추가 이상 소견 · 즉시 격리/소각 기준',when:p=>p.blood&&(p.resp||p.uv)},
   {result:'retest',reason:'통행증 이상 · 추가검사/관찰 필요',when:p=>p.forged},
-  {result:'retest',reason:'D-7 외 단독 UV 반응 · 추가검사/관찰 대상',when:p=>p.uv},
+  {result:'retest',reason:'단독 UV 반응 · 추가검사/관찰 대상',when:p=>p.uv},
   {result:'retest',reason:'D-7 외 혈액 단독 양성 · 추가검사/관찰 필요',when:p=>p.blood&&p.district!=='D-7'},
   {result:'retest',reason:'고열·기침은 있으나 호흡 정상',when:p=>p.temp>=38&&p.cough&&!p.resp}
  ]

@@ -2,7 +2,7 @@
   const root = typeof window !== 'undefined' ? window : null;
   const api = factory(root);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  if (root) {
+  if (root && !root.KidscadeAutoUpdate) {
     root.KidscadeAutoUpdate = Object.freeze(api);
     api.start();
   }
@@ -22,6 +22,7 @@
   let pendingBuild = '';
   let applyTimer = 0;
   let periodicTimer = 0;
+  let navigating = false;
 
   function normalizeBuild(value) {
     return String(value || '').trim();
@@ -109,9 +110,17 @@
     return true;
   }
 
+  function clearPending() {
+    pendingBuild = '';
+    if (applyTimer) root.clearTimeout(applyTimer);
+    applyTimer = 0;
+    root.document.getElementById('kc-update-notice')?.remove?.();
+  }
+
   function scheduleApply() {
-    if (!pendingBuild || applyTimer) return false;
+    if (navigating || !pendingBuild || applyTimer) return false;
     if (!safeToApply()) {
+      root.document.getElementById('kc-update-notice')?.remove?.();
       applyTimer = root.setTimeout(() => {
         applyTimer = 0;
         scheduleApply();
@@ -128,7 +137,18 @@
         scheduleApply();
         return;
       }
-      reloadForBuild(build);
+      const attempted = new URL(root.location.href).searchParams.get('kc_update');
+      if (attempted === build.slice(0, 12)) {
+        clearPending();
+        return;
+      }
+      navigating = true;
+      try {
+        if (!reloadForBuild(build)) navigating = false;
+      } catch (_) {
+        navigating = false;
+        clearPending();
+      }
     }, APPLY_DELAY_MS);
     return true;
   }
@@ -148,7 +168,7 @@
   async function check(options = {}) {
     const force = Boolean(options.force);
     const now = Date.now();
-    if (checking) return false;
+    if (checking || navigating) return false;
     if (!force && lastCheckAt && now - lastCheckAt < RESUME_MIN_INTERVAL_MS) {
       if (pendingBuild) scheduleApply();
       return false;
@@ -160,7 +180,16 @@
       const local = currentBuild();
       if (!isUsableBuild(local)) return false;
       const remote = await fetchRemoteBuild(now);
-      if (!shouldUpdate(local, remote)) return false;
+      if (!isUsableBuild(remote)) return false;
+      if (!shouldUpdate(local, remote)) {
+        clearPending();
+        return false;
+      }
+      if (new URL(root.location.href).searchParams.get('kc_update') === remote.slice(0, 12)) {
+        clearPending();
+        return false;
+      }
+      if (pendingBuild !== remote) clearPending();
       pendingBuild = remote;
       scheduleApply();
       return true;

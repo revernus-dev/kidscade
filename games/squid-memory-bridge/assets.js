@@ -4,7 +4,6 @@
   const scriptBase = document.currentScript?.src || location.href;
   const ROOT = new URL('../../assets/', scriptBase);
   const images = {
-    avatar: 'game/characters/kidscade-avatar-v3/school-starter/school-starter-sheet.png',
     start: 'game/2d/platformer-art/base/items/flag-green.png',
     goal: 'game/2d/platformer-art/base/items/flag-yellow.png',
     arena: 'game/2d/platformer-art/base/backgrounds/bg-castle.png',
@@ -27,7 +26,7 @@
     img.decoding = 'async';
     img.src = resolved(path);
   }
-  function available(name) {return Boolean(imageRefs[name]?.loaded);}
+  function available(name) {return name==='avatar'?!!window.KidscadeGameAvatar?.isAvailable():Boolean(imageRefs[name]?.loaded);}
   function source(name) {return resolved(images[name]);}
   function play(name) {
     if (typeof Audio !== 'function' || !Object.prototype.hasOwnProperty.call(sounds,name)) return false;
@@ -76,27 +75,21 @@
     ctx.restore();return true;
   }
   function drawAvatar(ctx,x,y,tile,opts={}) {
-    if (!available('avatar')) return false;
-    const image=imageRefs.avatar.image;
-    const SIZE=128,FRAMES=23;
-    if (image.naturalWidth < SIZE*FRAMES || image.naturalHeight < SIZE) return false;
-    const now=Number(opts.now)||0,phase=opts.phase||'playing';
-    let frame=0;
-    if (phase==='failed') frame=14+Math.min(3,Math.floor(Math.max(0,now-(opts.lastStepAt||now))/140));
-    else if (phase==='cleared') frame=6;
-    else if (phase==='playing' && now-(opts.lastStepAt||0)<450) frame=2+(Math.floor(now/115)%4);
-    else frame=Math.floor(now/540)%2;
+    const now=Number(opts.now)||0,elapsed=Math.max(0,now-(opts.lastStepAt||0));
+    const mode=opts.phase==='failed'?'dead':opts.phase==='cleared'?'victory':
+      opts.phase==='playing'&&elapsed<450?'walk':'idle';
+    const step=mode==='dead'?Math.min(7,Math.floor(elapsed/75)):Math.floor(now/115)%8;
+    const image=window.KidscadeGameAvatar?.tile(mode,step);
+    if(!image)return false;
     const scale=tile*1.45;
-    // Sprite feet are at Y=118 in the original 128px canvas (school-starter manifest).
     // Anchor to the center of the selected tile; flip ONLY for horizontal facing.
     const footX=x+tile/2,footY=y+tile*.80;
     ctx.save();
     ctx.imageSmoothingEnabled=false;
     ctx.translate(footX,footY);
-    if (opts.facing !== -1) ctx.scale(-1,1); // Original school starter faces left.
+    if(opts.facing!==-1)ctx.scale(-1,1);
     ctx.shadowColor='#061b22';ctx.shadowBlur=Math.max(3,tile*.14);
-    ctx.drawImage(image,frame*SIZE,0,SIZE,SIZE,
-      -scale*.5,-scale*(118/128),scale,scale);
+    ctx.drawImage(image,-scale*.5,-scale*(1056/1080),scale,scale);
     ctx.restore();
     return true;
   }

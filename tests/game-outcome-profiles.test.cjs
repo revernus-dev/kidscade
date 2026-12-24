@@ -8,16 +8,17 @@ const profiles = require('../app/features/achievements/game-outcome-profiles.js'
 const raw = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/games.json'), 'utf8'));
 const games = (Array.isArray(raw) ? raw : raw.games || []).filter(game => !game.disabled);
 
-test('every active game has exactly one outcome profile', () => {
+test('every active achievement-enabled game has exactly one outcome profile', () => {
   assert.ok(games.length > 0);
   assert.equal(new Set(games.map(game => game.id)).size, games.length);
   const legacyIds = new Set(['squid_survival_versus','squid_redlight','squid_tug','squid_marbles','squid_final','squid_memory_bridge','dalgona_trace']);
+  const eligible = games.filter(game => game.achievements !== false);
   const retained = profiles.getProfiles();
-  for (const profile of retained) assert.ok(games.some(game => game.id === profile.gameId) || legacyIds.has(profile.gameId), 'unknown profile: ' + profile.gameId);
+  for (const profile of retained) assert.ok(eligible.some(game => game.id === profile.gameId) || legacyIds.has(profile.gameId), 'unknown profile: ' + profile.gameId);
   const all = retained.filter(profile => !legacyIds.has(profile.gameId));
-  assert.equal(all.length, games.length);
-  assert.equal(new Set(all.map(profile => profile.gameId)).size, games.length);
-  for (const game of games) {
+  assert.equal(all.length, eligible.length);
+  assert.equal(new Set(all.map(profile => profile.gameId)).size, eligible.length);
+  for (const game of eligible) {
     const profile = profiles.getProfile(game.id);
     assert.ok(profile, 'missing profile: ' + game.id);
     assert.equal(profile.gameId, game.id);

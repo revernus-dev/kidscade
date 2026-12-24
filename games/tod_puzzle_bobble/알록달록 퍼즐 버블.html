@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>알록달록 퍼즐 버블</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../../kidscade-game-sdk.js" data-game-id="tod_puzzle_bobble" data-title="알록달록 퍼즐 버블" data-shell="false"></script>
+<script src="https://cdn.tailwindcss.com"></script>
     <style>
         body {
             margin: 0; padding: 0;
@@ -539,7 +540,7 @@
             for(let c=0; c<board[r].length; c++){ if(board[r][c] !== null) { isEmpty = false; break; } }
             if(!isEmpty) break;
         }
-        if (isEmpty) { showOverlay('win'); return true; }
+        if (isEmpty) { showOverlay('win');try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){} return true; }
         return false;
     }
 

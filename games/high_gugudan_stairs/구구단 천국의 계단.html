@@ -730,7 +730,10 @@
         </div>
     </div>
 
-    <script>
+    <script src="/app/features/avatar/avatar-v4-runtime.js?v=platform-1"></script>
+<script src="/app/features/avatar/game-avatar-bridge.js?v=platform-1"></script>
+<script src="../../kidscade-game-sdk.js" data-game-id="high_gugudan_stairs" data-title="구구단 천국의 계단" data-shell="false"></script>
+<script>
         let globalHighScore = 0;
         const LOCAL_STORAGE_KEY = 'multiplicationHeavenStairsHighScore';
 
@@ -1018,6 +1021,7 @@
         }
 
         function resetGame() {
+            window.KidscadeGame?.beginSeasonRun?.(currentDifficulty === 'HARD');
             clearUiTimers();
             score = 0;
             combo = 0;
@@ -1095,7 +1099,7 @@
                 player.gridY = nextStair.y;
                 player.hopY = -20;
 
-                score++;
+                score++;if(score===10){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
                 document.getElementById('scoreDisplay').innerText = score;
 
                 const now = performance.now();
@@ -1129,6 +1133,7 @@
 
             if (currentDifficulty === 'HARD') {
                 saveHighScore(score);
+                window.KidscadeGame?.finishSeasonRun?.(score,{completed:true,difficulty:currentDifficulty,steps:score},document.getElementById('finalScore'));
                 document.getElementById('finalHighScoreTitle').innerText = '최고 점수';
             } else {
                 document.getElementById('finalHighScoreTitle').innerText = '최고 점수 (저장 안됨)';
@@ -1203,6 +1208,10 @@
         }
 
         function drawGhost(x, y, hopY, dir) {
+            const jumping=Math.abs(hopY)>1;
+            const api=window.KidscadeGameAvatar;
+            if(api?.outfit&&api.drawPlatform(ctx,x,y+hopY,58,dir,jumping?'jump':'idle',jumping?3:Math.floor(performance.now()/125)%8,api.outfit))return;
+            // Preserve the original ghost for guests or unavailable avatar assets.
             ctx.save();
             ctx.translate(x, y + hopY);
 

@@ -197,6 +197,8 @@ html,body{background:var(--bg);color:var(--text)}
         <div class="mode-tabs" id="modeList">
           <button class="mode-btn active" data-mode="classic"><b>🎵 노래길</b><small>워밍업 → 멜로디 → 피날레, 5콤보 FEVER</small></button>
           <button class="mode-btn" data-mode="stair"><b>🪜 무한 고음 계단</b><small>7층마다 쉼터 · 풍경 변화 · 최고 높이 도전</small></button>
+        <a class="mode-btn" href="vocal-training.html" style="text-decoration:none;grid-column:1/-1"><b>🎯 나의 음정 연습</b><small>음정 맞추기 · 내 음역 찾기 · 짧은 선율 따라 부르기</small></a>
+<a class="mode-btn" href="melody-studio.html" style="text-decoration:none;grid-column:1/-1"><b>🎤 나의 선율</b><small>유튜브를 따라 부르고 · 내가 부른 음을 악기로 다시 듣기</small></a>
         </div>
         <div id="modeHint" class="mode-hint">일반 모드 · 목소리를 위아래로 움직여 다가오는 음표 문을 통과해요.</div>
         <p id="difficultyCopy">처음에는 초급을 추천해요. 판정 폭과 음표 수가 난이도에 따라 달라집니다.</p>
@@ -205,7 +207,7 @@ html,body{background:var(--bg);color:var(--text)}
           <button class="diff" data-difficulty="normal"><span class="diff-icon">🎵</span><span><b>보통</b><small>도~높은 도 · 45초</small></span><em>8음</em></button>
           <button class="diff" data-difficulty="hard"><span class="diff-icon">🔥</span><span><b>도전</b><small>정확한 음정 · 빠른 문 · 60초</small></span><em>정밀</em></button>
         </div>
-        <div class="privacy">🎤 마이크 소리는 서버로 전송하거나 녹음하지 않고, 이 기기에서 <b>현재 음의 높이</b>만 실시간으로 계산합니다.</div>
+        <div class="privacy">🎤 기본은 이 기기에서 <b>음의 높이</b>만 계산해요. 「나의 선율」에서는 원할 때만 실제 목소리도 녹음할 수 있어요.</div>
         <div class="action-row">
           <button id="calibrateBtn" class="primary">🎤 내 음역 맞추고 시작</button>
           <button id="defaultBtn" class="secondary">바로 체험</button>
@@ -276,7 +278,12 @@ html,body{background:var(--bg);color:var(--text)}
   </div>
 </section>
 </div>
-<script src="pitch-detection.js?v=6"></script>
-<script src="game.js?v=6"></script>
+<script src="vendor/pitchy.bundle.js?v=1"></script>
+<script src="pitch-detection.js?v=8"></script>
+<script src="game.js?v=9"></script>
 </body>
 </html>
+
+
+
+

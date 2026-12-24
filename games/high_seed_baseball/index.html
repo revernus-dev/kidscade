@@ -43,7 +43,7 @@ h1,h2{margin:0 0 8px}h1{font-size:clamp(36px,7vw,68px);line-height:.95}.sub{colo
 @media(max-width:620px){.controlGroup[data-mode="bat"]{gap:5px}.controlGroup[data-mode="bat"] .ctrl{min-width:0;padding:12px 7px;font-size:12px}.controlGroup[data-mode="bat"] .ctrl.angle{min-width:58px}.controlGroup[data-mode="bat"] .ctrl.primary{min-width:92px;padding:14px 10px;font-size:16px}.controlGroup[data-mode="bat"] .ctrl.power{min-width:60px;padding:13px 8px;font-size:12px}.panel{padding:18px}.tipgrid{grid-template-columns:1fr}.scorebox{min-width:145px}.countbox{min-width:125px}.ctrl{min-width:65px;padding:10px 9px;font-size:12px}#hud{left:5px;right:5px}.scorebox,.countbox{padding:6px 8px}}
 @media(max-width:620px) and (orientation:portrait){#app{--sceneCenter:max(42%,calc(120px + 28.125vw));min-height:420px}canvas{top:var(--sceneCenter)}#hud{top:calc(var(--sceneCenter) - 28.125vw - 110px)}#lessonBanner{left:4%;top:calc(var(--sceneCenter) - 28.125vw - 48px);width:92%;padding:6px 9px;font-size:11px}#lessonBanner b{font-size:11px}#controls{top:calc(var(--sceneCenter) + 28.125vw + 9px);bottom:auto;width:98vw}#chargeWrap{top:calc(var(--sceneCenter) + 28.125vw + 76px);bottom:auto}#message{top:calc(var(--sceneCenter) - 28.125vw + 5px);max-width:90vw;font-size:12px}#zoneHint{top:calc(var(--sceneCenter) - 28.125vw + 28px);font-size:11px}}@media(max-width:620px) and (orientation:portrait) and (max-height:560px){#chargeWrap{top:calc(var(--sceneCenter) + 28.125vw - 48px)}}
 </style>
-<script src="../../app/features/avatar/game-avatar-bridge.js?v=1"></script>
+
 </head>
 <body>
 <div id="app" tabindex="0" aria-label="씨앗 베이스볼 게임">
@@ -93,6 +93,8 @@ h1,h2{margin:0 0 8px}h1{font-size:clamp(36px,7vw,68px);line-height:.95}.sub{colo
 <div id="result" class="overlay hidden"><div class="panel" style="text-align:center"><h2 id="resultTitle">경기 종료</h2><p id="resultText" class="sub"></p><button id="rematchBtn" class="start">다시 경기</button><button id="menuBtn" class="secondary">설정으로</button></div></div>
 </div>
 <!-- v11: balance pass, wider swing arc, curved breaking-ball trails; catalog synced -->
+<script src="../../app/features/avatar/avatar-v4-runtime.js?v=46"></script>
+<script src="../../app/features/avatar/game-avatar-bridge.js?v=4"></script>
 <script src="./game.js?v=11"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="high_seed_baseball" data-title="씨앗 베이스볼" data-shell="true" data-mute="false" data-orientation="landscape"></script>
 </body>

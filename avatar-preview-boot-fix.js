@@ -6,7 +6,7 @@
 
   const OVERLAY_ID = 'kidscade-avatar-studio-overlay';
   const FRAME_ID = 'kidscade-avatar-studio-frame';
-  const FALLBACK_SRC = 'avatar-studio.html';
+  const FALLBACK_SRC = 'avatar-v4.html?mode=account';
   const RETIRED_HAIR = ['도트 바즈컷', 'dot buzzcut'];
   let activated = false;
   let deferred = false;

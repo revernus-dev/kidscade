@@ -5,7 +5,8 @@
   <!-- 모바일 및 태블릿에서 올바른 비율을 유지하도록 viewport 설정 (확대 방지 추가) -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>(사빼기일)각형 넓이 구하기</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../../kidscade-game-sdk.js" data-game-id="polygon_area" data-title="(사-1)각형 넓이" data-shell="false"></script>
+<script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -1231,7 +1232,7 @@
     const checkArea = () => {
       if (Math.abs(parseFloat(ui.inputArea.value) - actualArea) < 0.1) {
         state.isAreaCorrect = true;
-        showToast("정답입니다! 넓이를 완벽하게 구했어요.");
+        showToast("정답입니다! 넓이를 완벽하게 구했어요.");try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}
       } else {
         showToast("아쉽네요. 다시 한번 계산해 볼까요? (밑변 × 높이 ÷ 2)");
       }

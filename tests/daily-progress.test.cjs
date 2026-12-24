@@ -60,14 +60,7 @@ test('a new date replaces yesterday mission state', () => {
   assert.equal(state.missions[0].id, 'play_any');
 });
 
-test('daily reward claimed state preserves the existing physical key', () => {
-  const storage = fakeLocalStorage();
-  const daily = dailyLib.create({ localStorage: storage, now: () => fakeDate(17) });
-  assert.equal(daily.isDailyRewardClaimed(), false);
-  daily.markDailyRewardClaimed();
-  assert.equal(daily.isDailyRewardClaimed(), true);
-  assert.equal(storage.dump().kidscade_daily_reward_claimed, '2026. 9. 17.');
-});
+test('retired shop claims cannot be created',()=>assert.equal(require('../daily-progress.js').create().markDailyRewardClaimed,undefined));
 
 test('attendance recognizes the legacy browser-locale date and writes canonical date', () => {
   const storage = fakeLocalStorage({ kidscade_attendance: '9/17/2026' });
@@ -85,7 +78,6 @@ test('daily state uses KidscadeStorage registered names when available', () => {
   const storageApi = {
     keys: {
       dailyMissions:'kidscade_daily_missions',
-      dailyRewardClaimed:'kidscade_daily_reward_claimed',
       attendance:'kidscade_attendance'
     },
     getRaw(name, fallback) { return values.has(name) ? values.get(name) : fallback; },
@@ -98,9 +90,7 @@ test('daily state uses KidscadeStorage registered names when available', () => {
   };
   const daily = dailyLib.create({ storageApi, now: () => fakeDate(17) });
   daily.getMissionState(names);
-  daily.markDailyRewardClaimed();
   daily.markAttendanceClaimed();
   assert.ok(values.has('dailyMissions'));
-  assert.equal(values.get('dailyRewardClaimed'), '2026. 9. 17.');
   assert.equal(values.get('attendance'), '2026. 9. 17.');
 });

@@ -221,6 +221,7 @@ kbd{padding:1px 5px;border-radius:5px;background:#efede8;border:1px solid #ddd8c
   </div>
 </div>
 
+<script src="../../kidscade-game-sdk.js" data-game-id="sudoku" data-title="나른한 스도쿠" data-shell="false"></script>
 <script>
 (function(){
 "use strict";
@@ -436,7 +437,7 @@ function useHint(){
   saveState();drawBoard();checkWin();
 }
 function checkWin(){
-  for(var r=0;r<9;r++)for(var c=0;c<9;c++)if(playerGrid[r][c]!==solvedGrid[r][c])return;
+  for(var r=0;r<9;r++)for(var c=0;c<9;c++)if(playerGrid[r][c]!==solvedGrid[r][c])return;try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}
   clearInterval(interval);interval=null;isPlaying=false;isComplete=true;
   var old=Number(localStorage.getItem(bestKey())||0);
   if(!old||timer<old)localStorage.setItem(bestKey(),String(timer));

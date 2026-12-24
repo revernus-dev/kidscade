@@ -258,7 +258,8 @@
         <button id="restart-btn" class="menu-btn">다시 플레이</button>
     </div>
 
-    <script>
+    <script src="../../kidscade-game-sdk.js" data-game-id="word_snake" data-title="영어뱀: 지식 포식자" data-shell="false"></script>
+<script>
         // --- Game Data & Configuration ---
         const wordDictionary = [
             { en: "APPLE", ko: "사과" },
@@ -811,7 +812,7 @@
             }
         }
 
-        function gameOver() {
+        function gameOver() {if(score>=10){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
             gameState = 'GAMEOVER';
             playSFX('die');
             clearInterval(bgmInterval);

@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>업그레이드 지역 퍼즐 맞추기</title>
     <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="../../kidscade-game-sdk.js" data-game-id="korea_puzzle" data-title="K-퍼즐 지도 맞추기" data-shell="false"></script>
+<script src="https://cdn.tailwindcss.com"></script>
     <!-- D3.js -->
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <!-- Google Fonts -->
@@ -90,6 +91,18 @@
         
         @media (max-width: 768px) {
             .region-label { font-size: 9px; }
+        }
+
+        /* 세계 퍼즐: 이름은 조각과 함께 움직이며 터치 입력을 가로채지 않는다. */
+        #game-board.world-labels .region-label { font-size: 12px; stroke-width: 3px; }
+        #game-board.world-labels .piece.dragging .region-label { font-size: 14px; }
+        .region-label-leader { stroke: #374151; stroke-width: 1px; pointer-events: none; }
+        #game-board.world-labels-off .region-label,
+        #game-board.world-labels-off .region-label-leader,
+        #game-board.world-all .piece.placed .region-label,
+        #game-board.world-all .piece.placed .region-label-leader { display: none; }
+        @media (max-width: 768px) {
+            #game-board.world-labels .region-label { font-size: 11px; }
         }
 
         /* 로딩 애니메이션 */
@@ -295,6 +308,7 @@
     <!-- 게임 화면 -->
     <main id="game-board" class="flex-1 w-full relative bg-gradient-to-b from-teal-50/50 to-white">
         <svg id="map-svg" class="w-full h-full"></svg>
+        <button id="btn-country-labels" type="button" aria-pressed="true" class="hidden absolute top-2 right-2 z-10 bg-white border border-teal-300 text-teal-800 text-xs md:text-sm font-bold px-3 py-2 rounded-xl shadow-sm">나라 이름 켜짐</button>
 
         <div id="travel-overlay" class="travel-overlay hidden" aria-hidden="true">
             <canvas id="travel-canvas" aria-label="비행기를 따라 이동하는 세계 여행 지도"></canvas>
@@ -408,6 +422,7 @@
         let totalPieces = 0, placedPieces = 0;
         let startTime = null, timerInterval = null, timerPauseStarted = 0, gameActive = false;
         let bgmPlaying = false;
+        let showCountryLabels = true;
         const SEOUL_COORDS = [126.9780, 37.5665];
         const CONTINENT_KO = {'Asia':'아시아','Europe':'유럽','Africa':'아프리카','North America':'북아메리카','South America':'남아메리카','Oceania':'오세아니아'};
         let worldTravelData = null;
@@ -424,6 +439,20 @@
         const modalContent = document.getElementById("modal-content");
         const bgmAudio = document.getElementById("bgm");
         const gameBoard = document.getElementById("game-board");
+        const countryLabelButton = document.getElementById("btn-country-labels");
+        function updateCountryLabels() {
+            const world = currentMode.startsWith('world_');
+            gameBoard.classList.toggle("world-labels", world);
+            gameBoard.classList.toggle("world-labels-off", world && !showCountryLabels);
+            gameBoard.classList.toggle("world-all", currentMode === 'world_ALL');
+            countryLabelButton.classList.toggle("hidden", !world);
+            countryLabelButton.setAttribute("aria-pressed", String(showCountryLabels));
+            countryLabelButton.textContent = showCountryLabels ? "나라 이름 켜짐" : "나라 이름 꺼짐";
+        }
+        countryLabelButton.addEventListener("click", () => {
+            showCountryLabels = !showCountryLabels;
+            updateCountryLabels();
+        });
         const travelOverlay = document.getElementById("travel-overlay");
         const travelCanvas = document.getElementById("travel-canvas");
         const travelRoute = document.getElementById("travel-route");
@@ -765,7 +794,9 @@
             travelOrigin = {name:'서울', flag:'🇰🇷', coords:[...SEOUL_COORDS]};
             travelBusy = false;arrivalResolve = null;
             travelOverlay.classList.add('hidden');arrivalModal.classList.add('hidden');
-            document.getElementById("held-country").innerText = currentMode.startsWith('world_') ? "조각을 잡으면 나라 이름이 보여요" : "조각을 잡아보세요";
+            showCountryLabels = true;
+            updateCountryLabels();
+            document.getElementById("held-country").innerText = currentMode.startsWith('world_') ? "나라 이름을 보고 맞춰 보세요" : "조각을 잡아보세요";
             updateProgress();
             resetTimer();
             startTimer();
@@ -807,11 +838,11 @@
                         shape.setAttribute("stroke-width", "2.5px");
                     }
                     const p = d.properties || {};
-                    const countryName = p.NAME_KO || p.name || p.NAME || p.name_eng || p.SIG_KOR_NM || p.EMD_KOR_NM || "";
+                    const heldName = currentMode.startsWith('world_') ? countryName(d) : (p.name || p.NAME_KO || p.NAME || p.name_eng || p.SIG_KOR_NM || p.EMD_KOR_NM || "");
                     const flag = p.ISO_A2 && p.ISO_A2.length === 2 && !p.ISO_A2.includes('-')
                         ? [...p.ISO_A2.toUpperCase()].map(c => String.fromCodePoint(127397 + c.charCodeAt())).join('')
                         : '';
-                    document.getElementById("held-country").innerText = countryName ? `${flag} ${countryName}`.trim() : "조각을 움직이는 중";
+                    document.getElementById("held-country").innerText = heldName ? `${flag} ${heldName}`.trim() : "조각을 움직이는 중";
                 })
                 .on("drag", function(event, d) {
                     if (d.placed || !gameActive) return;
@@ -899,20 +930,35 @@
                 .attr("stroke", "transparent")
                 .attr("stroke-width", d => currentMode.startsWith('world_') && TINY_WORLD_ISO.has((d.properties || {}).ISO_A3) ? 22 : 10);
 
+            const worldLabels = currentMode.startsWith('world_');
+            // 작은 나라는 글자를 도형 위로 옮기고 연결선으로 소속을 보여 준다.
+            const labelPosition = d => {
+                const centroid = path.centroid(d);
+                if (!centroid.every(Number.isFinite)) return {x:0,y:0,anchorX:0,anchorY:0,leader:false};
+                const bounds = path.bounds(d);
+                const small = worldLabels && needsHitArea(d) && bounds.flat().every(Number.isFinite);
+                return {x:centroid[0], y:small ? bounds[0][1]-9 : centroid[1],
+                    anchorX:centroid[0], anchorY:centroid[1], leader:small};
+            };
+            const labelPositions = new Map(currentMapData.features.map(d => [d,labelPosition(d)]));
+            piece.filter(d => labelPositions.get(d).leader)
+                .append("line")
+                .attr("class","region-label-leader")
+                .attr("x1", d => labelPositions.get(d).anchorX)
+                .attr("y1", d => labelPositions.get(d).anchorY)
+                .attr("x2", d => labelPositions.get(d).x)
+                .attr("y2", d => labelPositions.get(d).y + 5);
             piece.append("text")
                 .attr("class", "region-label")
-                .attr("transform", function(d) {
-                    const centroid = path.centroid(d);
-                    if(isNaN(centroid[0])) return "translate(0,0)";
-                    return `translate(${centroid[0]}, ${centroid[1]})`;
-                })
+                .attr("x", d => labelPositions.get(d).x)
+                .attr("y", d => labelPositions.get(d).y)
                 .attr("text-anchor", "middle")
                 .attr("dy", ".35em")
-                .style("display", () => currentMode === 'world_ALL' ? "none" : null)
                 .text(d => {
+                    if (worldLabels) return countryName(d);
                     const p = d.properties || {};
                     return p.NAME_KO || p.name || p.NAME || p.name_eng || p.SIG_KOR_NM || p.EMD_KOR_NM || "";
-                }); 
+                });
         }
 
         function getOuterSpawnCoordinates(width, height) {
@@ -931,7 +977,7 @@
         }
 
         function checkWin() {
-            if (placedPieces === totalPieces && totalPieces > 0) {
+            if (placedPieces === totalPieces && totalPieces > 0) {try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}
                 gameActive = false;
                 clearInterval(timerInterval);
                 document.getElementById("final-time").innerText = timerText.innerText;
@@ -976,7 +1022,8 @@
             resetPendingPieceTransforms();
             travelBusy=false;arrivalResolve=null;travelOverlay.classList.add('hidden');arrivalModal.classList.add('hidden');
             svg.selectAll("*").remove();
-            gameBoard.classList.remove("performance-mode");
+            gameBoard.classList.remove("performance-mode", "world-labels", "world-labels-off", "world-all");
+            countryLabelButton.classList.add("hidden");
             startScreen.classList.remove("opacity-0", "pointer-events-none");
         });
 
@@ -1008,6 +1055,7 @@
             setTimeout(() => { 
                 successModal.classList.add("hidden"); 
                 svg.selectAll("*").remove();
+                countryLabelButton.classList.add("hidden");
                 startScreen.classList.remove("opacity-0", "pointer-events-none");
             }, 300);
         });

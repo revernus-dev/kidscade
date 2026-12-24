@@ -12,7 +12,7 @@ test('World v3 loads local Three.js and the v2 storage/avatar bridge',()=>{
   assert.match(html,/\.\.\/assets\/vendor\/three-r160\/three\.module\.js/);
   assert.match(html,/\.\.\/world-v2\/kidscade-world-storage\.js/);
   assert.match(html,/\.\.\/world-v2\/kidscade-world-bridge\.js/);
-  assert.match(html,/kidscade-world-v3\.js\?v=6/);
+  assert.match(html,/kidscade-world-v3\.js\?v=59/);
   assert.match(runtime,/import \* as THREE from 'three'/);
   assert.match(runtime,/GLTFLoader/);
 });
@@ -21,11 +21,11 @@ test('World v3 keeps the player 2D while the environment is 3D',()=>{
   assert.match(runtime,/new THREE\.Sprite\(avatarMaterial\)/);
   assert.match(runtime,/new THREE\.CanvasTexture\(avatarCanvas\)/);
   assert.match(runtime,/Bridge\?\.readAvatarSource/);
-  assert.match(html,/id="avatarRuntime"/);
-  assert.match(html,/\.\.\/avatar-studio\.html/);
+  assert.match(html,/avatar-v4-runtime\.js/);
+  assert.doesNotMatch(html,/avatar-studio\.html/);
   assert.match(runtime,/renderPreviewFrame/);
   assert.match(runtime,/applyAvatarMotion/);
-  assert.match(runtime,/const LAYOUT_VERSION=2/);
+  assert.match(runtime,/const LAYOUT_VERSION=10/);
   assert.match(runtime,/new THREE\.WebGLRenderer/);
   assert.match(runtime,/renderer\.autoClear=true/);
   assert.match(runtime,/renderer\.clear\(true,true,true\)/);
@@ -61,13 +61,13 @@ test('World v3 retains core life interactions and shared saves',()=>{
   assert.match(runtime,/연못에서 낚시하기/);
   assert.match(runtime,/나무 베기/);
   assert.match(runtime,/바위 캐기/);
-  assert.match(runtime,/침대에서 쉬기/);
+  assert.match(runtime,/야영지에서 쉬기/);
   assert.match(runtime,/work-crop-/);
 });
 
-test('World v3 is the default entry and v2 remains reachable',()=>{
-  assert.match(integration,/world-v3\/kidscade-world\.html\?v=6/);
+test('World v3 is the default entry and uses its own V4 runtime',()=>{
+  assert.match(integration,/world-v3\/kidscade-world\.html\?v=59/);
   assert.match(integration,/version:3/);
-  assert.match(html,/2D 안정판/);
-  assert.match(runtime,/\.\.\/world-v2\/kidscade-world\.html\?v=8/);
+  assert.match(html,/game-avatar-bridge/);
+  assert.doesNotMatch(runtime,/avatarRuntimeFrame/);
 });

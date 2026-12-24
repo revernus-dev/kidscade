@@ -51,7 +51,7 @@
 
   <div class="overlay" id="intro" role="dialog" aria-modal="true" aria-labelledby="introTitle">
     <section class="dialog intro">
-      <div class="symbol" aria-hidden="true"><img src="../../assets/game/characters/kidscade-avatar-v3/school-starter/guest-default.png" alt=""></div>
+      <div class="symbol" aria-hidden="true"><img id="bridge-player" alt=""></div>
       <p class="eyebrow">5 MINUTES · ONE CHANCE</p>
       <h1 id="introTitle">꼴뚜기 게임</h1>
       <p class="lead">초록색 발판을 기억하고<br><strong>왼쪽에서 오른쪽까지 살아남으세요!</strong></p>
@@ -98,9 +98,12 @@
     <h2>가로로 돌려주세요</h2>
     <p>꼴뚜기 게임은 가로 화면에서 플레이할 수 있어요.</p>
   </div>
-  <script src="../../kidscade-game-sdk.js" data-game-id="squid_memory_bridge" data-title="꼴뚜기 게임" data-shell="true" data-orientation="landscape" data-mute="false"></script>
+  <script src="../../app/features/avatar/avatar-v4-runtime.js?v=46"></script>
+<script src="../../app/features/avatar/game-avatar-bridge.js?v=4"></script>
+<script src="../../kidscade-game-sdk.js" data-game-id="squid_memory_bridge" data-title="꼴뚜기 게임" data-shell="true" data-orientation="landscape" data-mute="false"></script>
   <script src="./path.js?v=1"></script>
-  <script src="./assets.js?v=1"></script>
+  <script>window.KidscadeGameAvatar?.ready.then(ok=>{if(ok)document.getElementById('bridge-player').src=window.KidscadeGameAvatar.preview()})</script>
+<script src="./assets.js?v=1"></script>
   <script src="./game.js?v=2"></script>
 </body>
 </html>

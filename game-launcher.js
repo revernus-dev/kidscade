@@ -37,13 +37,10 @@
         sessionSec,
         sessionMin,
         durationText,
-        baseSeeds: 0,
-        rewardSeeds: 0,
         rewardPower: 0
       };
     }
 
-    const baseSeeds = sessionMin > 0 ? Math.max(5, sessionMin * 5) : 3;
     const rewardPower = sessionMin > 0 ? Math.max(2, sessionMin * 2) : 1;
 
     return {
@@ -51,8 +48,6 @@
       sessionSec,
       sessionMin,
       durationText,
-      baseSeeds,
-      rewardSeeds: baseSeeds,
       rewardPower
     };
   }
@@ -114,12 +109,16 @@
 
       const startedAt = finiteNumber(bridge.now?.(), Date.now());
 
-      activatedSession = { id: gameId, category, title, href, startedAt, playEventId: makePlayEventId() };
+      // Keep anonymous analytics IDs separate from student profile history.
+      activatedSession = { id: gameId, category, title, href, startedAt,
+        playEventId: makePlayEventId(), profileEventId: makePlayEventId() };
       bridge.startSession?.(activatedSession);
       bridge.remember?.(gameId);
       bridge.updateModalTitle?.(`진행 중: ${title}`);
       bridge.afterOpen?.(activatedSession);
       if (typeof window !== 'undefined') {
+        if (typeof document !== 'undefined' && typeof CustomEvent === 'function') document.dispatchEvent?.(new CustomEvent('kidscade:game-portrait'));
+        window.KidscadeIntervals?.game?.(title);
         try { window.KidscadeAchievements?.recordPlayedGame?.(gameId, startedAt); } catch (_) {}
         window.KidscadeActivity?.record?.('start', {
           title: title + ' 플레이 시작', place: title, gameId
@@ -166,6 +165,7 @@
     // Close/reset the iframe first so shared game audio is stopped before
     // the lobby close chime is played.
     bridge.closeModal?.();
+    if (typeof window !== 'undefined') window.KidscadeIntervals?.game?.('');
     bridge.playSound?.('close');
 
     try {
@@ -175,7 +175,7 @@
 
       sessionSec = Math.max(0, Math.floor((closedAt - finiteNumber(session.startedAt)) / 1000));
       reward = calculateReward(sessionSec, bridge.minRewardPlaySec);
-      // Analytics must be independent of rewards, mission writes, and local storage.
+      // Analytics must be independent of rewards, local storage.
       if (reward.eligible) {
         try { bridge.recordPlay?.(session, reward.sessionSec); }
         catch (statsError) { console.warn('[KidscadeGameLauncher] stats enqueue failed:', statsError); }
@@ -183,20 +183,12 @@
       bridge.checkpointPlayTime?.(closedAt);
 
       if (reward.eligible) {
-        bridge.addCoins?.(reward.rewardSeeds, `게임 도전 · ${reward.durationText}`);
-        bridge.addSproutPower?.(reward.rewardPower, `게임 도전 · ${session.title} · ${reward.durationText}`);
-        bridge.updateMission?.(session.category, session.id);
-        bridge.recordGardenSession?.({
-          game: session.id,
-          title: session.title,
-          category: session.category,
-          seconds: reward.sessionSec
-        });
+        const earned = bridge.addSproutPower?.(reward.rewardPower, `게임 도전 · ${session.title} · ${reward.durationText}`);
         if (typeof window !== 'undefined') {
           try {
             window.KidscadeActivity?.record?.('play', {
               title: session.title + ' 플레이 완료',
-              summary: reward.durationText + ' 플레이 · 씨앗 +' + reward.rewardSeeds,
+              summary: reward.durationText + ' 플레이' + (earned?.ok ? ' · 새싹력 +' + earned.delta : ''),
               place: session.title, gameId: session.id
             });
           } catch (activityError) {
@@ -204,6 +196,7 @@
           }
           try {
             window.KidscadeProfileHistory?.recordSession?.({
+              eventId: session.profileEventId,
               id: session.id,
               category: session.category,
               seconds: reward.sessionSec
@@ -214,7 +207,7 @@
           }
         }
       } else if (sessionSec > 0) {
-        bridge.showToast?.(`학습시간 ${sessionSec}초는 저장했어요. 씨앗과 미션은 ${Math.max(0, Math.floor(finiteNumber(bridge.minRewardPlaySec, DEFAULT_MIN_REWARD_SECONDS)))}초 이상 플레이하면 인정돼요.`);
+        bridge.showToast?.(`학습시간 ${sessionSec}초는 저장했어요. 새싹력과 미션은 ${Math.max(0, Math.floor(finiteNumber(bridge.minRewardPlaySec, DEFAULT_MIN_REWARD_SECONDS)))}초 이상 플레이하면 인정돼요.`);
       }
 
       return { handled: true, sessionSec, reward };
@@ -229,7 +222,41 @@
     }
   }
 
+  // Read back the existing persisted state around dispatch; never award here.
+  function captureResultAwards(detail, activeGameId, dispatch, achievements, rewards) {
+    const gameId = detail?.gameId, token = detail?.resultViewToken;
+    const pilot = ['high_seed_volleyball','swipe_spelling','high_bridge_builder','high_seed_fc_manager','math_pi_memory','high_classroom_war_3d','science_periodic_memory','math_timing_lcd'].includes(gameId);
+    const result = detail?.event === 'result' && detail.status === 'completed';
+    const milestone = detail?.event === 'milestone' && ((gameId === 'high_bridge_builder' && detail.name === 'bridge_crossing') || (['high_classroom_war_3d','math_timing_lcd'].includes(gameId) && detail.name === 'wardrobe_goal'));
+    const eligible = pilot && gameId === activeGameId && (result || milestone) &&
+      typeof token === 'string' && /^[a-zA-Z0-9-]{1,80}$/.test(token);
+    let before;
+    if (eligible) {
+      try { before = achievements?.loadAchievementState?.(); } catch (_) {}
+    }
+    dispatch();
+    if (!before) return null;
+    try {
+      const after = achievements.loadAchievementState();
+      const unlocked = [];
+      for (const [id, record] of Object.entries(after.unlocked || {})) {
+        if (Object.hasOwn(before.unlocked || {}, id) || !(record?.unlockedAt > 0)) continue;
+        const def = achievements.getDefinition(id);
+        if (!def || def.enabled === false || ![gameId,'kidscade'].includes(def.gameId)) continue;
+        unlocked.push({id, title:String(def.title || '새 업적'), icon:String(def.icon || '🏆')});
+      }
+      const reward = rewards?.getGameReward?.(gameId);
+      const status = state => rewards.inspect(reward.slot,reward.option,{
+        achievementState:state,definitionFor:achievements.getDefinition
+      }).status;
+      const item = reward && status(before) !== 'candidate' && status(after) === 'candidate'
+        ? {label:reward.label,slot:reward.slot,option:reward.option} : null;
+      return unlocked.length || item ? {token,unlocked,item} : null;
+    } catch (_) { return null; }
+  }
+
   return Object.freeze({
+    captureResultAwards,
     DEFAULT_MIN_REWARD_SECONDS,
     calculateReward,
     open,

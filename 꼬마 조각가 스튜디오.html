@@ -490,6 +490,7 @@
   </div>
 </div>
 
+<script src="kidscade-game-sdk.js" data-game-id="high_little_sculptor" data-title="꼬마 조각가 스튜디오" data-shell="false"></script>
 <script type="module">
   import * as THREE from "https://unpkg.com/three@0.160.0/build/three.module.js";
 
@@ -1268,7 +1269,7 @@
 
     const a = document.createElement("a");
     a.href = renderer.domElement.toDataURL("image/png");
-    a.download = "꼬마-조각가-작품.png";
+    a.download = "꼬마-조각가-작품.png";if(strokeCount>0){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}
     a.click();
   };
 

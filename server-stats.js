@@ -197,6 +197,12 @@
 
   function positionSiteStats(element) {
     if (!element) return null;
+    const homeFooter = document.getElementById('kc-home-footer');
+    if (homeFooter && document.body.classList.contains('kc-home-profile-docked')) {
+      element.classList.remove('kc-stats-sidebar');
+      if (element.parentElement !== homeFooter) homeFooter.prepend(element);
+      return element;
+    }
     const sidebar = document.querySelector('.kc-myspace-inner');
     const hub = document.getElementById('kc-popular-hub');
     const avatar = sidebar?.querySelector('.kc-side-card.avatar-shell');

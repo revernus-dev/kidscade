@@ -10,9 +10,13 @@ on:
 permissions:
   contents: read
 
+env:
+  KIDSCADE_ORIGIN: https://kidscade.revernus.workers.dev
+
 jobs:
   farm-public-route:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    # A successful quality-only run during cutover has not published anything.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'workflow_dispatch' || vars.KIDSCADE_REVERNUS_AUTO_DEPLOY == '1')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
@@ -20,7 +24,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          base='https://kidscade.binyoun.workers.dev'
+          base="$KIDSCADE_ORIGIN"
           for spec in 'data/games.json|catalog.json' 'games/korean-farm/index.html|game.html' 'assets/gate-image/korean_farm_cover.webp|cover.webp'; do
             route="${spec%%|*}"
             file="${spec##*|}"

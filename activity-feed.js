@@ -21,7 +21,7 @@
     reward: { icon: '🌱', group: 'reward', label: '보상' }
   });
   const FILTERS = Object.freeze([
-    ['all', '전체'], ['game', '게임'], ['achievement', '달성'], ['reward', '보상']
+    ['all', '전체'], ['time', '이용 시간'], ['game', '게임'], ['achievement', '달성'], ['reward', '보상']
   ]);
 
   function clean(value, max = 100) {
@@ -38,26 +38,38 @@
     return { version: 1, events: [], lastReadId: '' };
   }
 
+  function visibleSummary(entry) {
+    const summary = clean(entry.summary, 200);
+    if (!['play','attendance','mission','reward'].includes(entry.type)) return summary;
+    return summary.split(' · ').filter(part => !/^씨앗\s*\+[\d,]+개?$/.test(part)).join(' · ');
+  }
+
   function normalizeState(input) {
     const state = emptyState();
     if (!input || typeof input !== 'object') return state;
     state.lastReadId = clean(input.lastReadId, 90);
     const entries = Array.isArray(input.events) ? input.events : [];
     const seen = new Set();
+    let removedReadAt = null;
     for (const entry of entries) {
       if (!entry || !TYPES[entry.type]) continue;
+      if (entry.type === 'reward' && /씨앗\s*\+\d/.test(entry.summary)) {
+        if (entry.id === state.lastReadId) removedReadAt = Number(entry.at);
+        continue;
+      }
       const id = clean(entry.id, 90);
       const at = Number(entry.at);
       if (!id || seen.has(id) || !Number.isFinite(at) || at <= 0) continue;
       seen.add(id);
       state.events.push({
         id, at, type: entry.type,
-        title: clean(entry.title), summary: clean(entry.summary, 200),
+        title: clean(entry.title), summary: visibleSummary(entry),
         place: clean(entry.place, 70), gameId: clean(entry.gameId, 90)
       });
     }
     state.events.sort((a, b) => b.at - a.at);
     state.events = state.events.slice(0, MAX_EVENTS);
+    if (removedReadAt !== null) state.lastReadId = state.events.find(e => e.at <= removedReadAt)?.id || '';
     return state;
   }
 
@@ -93,7 +105,11 @@
       try {
         const saved = storageApi?.getJson ? storageApi.getJson('activityFeed', null)
           : JSON.parse(storage?.getItem?.(KEY) || 'null');
-        return normalizeState(saved);
+        const state = normalizeState(saved);
+        if (Array.isArray(saved?.events) && saved.events.some(item => item?.type === 'reward' ? /씨앗\s*\+\d/.test(item.summary) : item && visibleSummary(item) !== clean(item.summary, 200))) {
+          write(state);
+        }
+        return state;
       } catch (_) {
         return emptyState();
       }
@@ -138,7 +154,7 @@
           const id = 'attendance-' + dateKey(date.getTime());
           events.push({
             id, at: date.getTime(), type: 'attendance', title: '오늘의 출석 완료!',
-            summary: '씨앗 +30 · 쑥쑥이 친밀도 +20', place: '키즈케이드', gameId: ''
+            summary: '출석 확인', place: '키즈케이드', gameId: ''
           });
         }
         const state = normalizeState({ events });
@@ -154,7 +170,11 @@
       if (!TYPES[type]) return null;
       const state = read();
       const dedupeKey = clean(detail.dedupeKey, 90);
-      if (dedupeKey && state.events.some(event => event.id === dedupeKey)) return null;
+      const existing = dedupeKey && state.events.find(event => event.id === dedupeKey);
+      if (existing) {
+        if (type !== 'attendance' || existing.type !== type || !detail.confirmedSP) return null;
+        state.events = state.events.filter(event => event !== existing);
+      }
       const at = Number(now());
       const id = dedupeKey || ('activity-' + at + '-' + (++sequence));
       const entry = {
@@ -216,6 +236,7 @@
       const structuredClear = detail.event === 'result' && detail.status === 'completed' &&
         (detail.outcome === 'win' || detail.outcome === 'clear');
       if (legacyClear || structuredClear) {
+        if(typeof CustomEvent==='function')document.dispatchEvent?.(new CustomEvent('kidscade:portrait-win'));
         record('clear', {
           title: name + ' 클리어!',
           summary: clean(detail.stage || detail.level || detail.message || '도전을 완료했어요.', 120),
@@ -330,6 +351,26 @@
         activeFilter === 'all' || TYPES[entry.type].group === activeFilter);
       const list = overlay.querySelector('.kc-feed-list');
       if (!list) return;
+      if (activeFilter === 'time') {
+        const tracker = window.KidscadeIntervals;
+        if (!tracker?.available()) {
+          list.innerHTML='<p class="kc-feed-empty">학생 계정으로 로그인하면 이 기기의 이용 시간을 볼 수 있어요.</p>';
+          return;
+        }
+        const rows = tracker.rows().reverse();
+        const stamp = ms => new Date(ms).toTimeString().slice(0,8);
+        list.innerHTML='<div class="kc-feed-entry"><div class="kc-feed-copy"><strong>이 기기의 이용 시간</strong><p>최근 30일 · 최대 1,500건 · 탭별 기록<br>화면이 보인 시간이며, 다른 앱 이름은 기록하지 않아요. 약 표시는 마지막 저장 시각이에요.</p><button type="button" data-clear-time>이용 시간 지우기</button></div></div>' +
+          rows.map(x => {
+            const label=x.kind==='away'?'화면 이탈':x.kind==='game'?x.title:'키즈케이드 홈';
+            const seconds=Math.floor((x.end-x.start)/1000);
+            const endDay=dateKey(x.start)===dateKey(x.end)?'':dateKey(x.end)+' ';
+            return '<article class="kc-feed-entry"><div class="kc-feed-copy"><div class="kc-feed-time">'+dateKey(x.start)+' · '+stamp(x.start)+' ~ '+(x.live?'현재':(x.estimate?'약 ':'')+endDay+stamp(x.end))+'</div><strong>'+escapeHtml(label)+'</strong><p>'+Math.floor(seconds/60)+'분 '+seconds%60+'초</p></div></article>';
+          }).join('');
+        list.querySelector('[data-clear-time]').onclick=()=>{
+          if (window.confirm('현재 계정의 이 기기 이용 시간 기록을 지울까요?')) {tracker.clear(); render();}
+        };
+        return;
+      }
       if (!entries.length) {
         list.innerHTML = '<div class="kc-feed-empty">아직 이 분류에 기록이 없어요.<br>게임을 플레이하면 여기에 차곡차곡 쌓여요.</div>';
         return;

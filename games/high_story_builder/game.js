@@ -242,9 +242,9 @@ function cleanToken(s){return String(s||'').replace(/^[^가-힣A-Za-z0-9]+|[^가
 
 function buildSpellRules(){
   const map=new Map();
-  const add=(bad,good,explain,match='fragment')=>{
+  const add=(bad,good,explain,match='fragment',maxBad=18,maxGood=22)=>{
     bad=cleanToken(bad);good=cleanToken(good);
-    if(!bad||!good||bad===good||bad.length<2||bad.length>18||good.length>22)return;
+    if(!bad||!good||bad===good||bad.length<2||bad.length>maxBad||good.length>maxGood)return;
     if(!/[가-힣]/.test(bad)||!/[가-힣]/.test(good))return;
     if(!map.has(bad))map.set(bad,{bad,good,explain:explain||'표기를 한 번 살펴보세요.',match});
   };
@@ -276,6 +276,14 @@ function buildSpellRules(){
   });
   (window.KIDSCADE_SPELLING_EXTRA||[]).forEach(q=>{
     if(q.category==='뜻이 다른 말')return;
+    if(q.kind==='blank'&&q.prompt?.includes('~')){
+      // 빈칸의 오답이 다른 문맥에서는 맞는 말일 수 있으므로 문장 전체를 대조한다.
+      add(q.prompt.replace('~',q.w),q.prompt.replace('~',q.c),q.explain,'word',48,48);
+      if(!correctForms.has(q.w)&&!CONTEXTUAL_WORDS.has(q.w)&&!['들이키다','금새','등살','되물림','세방','수자','고기국','머릿말','뒷꿈치','고간'].includes(q.w)){
+        add(q.w,q.c,q.explain,'word');
+      }
+      return;
+    }
     const cq=String(q.c||'').match(/‘([^’]+)’/);
     const wq=String(q.w||'').match(/‘([^’]+)’/);
     if(cq&&wq&&cq[1]!==wq[1]&&!correctForms.has(wq[1])) add(wq[1],cq[1],q.explain);

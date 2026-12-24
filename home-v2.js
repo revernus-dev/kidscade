@@ -2,7 +2,7 @@
   const root = typeof window !== 'undefined' ? window : null;
   const api = factory(root);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  if (root) {
+  if (root && !root.KidscadeHomeV2) {
     root.KidscadeHomeV2 = Object.freeze(api);
     api.mount();
   }
@@ -32,7 +32,12 @@
     'math_tower_defense'
   ]);
   const MOUNT_RETRY_MS = 80;
-  const MOUNT_TIMEOUT_MS = 3000;
+  const MOUNT_TIMEOUT_MS = 3000; // Soft deadline: known failure may recover early.
+  const MOUNT_HARD_TIMEOUT_MS = 12000;
+
+  function mountTimedOut(elapsed, stylesheetFailed) {
+    return elapsed >= MOUNT_HARD_TIMEOUT_MS || (stylesheetFailed && elapsed >= MOUNT_TIMEOUT_MS);
+  }
   const HOME_LAYOUTS = Object.freeze({ recommend: 'recommend', classic: 'classic' });
 
   function normalizeLayout(value) {
@@ -83,6 +88,7 @@
   let searchBound = false;
   let heroRotationTimer = null;
   let mountStartedAt = 0;
+  let mountStarting = false;
   let mountAborted = false;
 
   function bootScreenAllowed() {
@@ -882,11 +888,17 @@
     const button = root?.document?.getElementById(LAYOUT_BUTTON_ID);
     if (!button) return;
     const classic = layout === HOME_LAYOUTS.classic;
+    const away = !classic && ['search','library'].includes(root.document.body.dataset.kcHomeMode);
     const icon = button.querySelector('.kc-home-layout-icon');
     const label = button.querySelector('.kc-home-layout-label');
-    if (icon) icon.textContent = classic ? '▦' : '✨';
-    if (label) label.textContent = classic ? '전체 홈' : '추천 홈';
+    if (icon) icon.textContent = away ? '←' : classic ? '▦' : '✨';
+    if (label) label.textContent = away ? '홈으로' : classic ? '전체 홈' : '추천 홈';
     button.dataset.layout = layout;
+    if (away) {
+      button.setAttribute('aria-label', '추천 홈으로 돌아가기');
+      button.setAttribute('title', '추천 홈으로 돌아가기');
+      return;
+    }
     button.setAttribute('aria-label', classic
       ? '현재 전체형 홈. 추천형 홈으로 바꾸기'
       : '현재 추천형 홈. 전체형 홈으로 바꾸기');
@@ -914,7 +926,8 @@
 
     updateLayoutButton(layout);
     updateBackbar();
-    root.KidscadeDashboard?.render?.({ age: currentAge() });
+    try { root.KidscadeDashboard?.render?.({ age: currentAge() }); }
+    catch (error) { console.warn('[Kidscade Home] Dashboard refresh failed', error); }
     root.document.dispatchEvent(new CustomEvent('kidscade:home-layout-changed', {
       detail: { layout }
     }));
@@ -940,7 +953,8 @@
     button.dataset.kcHomeLayoutBound = '1';
     button.addEventListener('click', event => {
       event.preventDefault();
-      toggleLayout();
+      if (currentLayout() === HOME_LAYOUTS.recommend && ['search','library'].includes(root.document.body.dataset.kcHomeMode)) showHome();
+      else toggleLayout();
     });
     updateLayoutButton();
   }
@@ -1006,12 +1020,18 @@
       favoriteIds: favoriteIdList
     });
 
-    shell.innerHTML = `
-      ${heroMarkup(hero, age)}
-      <div class="kc-home-rail-stack">
-        ${rails.map(railMarkup).join('')}
-      </div>
-    `;
+    // Keep the live account/portrait DOM mounted across recommendation refreshes.
+    if (!shell.querySelector('.kc-home-hero-slot')) {
+      shell.innerHTML = `
+        <div class="kc-home-feature-row">
+          <div class="kc-home-hero-slot"></div>
+          <section id="kc-home-profile-card" aria-label="내 캐릭터"></section>
+        </div>
+        <div class="kc-home-rail-stack"></div>
+      `;
+    }
+    shell.querySelector('.kc-home-hero-slot').innerHTML = heroMarkup(hero, age);
+    shell.querySelector('.kc-home-rail-stack').innerHTML = rails.map(railMarkup).join('');
 
     wireShell(shell);
     prepareKeyboardNavigation(shell);
@@ -1027,7 +1047,7 @@
   }
 
   function scheduleRender() {
-    if (!root?.document || renderQueued) return;
+    if (!root?.document || !mounted || renderQueued) return;
     renderQueued = true;
     const schedule = root.requestAnimationFrame || (callback => setTimeout(callback, 16));
     schedule(() => render());
@@ -1162,6 +1182,11 @@
 
   function showHome() {
     if (!root?.document) return;
+    const body = root.document.body;
+    if (root.innerWidth <= 940) {
+      body.dataset.kcMobileSection = 'games';
+      if (body.dataset.kcProfileAccess === 'guest') body.dataset.kcGuestMobileSection = 'games';
+    }
     const search = root.document.getElementById('game-search-input');
     if (search?.value) {
       search.value = '';
@@ -1174,10 +1199,12 @@
       root.document.body.dataset.kcHomeMode = 'home';
       root.document.getElementById(HOME_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+    delete body.dataset.kcHomeSearchReturn;
     updateBackbar();
   }
 
   function updateBackbar() {
+    updateLayoutButton();
     const bar = root?.document?.getElementById(BACKBAR_ID);
     if (!bar) return;
     const mode = root.document.body.dataset.kcHomeMode || 'home';
@@ -1199,6 +1226,10 @@
       const layout = currentLayout();
       const currentMode = body.dataset.kcHomeMode || (layout === HOME_LAYOUTS.classic ? 'library' : 'home');
       if (value) {
+        if (root.innerWidth <= 940) {
+          body.dataset.kcMobileSection = 'games';
+          if (body.dataset.kcProfileAccess === 'guest') body.dataset.kcGuestMobileSection = 'games';
+        }
         if (currentMode !== 'search') {
           body.dataset.kcHomeSearchReturn = layout === HOME_LAYOUTS.classic
             ? 'library'
@@ -1242,11 +1273,12 @@
   }
 
   function mount() {
-    if (!root?.document || mounted || mountAborted) return false;
-    if (!mountStartedAt) mountStartedAt = Date.now();
+    if (!root?.document || mounted || mountAborted || mountStarting) return false;
+    mountStarting = true;
 
     const attempt = () => {
       if (mounted || mountAborted) return;
+      if (!mountStartedAt) mountStartedAt = Date.now();
       const shell = ensureShell();
       const cssReady = ensureStylesheet();
       const gameList = games();
@@ -1266,11 +1298,29 @@
       const ready = checks.every(check => check.ok);
 
       if (!ready) {
-        if (Date.now() - mountStartedAt >= MOUNT_TIMEOUT_MS) {
+        const stylesheetFailed = root.document.querySelector('link[data-kc-home-v2-style]')?.dataset.kcHomeV2State === 'error';
+        if (mountTimedOut(Date.now() - mountStartedAt, stylesheetFailed)) {
           mountAborted = true;
           rollbackStagedShell('required-runtime-timeout');
           return;
         }
+        if (!cssReady) {
+          const sheet = root.document.querySelector('link[data-kc-home-v2-style]');
+          if (sheet) {
+            const deadline = stylesheetFailed ? MOUNT_TIMEOUT_MS : MOUNT_HARD_TIMEOUT_MS;
+            const resume = () => {
+              clearTimeout(timer);
+              sheet.removeEventListener('load', resume);
+              sheet.removeEventListener('error', resume);
+              attempt();
+            };
+            const timer = setTimeout(resume, Math.max(0, deadline - (Date.now() - mountStartedAt)));
+            sheet.addEventListener('load', resume);
+            sheet.addEventListener('error', resume);
+            return;
+          }
+        }
+        // Only retry missing runtime dependencies after CSS is ready.
         setTimeout(attempt, MOUNT_RETRY_MS);
         return;
       }
@@ -1301,6 +1351,7 @@
 
   return Object.freeze({
     mount,
+    mountTimedOut,
     render,
     showHome,
     showLibrary,

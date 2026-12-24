@@ -17,14 +17,14 @@ const ui = {
 };
 
 const DIFFICULTY = {
-  easy:{label:'초급',seconds:30,noteCount:5,passCents:110,perfectCents:36,speed:112,spawnMs:2450,gapPx:112},
-  normal:{label:'보통',seconds:45,noteCount:8,passCents:78,perfectCents:28,speed:132,spawnMs:2150,gapPx:92},
-  hard:{label:'도전',seconds:60,noteCount:8,passCents:52,perfectCents:20,speed:154,spawnMs:1850,gapPx:76}
+  easy:{label:'초급',seconds:30,noteCount:5,passCents:48,perfectCents:36,speed:112,spawnMs:2450,gapPx:112},
+  normal:{label:'보통',seconds:45,noteCount:8,passCents:42,perfectCents:28,speed:132,spawnMs:2150,gapPx:92},
+  hard:{label:'도전',seconds:60,noteCount:8,passCents:35,perfectCents:20,speed:154,spawnMs:1850,gapPx:76}
 };
 const NOTE_NAMES = ['도','레','미','파','솔','라','시','높은 도'];
 const SCALE = [0,2,4,5,7,9,11,12];
 const MAJOR_SCALE = [0,2,4,5,7,9,11];
-const STAIR = {passCents:88,perfectCents:32,holdMs:390,stepMs:7500,restEvery:7,restMs:2600,maxHz:900};
+const STAIR = {passCents:42,perfectCents:28,holdMs:390,stepMs:7500,restEvery:7,restMs:2600,maxHz:900};
 const CLASSIC = {
   countdownMs:2400,feverMs:5200,starEvery:5,
   chapters:[
@@ -105,7 +105,7 @@ async function requestMic(){
   const ctx=new AC();
   if(ctx.state==='suspended')await ctx.resume();
   const analyser=ctx.createAnalyser();
-  analyser.fftSize=4096;
+  analyser.fftSize=2048;
   analyser.smoothingTimeConstant=0;
   const source=ctx.createMediaStreamSource(stream);
   source.connect(analyser);
@@ -142,7 +142,7 @@ function detectPitch(){
   return result.hz;
 }
 function updatePitch(now){
-  if(now-state.lastPitchAt<45)return;
+  if(now-state.lastPitchAt<(state.phase==='calibration'?45:25))return;
   state.lastPitchAt=now;
   const hz=detectPitch();
   if(hz){
@@ -152,7 +152,7 @@ function updatePitch(now){
     state.pitchSamples.push({midi:hzToMidi(hz),time:now});
     if(state.pitchSamples.length>5)state.pitchSamples.shift();
     const recent=state.pitchSamples.slice(-3).map(s=>s.midi);
-    const midi=median(recent);
+    const midi=recent.length<3?recent[recent.length-1]:median(recent);
     state.pitchHz=midiToHz(midi);
     if(state.smoothHz){
       const previous=hzToMidi(state.smoothHz);
@@ -195,7 +195,7 @@ function chooseMode(value){
     ? '평소 가장 편한 음으로 “아~~~” 해주세요.<br>그 음을 기준으로 계단을 시작하므로 일부러 높게 부를 필요가 없어요.'
     : '높이려고 애쓰지 말고 평소 가장 편한 음을 길게 내면<br>게임이 그 목소리에 맞춰 도~높은 도 범위를 정해요.';
   ui.calibrateBtn.textContent=stair?'🎤 내 음역 맞추고 계단 시작':'🎤 내 음역 맞추고 시작';
-  ui.defaultBtn.textContent=stair?'기본 음역으로 체험':'바로 체험';
+  ui.defaultBtn.textContent=loadPracticeRange()?'저장 음역으로 시작':stair?'기본 음역으로 체험':'바로 체험';
 }
 ui.modeList.addEventListener('click',e=>{
   const b=e.target.closest('.mode-btn');if(b)chooseMode(b.dataset.mode);
@@ -244,7 +244,7 @@ function calibrationLoop(now){
     if(eightieth<.8){
       // High-note stair starts on the note actually sung during calibration;
       // the melody mode puts 'do' slightly below the comfortable note.
-      state.rootMidi=Math.round(m-(state.gameMode==='stair'?0:4));
+      state.rootMidi=m-(state.gameMode==='stair'?0:4);
       state.calibrated=true;
       ui.calHint.textContent='좋아요! 이 목소리를 기준으로 음역을 맞췄어요.';
       setTimeout(()=>{if(state.phase==='calibration')startGame()},360);
@@ -281,10 +281,24 @@ function laneYBySemitone(semi){
   return h-margin-(semi/12)*(h-margin*2);
 }
 function pitchY(){
-  if(!state.smoothHz)return state.viewH*.72;
-  const semi=hzToMidi(state.smoothHz)-state.rootMidi;
+  if(!state.pitchHz)return state.viewH*.72;
+  const semi=hzToMidi(state.pitchHz)-state.rootMidi;
   const clamped=Math.max(-1,Math.min(13,semi));
   return laneYBySemitone(clamped);
+}
+// Animate only the drawing. Recognition and scoring keep their measured pitch.
+function ballPosition(targetY,anchorX,now){
+  let m=state.ballMotion;
+  if(!m){m=state.ballMotion={y:state.viewH*.72,velocity:0,time:now};}
+  const dt=Math.max(0,Math.min(.05,(now-m.time)/1000));m.time=now;
+  // Exact critically damped spring: smooth acceleration, no overshoot,
+  // and the same travel time on 30/60/120 Hz displays.
+  const omega=34,offset=m.y-targetY,c=m.velocity+omega*offset,decay=Math.exp(-omega*dt);
+  m.y=targetY+(offset+c*dt)*decay;
+  m.velocity=(m.velocity-omega*c*dt)*decay;
+  // A small forward bow makes a pitch change read as a curved hop.
+  const bow=Math.min(14,Math.abs(m.velocity)*.018);
+  return {x:anchorX+bow,y:m.y};
 }
 function stairSemitone(step){
   const s=Math.max(0,Math.floor(step));
@@ -295,6 +309,10 @@ function stairNoteName(step){
   const octave=Math.floor(step/7);
   return (octave===0?'':octave===1?'높은 ':octave===2?'더 높은 ':'+'+octave+'옥타브 ')+names[step%7];
 }
+function loadPracticeRange(){
+  try{const r=window.KidscadeStorage?.getJson?window.KidscadeStorage.getJson('kidscade_vocal_range_v1',null):JSON.parse(localStorage.getItem('kidscade_vocal_range_v1')||'null');return r&&Number.isInteger(r.low)&&Number.isInteger(r.high)&&r.low>=39&&r.high<=83&&r.high-r.low>=2?r:null}catch{return null}
+}
+function activeNoteCount(){return Math.max(1,Math.min(cfg().noteCount,SCALE.filter(s=>state.rangeCeiling==null||state.rootMidi+s<=state.rangeCeiling).length))}
 function targetMidi(index){return state.rootMidi+(state.gameMode==='stair'?stairSemitone(index):SCALE[index])}
 function targetFrequency(index){return midiToHz(targetMidi(index))}
 function noteErrorCents(index){
@@ -309,13 +327,13 @@ function nextTargetIndex(){
     state.sequenceIndex++;
     state.phraseQueue=phrase.slice();
   }
-  return state.phraseQueue.shift();
+  return Math.min(state.phraseQueue.shift(),activeNoteCount()-1);
 }
 function spawnGate(initial=false){
   const target=nextTargetIndex(),w=state.viewW||900;
   state.gateCount++;
   const star=!initial&&(state.gateCount%CLASSIC.starEvery===0||(state.chapterIndex===2&&state.gateCount%3===0));
-  state.gates.push({x:initial?w*.70:w+70,target,judged:false,grade:null,bestError:null,flash:0,kind:star?'star':'note'});
+  state.gates.push({x:initial?w*.70:w+70,target,judged:false,grade:null,errors:[],lastSampleAt:0,flash:0,kind:star?'star':'note'});
   updateTargetHud();
 }
 function classicChapterFor(now){
@@ -360,6 +378,8 @@ function updateTargetHud(){
 }
 
 function startGame(){
+  state.ballMotion=null;
+  const practiceRange=!state.calibrated?loadPracticeRange():null;state.rangeCeiling=practiceRange?.high??null;if(practiceRange)state.rootMidi=practiceRange.low;
   cancelAnimationFrame(state.calRaf);
   if(state.gameMode==='stair'){startStairGame();return}
   const c=cfg();
@@ -382,8 +402,8 @@ function updateHud(){
 }
 
 function stairTolerance(){
-  if(state.difficulty==='easy')return {pass:118,perfect:42};
-  if(state.difficulty==='hard')return {pass:62,perfect:24};
+  if(state.difficulty==='easy')return {pass:48,perfect:36};
+  if(state.difficulty==='hard')return {pass:35,perfect:20};
   return {pass:STAIR.passCents,perfect:STAIR.perfectCents};
 }
 function startStairGame(){
@@ -441,6 +461,7 @@ function stairMiss(now){
 }
 function stairGameLoop(now){
   if(state.phase!=='game'||state.gameMode!=='stair')return;
+  if(state.rangeCeiling!=null&&targetMidi(state.stairStep)>state.rangeCeiling){endGame('range');return;}
   if(state.resizeNeeded)resizeCanvas();
   updatePitch(now);
   const dt=Math.min(.05,(now-state.lastFrame)/1000||0);state.lastFrame=now;
@@ -493,9 +514,10 @@ function drawStair(now){
     ctx.fillText((floor+1)+'층',x+stepW/2,y+stepH*.62);
   }
   ctx.globalAlpha=1;
-  const targetY=baseY-1.7*stepH-20,px=baseX+1.7*stepW+stepW*.5;
+  const targetY=baseY-1.7*stepH-20,anchorX=baseX+1.7*stepW+stepW*.5;
   let py=targetY;
   if(state.stairLastError!==null)py=targetY-Math.max(-150,Math.min(150,state.stairLastError))*.18;
+  const ballPos=ballPosition(py,anchorX,now);py=ballPos.y;const px=ballPos.x;
   ctx.save();ctx.shadowBlur=22;ctx.shadowColor=state.voiced?'#f1a7cd':'#b8abc4';
   const ball=ctx.createRadialGradient(px-7,py-8,3,px,py,22);ball.addColorStop(0,'#fff');ball.addColorStop(.32,state.voiced?'#fff4a2':'#f5edf6');ball.addColorStop(1,state.voiced?'#f39fc7':'#bcb1c9');
   ctx.fillStyle=ball;ctx.beginPath();ctx.arc(px,py,20,0,TAU);ctx.fill();ctx.restore();
@@ -532,7 +554,7 @@ function popGrade(text,kind){
 function judgeGate(g){
   if(g.judged)return;
   g.judged=true;
-  const err=g.bestError??noteErrorCents(g.target),c=cfg(),now=performance.now(),fever=state.feverUntil>now,bonus=g.kind==='star';
+  const err=g.errors.length>=2?median(g.errors.map(Math.abs)):null,c=cfg(),now=performance.now(),fever=state.feverUntil>now,bonus=g.kind==='star';
   const mult=fever?1.5:1;
   if(err!==null&&Math.abs(err)<=c.perfectCents){
     g.grade='perfect';state.perfect++;state.combo++;state.passedGates++;
@@ -576,7 +598,7 @@ function gameLoop(now){
        const windowPx=Math.max(24,c.speed*0.16);
        if(Math.abs(g.x-px)<=windowPx){
          const err=noteErrorCents(g.target);
-         if(err!==null&&(g.bestError===null||Math.abs(err)<Math.abs(g.bestError)))g.bestError=err;
+         if(err!==null && state.lastPitchAt!==g.lastSampleAt && now-state.lastReliablePitchAt<65){g.errors.push(err);g.lastSampleAt=state.lastPitchAt;}
        }
        if(g.x<=px-windowPx)judgeGate(g);
      }
@@ -627,7 +649,7 @@ function draw(){
     ctx.beginPath();ctx.arc(cx-30,cy-9,22,0,TAU);ctx.arc(cx+5,cy-13,29,0,TAU);ctx.arc(cx+34,cy-6,19,0,TAU);ctx.fill();
   }
   ctx.globalAlpha=1;
-  const count=c.noteCount;
+  const count=activeNoteCount();
   for(let i=0;i<count;i++){
     const y=laneYBySemitone(SCALE[i]);
     ctx.strokeStyle=i===0||i===count-1?'#b39bc755':'#b39bc733';ctx.lineWidth=1;
@@ -635,7 +657,7 @@ function draw(){
     ctx.fillStyle='#756886';ctx.font='900 11px system-ui';ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillText(NOTE_NAMES[i],10,y-7);
   }
   for(const g of state.gates)drawGate(ctx,g,w,h);
-  const py=pitchY(),px=w*.22;
+  const ballPos=ballPosition(pitchY(),w*.22,now),py=ballPos.y,px=ballPos.x;
   ctx.save();
   if(state.voiced){
     const halo=ctx.createRadialGradient(px,py,5,px,py,42);halo.addColorStop(0,'#ffd1e58a');halo.addColorStop(.6,'#fff0ad4d');halo.addColorStop(1,'#ffffff00');
@@ -686,7 +708,7 @@ function endGame(reason='time'){
   ui.perfectCount.textContent=state.perfect;ui.goodCount.textContent=state.good;ui.accuracyText.textContent=accuracy+'%';ui.maxComboText.textContent=state.maxCombo;
   const rootName=nearestNoteName(midiToHz(state.rootMidi));
   if(state.gameMode==='stair'){
-    ui.resultTitle.textContent=reason==='ceiling'?'고음 계단 정상 도착!':'고음 계단 기록';
+    ui.resultTitle.textContent=reason==='range'?'내 편한 음역 완주!':reason==='ceiling'?'고음 계단 정상 도착!':'고음 계단 기록';
     ui.resultGrade.textContent='최고 '+state.stairPeak+'층 · '+(state.stairPeak?stairNoteName(state.stairPeak-1):'시작음')+'까지 올라갔어요';
     ui.accuracyLabel.textContent='성공률';ui.maxComboLabel.textContent='최대 연속';
     ui.resultComment.textContent=(state.calibrated?'내 편한 목소리를 기준으로 시작했어요. ':'기본 C 음역으로 시작했어요. ')+
@@ -727,3 +749,4 @@ window.addEventListener('pagehide',stopMic);
 window.addEventListener('beforeunload',stopMic);
 
 })();
+

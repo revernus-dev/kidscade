@@ -123,6 +123,7 @@ body{min-height:100dvh;display:flex;justify-content:center;padding:14px;overscro
   </section>
 </div>
 
+<script src="../../kidscade-game-sdk.js" data-game-id="low_wordchain_arena" data-title="끝말잇기 아레나" data-shell="false"></script>
 <script src="../../audio-manager.js?v=20260917-1"></script>
 <script src="../../wordchain-static-db.js?v=2"></script>
 <script>
@@ -279,7 +280,7 @@ function start(level='advanced'){
  difficultyKey=DIFFICULTIES[level]?level:'advanced';const cfg=difficulty();
  stopTimer();playing=true;myTurn=false;used=[];meLife=cfg.lives;cpuLife=cfg.lives;sfx('shop.register_open',{volume:.22,cooldownMs:500});renderLives();$('cpuName').textContent='낱말봇 · '+cfg.label.replace(/^[^ ]+ /,'');$('chips').innerHTML='';$('hintText').textContent='';$('intro').classList.add('hidden');$('difficultyOverlay').classList.add('hidden');$('rulesText').textContent=cfg.label+' · '+cfg.lives+'목숨 · 턴당 '+(cfg.turnMs/1000)+'초 · 두음법칙 · 중복 금지';setMsg(cfg.label+' 대결을 시작합니다.');newRound()
 }
-function finish(win){playing=false;myTurn=false;turnToken++;hintToken++;$('hintText').textContent='';stopTimer();sfx(win?'success.victory_fanfare':'failure.fail_sting',{volume:win?.46:.34,cooldownMs:900});if(!win)sfx('failure.disappointed_voice',{volume:.24,cooldownMs:900});$('wordInput').disabled=true;$('submitBtn').disabled=true;$('turnLabel').textContent=win?'승리!':'이번 판 종료';$('needText').textContent=win?'낱말봇의 목숨을 모두 없앴어요.':'다시 도전해 보세요.';setMsg(win?'🎉 승리! '+used.length+'개의 단어를 이어 갔어요.':'낱말봇 승리! '+used.length+'개의 단어가 나왔어요.',win?'good':'bad')}
+function finish(win){playing=false;if(win){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}myTurn=false;turnToken++;hintToken++;$('hintText').textContent='';stopTimer();sfx(win?'success.victory_fanfare':'failure.fail_sting',{volume:win?.46:.34,cooldownMs:900});if(!win)sfx('failure.disappointed_voice',{volume:.24,cooldownMs:900});$('wordInput').disabled=true;$('submitBtn').disabled=true;$('turnLabel').textContent=win?'승리!':'이번 판 종료';$('needText').textContent=win?'낱말봇의 목숨을 모두 없앴어요.':'다시 도전해 보세요.';setMsg(win?'🎉 승리! '+used.length+'개의 단어를 이어 갔어요.':'낱말봇 승리! '+used.length+'개의 단어가 나왔어요.',win?'good':'bad')}
 async function prepareDb(){
  try{
    const manifest=await window.KidscadeWordDB.init();
