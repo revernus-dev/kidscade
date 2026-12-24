@@ -94,3 +94,57 @@
 - 변경: links.mjs, mechanics.mjs, app.mjs, tests/matter-playground.test.cjs, 로그/INDEX. [PR #782](https://github.com/binyoun-cberi/kidscade/pull/782), main 병합 및 배포 없음. 다음: WASM CI 확인 후 실패 보완, 이후 물질·생태계 확장. 학생 기록·운영 설정·비용 미변경.
 
 - 후속 검증: Node v22.16.0 `node --test /tmp/kidscade-gear/links.test.mjs` 10/10 통과(기어비, 단위축, 앵커, 잘못된 연결, JSON 왕복, 순환, 잘못된 비율, 잘못된 축, 각도 정규화, 구버전). Git blob SHA `bab9c485037e98f87d58b0ddba296930984ced6e` 일치. 커밋 `63184ef3c9f92d43d886ca2ff64f61b62e0a1080`의 quality audit·Destiny Dice smoke 성공, architecture 진행 중으로 조회.
+
+## 2026-12-19 · 힘의 실험실 (분리된 시제품)
+
+- 기존 두 실험판과 저장 형식, 게임 진입점은 유지. games/matter-playground/lab-v2/{index.html,play.mjs,world.mjs} 및 tests/matter-lab-v2.test.mjs 추가.
+- 1차로 기존 LiquidFun의 물과 분말을 하나의 공간에서 자유 회전축과 제한 회전축에 떨어뜨려 양방향 응답 확인. 2차로 터치·버튼 및 동시 투입 구현. Aether 반응과 결합하지 않음.
+- Node 24에서 node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 19/19 통과. 1800스텝 혼합 실험에서 1200개까지 입자 수와 경계 검증. 모의 DOM으로 독립 파일 동시 실험 150개 확인.
+- 실제 화면·기기 미검증. 다음은 태블릿 입력과 프레임 시간, 연속 투입 안정성 확인. 학생 데이터·설정·비용 변경, 병합·배포 없음.
+
+### 2.1 장치 배치 · prototype/matter-lab-v2 · PR #874
+
+- 고정 위치였던 장치의 축을 옮기고 투입 위치도 따라가도록 lab-v2/world.mjs, play.mjs, index.html 수정. 벽·다른 장치·입자와의 겹침 차단, 터치와 방향키 미리보기 추가. 두 장치가 자리를 맞바꿔도 재료만 비울 수 있도록 새 월드 생성 시 위치를 전달.
+- tests/matter-lab-v2.test.mjs 확장. node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 21/21 통과. 독립 HTML 모의 DOM에서 배치 거절·이동·키보드·동시 투입 150개 및 40회 비우기 확인. 실제 브라우저와 태블릿 미검증. 다음은 실기 터치 및 프레임 측정. 병합·배포 없음.
+
+### 2.2 수력 공장 · prototype/matter-lab-v2 · PR #874
+
+- 고정 수력 공장과 자유 배치를 전환하도록 lab-v2/world.mjs, play.mjs, index.html 변경. 기존 LiquidFun 기어 관절과 드럼을 사용. 1차 롤러에서 무급수 모래 쏠림, 2차 평면 벨트와 마찰·반작용 근사, 3차 분리벽으로 물의 직접 간섭 감소.
+- tests/matter-lab-v2.test.mjs에 1·2배 및 좌·우·무급수 비교 추가. node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 27/27 통과. 400스텝 1배 좌·우·무급수 모래 평균 x 12.95/9.04/10.96 (시작 11). 독립 HTML 모의 DOM에서 두 기어 자동 투입 174개, 비우기, 자유 실험 150개 복귀 확인.
+- 실기 화면 미검증. 다음은 태블릿 터치와 프레임 확인. 운영 설정·학생 정보·비용 변경, 병합·배포 없음.
+
+### 2.3 모래 센서와 급수 · prototype/matter-lab-v2 · PR #874
+
+- 고정 컨베이어와 수동 투입에 공장 좌우·높이 조절, 모래 감지 연동 외부 급수(450개 제한), 수동 차단 추가. lab-v2/world.mjs, play.mjs, index.html 변경. 빈 공장에서만 위치 조정 가능.
+- 1차 기본 위치와 양 극단에서 모래 24개 투입 후 자동 개폐 확인. 2차 tests/matter-lab-v2.test.mjs에 물만 투입, 수동 차단 및 위치 검증 포함. node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 32/32 통과. 독립 HTML 모의 DOM에서 위치 변경, 24개 감지 및 303개 급수 후 닫힘, 비우기와 자유 실험 복귀 확인.
+- 실제 브라우저·태블릿 미검증. 다음은 터치와 프레임 확인. 학생 정보·비용·운영 설정 변경 및 병합·배포 없음.
+
+### 로드맵 2.1 힘과 부력 (시제품 2.3 후속) · prototype/matter-lab-v2 · PR #874
+
+- lab-v2/world.mjs, play.mjs, index.html 변경. 자유 실험에서 물레방아·시소에 수동 각충격량 적용 및 같은 크기 다른 밀도 블록 최대 6개 투입 지원. 수력 공장 유지.
+- 1차 무조작과 반시계 입력의 물·모래 평균 x 및 건조·수중 블록 높이 비교. 2차 물 900개 채우기와 블록 동시 비교 및 tests/matter-lab-v2.test.mjs 회귀 검사 추가. node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 36/36 통과. 독립 HTML 모의 DOM으로 공장 전환·급수·자유 실험 복귀·물 채우기·블록과 밀기 확인.
+- 기존 Aether 반응 통합 및 실기 미검증. 다음은 태블릿 UI와 조작 검토. 학생 정보·비용·운영 설정 변경 및 병합·배포 없음.
+
+### 로드맵 2.2 실험실 UI · prototype/matter-lab-v2 · PR #874
+
+- lab-v2/index.html과 play.mjs의 기존 세로 배열을 실험판·계기판·도구 패널로 재구성. 좁은 화면에서 한 열로 전환. 자유 실험과 공장 제어 구분, 투입 지점 안내와 ¼배속 및 한 단계 실행 추가.
+- 모의 DOM 독립 HTML 검사에서 비운 뒤 첫 투입 지연 재현. 투입 카운터 초기화 후 재검사 통과. tests/matter-lab-v2.test.mjs에 시간 조작과 모드 전환 회귀 검사 추가. node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 37/37 통과.
+- 브라우저 화면·태블릿 실기 미검증. 다음은 좁은 폭 및 가로 화면에서 실제 조작 확인. 학생 정보·운영 설정·비용 변경 및 병합·배포 없음.
+
+### 로드맵 2.3 자유 실험 물질 확장 · prototype/matter-lab-v2 · PR #874
+
+- lab-v2/world.mjs, play.mjs, index.html에 꿀과 소금, 근접 입자 열교환, 기화·응결, 가열·냉각, 소금 용해 표시 추가. 기존 수력 공장은 물·모래 유지. 증기 상승과 용해는 교육용 근사 모형으로 포화도·잠열·실제 기체 상태 방정식 미구현.
+- 1차 36입자 물 순환 확인 후 근접 검색을 격자 배열로 변경. 2차 독립 HTML 모의 DOM에서 36개 유지, 응결 64회 및 공장 전환·소금 용해 확인. tests/matter-lab-v2.test.mjs에 상변화, 용해, 꿀 회전, 공장 분리 검사 추가. node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 41/41 통과.
+- 실제 태블릿·브라우저 화면 미검증. 다음은 최대 입자 수 열교환 성능 확인 및 재료 확장. 학생 정보·운영 설정·비용 변경 및 병합·배포 없음.
+
+### 로드맵 2.3 혼합물과 결빙 · prototype/matter-lab-v2 · PR #874
+
+- lab-v2/world.mjs, play.mjs, index.html 자유 실험에 바닥 냉동과 해동, 접촉 시 기름 부상 및 흙의 진흙 전환 추가. 근접 검색 배열 재사용. 얼음은 고정형, 부력과 진흙은 근사 모형. 공장 기능 유지.
+- 1차 물 540개 결빙·해동과 혼합물 위치 검사. 2차 같은 조건의 예시 버튼 추가. 독립 HTML 모의 DOM에서 입자 900개 결빙 후 해동, 기름·물 평균 높이 0.71·0.33칸, 진흙 137개 확인. Node 1200개 혼합물 100스텝 평균 약 0.44ms(렌더링 제외). tests/matter-lab-v2.test.mjs 확장 후 node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 45/45 통과.
+- 실제 화면·태블릿 미검증. 다음은 재료 확장 및 실기 검사. 학생 정보·비용·운영 설정 변경 및 병합·배포 없음.
+
+### 로드맵 2.3 용암과 식물 성장 · prototype/matter-lab-v2 · PR #874
+
+- lab-v2/world.mjs, play.mjs, index.html 자유 실험에 돌·용암·씨앗과 햇빛 선택 추가. 용암이 식으면 돌 입자로 바뀌고 물이나 진흙에 닿은 씨앗은 모형 온도 8~38도에서 발아. 새싹은 고정되며 햇빛에 따라 잎을 표시. 온도·성장 시간은 교육용 근사.
+- 1차 건조·습윤과 명암 비교 후 2차 예시와 tests/matter-lab-v2.test.mjs 검사 추가. node --test tests/matter-lab-v2.test.mjs tests/matter-playground.test.cjs 50/50 통과. 독립 HTML 모의 DOM으로 햇빛 전환 후 새싹 6개 성장과 용암 6개 응고 확인.
+- 실기 화면 및 터치 미검증. 다음은 태블릿 확인 및 전력 계통 설계. 학생 정보·비용·운영 설정 변경 및 병합·배포 없음.

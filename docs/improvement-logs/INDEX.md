@@ -104,7 +104,7 @@
 | `gigacity_lite` | 기가시티: 소수 추격전 | [개선 이력](./gigacity_lite.md) | 보상 실기기 확인 |
 | `high_story_builder` | 이야기 만들기 | [개선 이력](./high_story_builder.md) | 문맥별 오검출 점검 |
 | `swipe_spelling` | 마춤뻡 뀌주 | [개선 이력](./swipe_spelling.md) | 실기기 스와이프 및 복수 정답 검수 |
-| `matter_playground` | 물질 놀이터 | [개선 이력](./matter_playground.md) | 기어·피스톤 및 실제 WASM 회귀 검사 추가 · CI 확인 |
+| `matter_playground` | 물질 놀이터 | [개선 이력](./matter_playground.md) | 로드맵 2.3 · 용암과 식물 성장 50개 검사 통과, 태블릿 확인 필요 |
 | `hell_departure` | 지옥출발 | [개선 이력](./hell_departure.md) | 운영 카탈로그 및 실제 조작 확인 |
 | `picture_slide` | 그림 조각 탐험 | [개선 이력](./picture_slide.md) | PR CI와 교실 태블릿 터치 검증 |
 | `tod_mot_chatgetda_kkwaekkori` | 못 찾겠다 꾀꼬리 | [개선 이력](./tod_mot_chatgetda_kkwaekkori.md) | PR #757 병합 완료 · 소도시 버스 플랫폼 대기·실기기 FPS·시각 검수 · 7차 보상 실플레이 |
