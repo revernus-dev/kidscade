@@ -180,3 +180,5 @@
 
 | `job_bogle_bunsik` | 보글보글 분식집 | [개선 이력](./job_bogle_bunsik.md) | v39 다중 메뉴 조리·주문 재배정 안정화, Node 전용 106/106 통과·v38 CI 오류 수정, 최신 CI/실제 3D 검수 대기 |
 - [로또 시뮬레이터](./lotto_simulator.md) — 수학 확률 실험 추가, 부분 검증
+
+| `high_rule_lab` | 내 말 좀 들어 | [개선 이력](./high_rule_lab.md) | #718 v5 설계 시제품 좌표 중복 수정, Node 5/5; 실기기·실제 구현 미실시 |
