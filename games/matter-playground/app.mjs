@@ -1,12 +1,14 @@
 import {validRoute,tickWaterway,rainRoute,seedRainBasin} from './waterway.mjs';
 import {tickGenerator} from './generator.mjs';
+import {mountDiscoveries} from './discoveries.mjs?v=discovery1';
 const $=id=>document.getElementById(id);
 const grid=window.MatterGrid;
+const discoveries=mountDiscoveries({grid});
 const stage=$('stage'),cursor=$('cursor');
 const storeKey='kidscade:matter-playground:v1:';
 const data={
   '자연':[['sand','모래','물속에서는 아래로 가라앉아요.'],['soil','흙','흙 위에 씨앗과 물을 놓아 보세요.'],['stone','돌'],['wood','나무'],['plant','풀'],['seed','씨앗','물기 있는 흙에서 싹이 나요.'],['vine','덩굴'],['rainbow','무지개 모래'],['snow','눈'],['ash','재'],['limestone','석회암'],['sandstone','사암'],['slate','점판암'],['marble','대리석']],
-  '액체·기체':[['water','물','낮은 곳으로 흐르고 온도에 따라 모습이 바뀌어요.'],['oil','기름','물 위에 떠요.'],['ice','얼음'],['steam','수증기'],['lava','용암','물에 닿으면 검은 돌로 굳어요.'],['honey','꿀'],['brine','소금물'],['smoke','연기'],['cloud','비구름','시간이 지나면 빗방울이 떨어져요.'],['oxygen','산소'],['co2','이산화탄소'],['salt','소금']],
+  '액체·기체':[['water','물','낮은 곳으로 흐르고 온도에 따라 모습이 바뀌어요.'],['oil','기름','물 위에 떠요.'],['ice','얼음'],['steam','수증기'],['lava','용암','물과 만나면 흑요석, 모래와 만나면 유리가 될 수 있어요.'],['honey','꿀'],['brine','소금물'],['smoke','연기'],['cloud','비구름','시간이 지나면 빗방울이 떨어져요.'],['oxygen','산소'],['co2','이산화탄소'],['salt','소금']],
   '도구·전기':[['eraser','지우개'],['wall','벽','흐르는 물을 막는 벽을 그려 보세요.'],['heat','데우기','같은 곳을 누르고 있으면 점점 더워져요.'],['cool','식히기'],['fire','불'],['glass','유리'],['metal','철'],['copper','구리선','선을 그려 전구를 연결하고, 선 끝에 전기를 찍어 보세요.'],['bulb','전구'],['spark','전기','구리선 위에 잠깐 찍으면 전기가 흘러요.'],['tin','주석'],['bronze','청동'],['steel','강철'],['gold','금'],['silver','은'],['coal','석탄'],['ironOre','철광석'],['obsidian','흑요석'],['rust','녹']],
   '생태계':[['algae','조류','물과 빛이 있는 곳에서 자라요.'],['krill','크릴','물속에 놓으면 조류를 먹어요.'],['ciliate','섬모충','크릴을 먹는 작은 생물이에요.'],['bacillus','분해균','죽은 생물을 분해해요.'],['nutrient','영양분','조류가 자라는 데 쓰여요.']]
 };
@@ -269,6 +271,7 @@ function frame(now){
     else if(nextStep){advanceScene(engine,1);nextStep=false;acc=0;}
     if(m)grid.draw(now);else workshop.draw(ghost);
   }
+  discoveries.poll(now);
   slow=Math.max(0,slow+(performance.now()-now>20?2:-1));
   requestAnimationFrame(frame);
 }

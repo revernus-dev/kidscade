@@ -730,6 +730,13 @@
                 }
                 if (event.data?.type === 'kidscade:game-event') {
                     const detail = event.data?.detail || {};
+                    if (detail.gameId === 'matter_playground' && detail.event === 'milestone') {
+                        // A queued iframe report must never be attributed to a newly switched student.
+                        const a = window.KidscadeAccount?.account;
+                        const owner = a?.role === 'student' ? JSON.stringify([a.classCode,a.loginId]) : a?.role || 'anonymous';
+                        if (activeGameId !== 'matter_playground' || detail.sourceAccount !== owner) return;
+                        delete detail.sourceAccount;
+                    }
                     const dispatch = () => document.dispatchEvent(new CustomEvent('kidscade:game-event', { detail }));
                     const capture = window.KidscadeGameLauncher?.captureResultAwards;
                     if (!capture) { dispatch(); return; }

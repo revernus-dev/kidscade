@@ -275,3 +275,176 @@ test('LiquidFun real WASM: gears, slider, unlink, restore and water packet',asyn
   assert.equal(w.moveWater(4,4,9,()=>true),true);
   w.advance(1);assert.equal(w.info().particles,0);
 });
+
+
+test('science journal: all 21 advertised discoveries are reachable from real engine transitions',async()=>{
+  const {RECIPES}=await import('../games/matter-playground/discoveries.mjs');
+  const floor=g=>{g.seedRect('wall',0,145,288,3);};
+  const heat=(g,x,y,n=60)=>{for(let i=0;i<n;i++)g.paint('heat',15,x,y);};
+  const cool=(g,x,y,n=40)=>{for(let i=0;i<n;i++)g.paint('cool',15,x,y);};
+  const cases={
+  boil:g=>{g.seedRect('water',80,60,16,12);heat(g,87,65,9);ticks(g,8)},
+  freeze:g=>{g.seedRect('water',80,60,16,12);cool(g,87,65,12);ticks(g,8)},
+  melt:g=>{g.seedRect('ice',80,60,16,12);heat(g,87,65,8);ticks(g,8)},
+  condense:g=>{g.seedRect('steam',80,60,16,12);cool(g,87,65,14);ticks(g,8)},
+  brine_dissolve:g=>{floor(g);g.seedRect('water',70,120,40,20);g.seedRect('salt',70,140,40,5);ticks(g,100)},
+  brine_evap:g=>{floor(g);g.seedRect('brine',80,137,16,8);heat(g,87,141,15);ticks(g,80)},
+  sand_glass:g=>{floor(g);g.seedRect('sand',82,140,10,5);heat(g,87,142,65);ticks(g,20)},
+  obsidian:g=>{floor(g);g.seedRect('water',70,125,40,20);g.seedRect('lava',72,117,36,8);ticks(g,60)},
+  lava_stone:g=>{floor(g);g.seedRect('lava',82,140,10,5);cool(g,87,142,60);ticks(g,30)},
+  rust:g=>{floor(g);g.seedRect('metal',70,142,60,3);g.seedRect('water',70,122,60,20);ticks(g,300)},
+  bronze:g=>{floor(g);g.seedRect('copper',70,142,40,3);g.seedRect('tin',70,139,40,3);heat(g,87,141,16);ticks(g,90)},
+  sandstone:g=>{floor(g);g.seedRect('sand',70,112,60,33);ticks(g,160)},
+  bulb_light:g=>{g.seedRect('copper',60,90,40,1);g.seedRect('bulb',100,89,4,3);g.paint('spark',3,60,90);ticks(g,60)},
+  germinate:g=>{g.seedRect('wall',0,149,288,3);g.seedRect('soil',0,143,288,6);g.seedRect('water',80,138,120,5);g.seedRect('seed',80,142,120,1);ticks(g,115)},
+  plant_grow:g=>{floor(g);g.seedRect('stone',70,140,40,5);g.seedRect('plant',74,135,16,5);g.seedRect('water',90,135,16,5);ticks(g,120)},
+  tree:g=>{g.seedRect('wall',0,149,288,3);g.seedRect('soil',0,143,288,6);g.seedRect('water',80,138,120,5);g.seedRect('seed',80,142,120,1);ticks(g,115)},
+  vine_grow:g=>{floor(g);g.seedRect('wall',70,90,3,55);g.seedRect('vine',73,123,3,10);ticks(g,70)},
+  algae_grow:g=>{floor(g);g.sun(1);g.seedRect('wall',70,105,2,40);g.seedRect('wall',130,105,2,40);g.seedRect('water',72,120,58,25);for(let x=74;x<128;x+=4)g.seedRect('algae',x,119,1,1);ticks(g,200)},
+  krill_graze:g=>{floor(g);g.seedRect('water',70,120,60,25);g.seedRect('algae',78,132,20,1);g.seedRect('krill',78,133,20,1);ticks(g,8)},
+  ciliate_hunt:g=>{floor(g);g.seedRect('water',70,120,60,25);g.seedRect('krill',78,132,20,1);g.seedRect('ciliate',78,133,20,1);ticks(g,8)},
+  decompose:g=>{floor(g);g.seedRect('water',70,120,60,25);g.seedRect('krill',78,140,20,3);heat(g,88,140,16);ticks(g,4);g.seedRect('bacillus',76,138,25,2);ticks(g,80)}
+  };
+  assert.deepEqual(Object.keys(cases),RECIPES.map(r=>r.id));
+  for(const [name,run] of Object.entries(cases)){
+    const g=makeGrid();run(g);
+    const results=Array.from(g.drainDiscoveries());
+    assert.ok(results.includes(name),name+' not observed');
+    assert.equal(results.length,new Set(results).size);
+    assert.equal(g.drainDiscoveries().length,0);
+  }
+});
+
+test('journal ignores placement, restored snapshots, foreign IDs and repeated reactions',async()=>{
+  const {createJournal}=await import('../games/matter-playground/discoveries.mjs');
+  const g=makeGrid();
+  g.seedRect('glass',10,10,10,10);g.paint('obsidian',5,30,30);
+  assert.equal(g.drainDiscoveries().length,0);
+  const saved=Array.from(g.snapshot());
+  g.seedRect('water',80,60,16,12);
+  for(let i=0;i<9;i++)g.paint('heat',10,87,65);
+  ticks(g,8);
+  g.restore(saved);assert.equal(g.drainDiscoveries().length,0);
+  let owner=true,available=false,known=['freeze'];const emitted=[];
+  const journal=createJournal({read:()=>known,report:id=>{if(!available)return false;emitted.push(id);return true;},current:()=>owner});
+  journal.sync();
+  assert.deepEqual(journal.receive(['freeze','sand_glass','sand_glass','unknown']).map(r=>r.id),['sand_glass']);
+  assert.deepEqual(emitted,[]);
+  available=true;journal.sync();journal.sync();journal.receive(['sand_glass']);
+  assert.deepEqual(emitted,['sand_glass']);
+  known.push('sand_glass');journal.sync();
+  assert.equal(journal.discovered().length,2);
+  owner=false;journal.receive(['boil']);
+  assert.equal(journal.active(),false);
+  assert.equal(journal.discovered().length,0);
+  owner=true;journal.receive(['melt']);
+  assert.deepEqual(emitted,['sand_glass']);
+});
+
+test('matter discoveries unlock only named milestones, preserve account isolation and merge synced unlocks',async()=>{
+  const {RECIPES,discoveryId}=await import('../games/matter-playground/discoveries.mjs');
+  const {targets}=await import('../worker/student-goals.mjs');
+  const storage=new Map();
+  const window={KidscadeCatalog:require('../data/games.json'),KidscadeAccount:{account:{role:'student',classCode:'test',loginId:'a'}},
+    localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)}};
+  const context=vm.createContext({window,document:{readyState:'loading',addEventListener(){},dispatchEvent(){}},
+    CustomEvent:class {},localStorage:window.localStorage,setInterval:()=>0,clearInterval(){}});
+  for(const path of ['achievement-state.js','app/features/achievements/game-outcome-profiles.js','achievement-catalog.js'])
+    vm.runInContext(fs.readFileSync(require('node:path').resolve(__dirname,'..',path),'utf8'),context);
+  window.KidscadeAchievementCatalog.register();
+  const api=window.KidscadeAchievements,gameId='matter_playground';
+  const unlocked=id=>api.getGameProgress(gameId).items.some(i=>i.id===gameId+'.'+id&&i.unlocked);
+  const emit=(id,extra={})=>api.handleGameEvent({event:'milestone',gameId,name:'reaction_discovered',uniqueKey:id,...extra});
+  assert.equal(api.getGameProgress(gameId).total,25);
+  for(const r of RECIPES){
+    const d=api.getDefinition(discoveryId(r.id));assert.ok(d.enabled);
+    assert.equal(d.title,r.title);assert.equal(d.rule.value,r.id);assert.equal(targets[d.id],1);
+  }
+  assert.equal(targets[gameId+'.discoveries_all'],RECIPES.length);
+  assert.equal(emit('not_a_recipe'),false);
+  assert.equal(emit('boil',{name:'creation_saved'}),false);
+  assert.equal(api.handleGameEvent({event:'achievement',gameId,achievementId:discoveryId('boil')}),false);
+  assert.equal(api.getGameProgress(gameId).unlocked,0);
+  emit('boil');emit('boil');
+  assert.equal(unlocked('discovery_boil'),true);assert.equal(unlocked('first_milestone'),true);
+  assert.equal(api.getGameStats(gameId).milestonesReached,1);
+  assert.equal(api.getGameProgress(gameId).items.find(i=>i.id===gameId+'.milestones_5').progress,1);
+  // Model an account sync that restored individual goal unlocks but no local gameStats.
+  const state=api.defaultAchievementState();
+  for(const r of RECIPES.slice(0,4))state.unlocked[discoveryId(r.id)]={unlockedAt:1};
+  api.saveAchievementState(state);
+  assert.equal(api.getGameProgress(gameId).items.find(i=>i.id===gameId+'.milestones_5').progress,4);
+  emit(RECIPES[4].id);
+  assert.ok(unlocked('milestones_5'));
+  for(const r of RECIPES.slice(5,10))emit(r.id);
+  assert.ok(unlocked('discoveries_10'));assert.ok(!unlocked('discoveries_all'));
+  for(const r of RECIPES.slice(10))emit(r.id);
+  assert.equal(api.getGameProgress(gameId).unlocked,25);
+  // Cloud merge alone can cross the final threshold without a new local event.
+  const restored=api.defaultAchievementState();
+  for(const [i,r] of RECIPES.entries())restored.unlocked[discoveryId(r.id)]={unlockedAt:i+1};
+  api.saveAchievementState(restored);
+  assert.equal(api.getGameProgress(gameId).unlocked,25);
+  assert.equal(api.loadAchievementState().unlocked[gameId+'.discoveries_all'].unlockedAt,21);
+  window.KidscadeAccount.account={role:'student',classCode:'test',loginId:'b'};
+  assert.equal(api.getGameProgress(gameId).unlocked,0);
+  emit('freeze');assert.equal(api.getGameProgress(gameId).unlocked,2);
+  window.KidscadeAccount.account={role:'student',classCode:'test',loginId:'a'};
+  assert.equal(api.getGameProgress(gameId).unlocked,25);
+});
+
+
+test('hot lava vitrifies contacting sand, while cooled lava cannot',()=>{
+  const scene=()=>{
+    const g=makeGrid();
+    g.seedRect('wall',0,145,288,3);
+    g.seedRect('sand',80,138,34,7);
+    g.seedRect('lava',80,133,34,5);
+    return g;
+  };
+  const hot=scene();ticks(hot,60);
+  assert.ok(hot.count('glass')>0);
+  assert.ok(hot.drainDiscoveries().includes('sand_glass'));
+  const cold=scene();
+  for(let i=0;i<70;i++)cold.paint('cool',15,88,136,105,136);
+  ticks(cold,60);
+  assert.equal(cold.count('glass'),0);
+  assert.ok(!cold.drainDiscoveries().includes('sand_glass'));
+});
+
+
+test('mounted journal shows real events and synced unlocks and does not report under a new account',async()=>{
+  const {mountDiscoveries,discoveryId}=await import('../games/matter-playground/discoveries.mjs');
+  class Element {
+    constructor(){this.children=[];this.events={};this.open=false;this.textContent='';}
+    append(...nodes){this.children.push(...nodes);}
+    replaceChildren(){this.children=[];}
+    addEventListener(name,fn){this.events[name]=fn;}
+    removeEventListener(name){delete this.events[name];}
+    showModal(){this.open=true;}
+  }
+  const elements=Object.fromEntries(['discoveries','discovery-dialog','discovery-list','discovery-count','discovery-meter','discovery-status','discovery-note'].map(id=>[id,new Element()]));
+  const doc={getElementById:id=>elements[id],createElement:()=>new Element()};
+  const parentDoc=new Element(),messages=[],unlocked=['freeze'];
+  const origin='https://example.test';
+  const parent={location:{origin},document:parentDoc,KidscadeAccount:{account:{role:'student',classCode:'test',loginId:'A'}},
+    KidscadeAchievements:{getDefinition:()=>({enabled:true}),getGameProgress:()=>({items:unlocked.map(id=>({id:discoveryId(id),unlocked:true}))})}};
+  const win={parent,location:{origin},addEventListener(){},KidscadeGame:{milestone:(name,detail)=>{messages.push({name,...detail});return true;}}};
+  const g=makeGrid(),mounted=mountDiscoveries({grid:g,win,doc});
+  assert.equal(elements['discovery-count'].textContent,'1 / 21');
+  elements.discoveries.events.click();
+  assert.equal(elements['discovery-list'].children.length,4);
+  g.seedRect('water',80,60,16,12);for(let i=0;i<9;i++)g.paint('heat',10,87,65);ticks(g,8);
+  mounted.poll(2000);
+  assert.ok(messages.some(d=>d.name==='reaction_discovered'&&d.uniqueKey==='boil'&&d.sourceAccount==='["test","A"]'));
+  assert.ok(elements['discovery-status'].textContent.includes('물의 끓음'));
+  const before=messages.length;
+  parent.KidscadeAccount.account={role:'student',classCode:'test',loginId:'B'};
+  parentDoc.events['kidscade:account-changed']();
+  mounted.poll(4000);
+  assert.equal(messages.length,before);
+  assert.equal(elements['discovery-count'].textContent,'0 / 21');
+  assert.match(elements['discovery-note'].textContent,/계정이 바뀌었어요/);
+  const bridge=fs.readFileSync(path.resolve(__dirname,'../index_base.html'),'utf8');
+  assert.match(bridge,/activeGameId !== 'matter_playground' \|\| detail\.sourceAccount !== owner\) return/);
+});

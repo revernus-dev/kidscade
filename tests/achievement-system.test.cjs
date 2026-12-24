@@ -61,7 +61,7 @@ test('all active catalog games that support achievements have a plan or pilot se
   const raw = JSON.parse(read('data/games.json'));
   const games = (Array.isArray(raw) ? raw : raw.games || []).filter(game => !game.disabled);
   const eligible = games.filter(game => game.achievements !== false);
-  assert.deepEqual(games.filter(game => game.achievements === false).map(game => game.id), ['lotto_simulator', 'clap_369', 'click_to_best', 'matter_playground']);
+  assert.deepEqual(games.filter(game => game.achievements === false).map(game => game.id), ['lotto_simulator', 'clap_369', 'click_to_best']);
   const pilotIds = new Set(['cube3d','high_micro_evolution','infinite_gugudan']);
   const planIds = new Set([...catalogSource.matchAll(/^\s{4}"([^"]+)":\[/gm)].map(match => match[1]));
   assert.ok(games.length > 0);
@@ -131,10 +131,10 @@ test('achievement catalog registers planned definitions without exposing unfinis
   assert.equal(events.some(event => event.type === 'kidscade:achievement-catalog-ready'), true);
   const freePlay = games.find(game => game.id === 'matter_playground');
   assert.ok(freePlay && !freePlay.disabled);
-  assert.equal(freePlay.achievements, false);
-  assert.equal(profiles.getProfile(freePlay.id), null);
-  assert.equal(Object.hasOwn(fakeWindow.KidscadeAchievementCatalog.plans, freePlay.id), false);
-  assert.equal(registered.some(def => def.gameId === freePlay.id), false);
+  assert.equal(freePlay.achievements, true);
+  assert.equal(profiles.getProfile(freePlay.id).model, 'sandbox');
+  assert.equal(Object.hasOwn(fakeWindow.KidscadeAchievementCatalog.plans, freePlay.id), true);
+  assert.equal(registered.filter(def => def.gameId === freePlay.id && def.enabled).length, 25);
 
   // The runtime must respect the opt-out even if a plan already exists.
   const withPlan = games.find(game => game.id === 'pixel_editor');

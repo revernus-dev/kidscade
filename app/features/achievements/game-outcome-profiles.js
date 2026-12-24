@@ -169,7 +169,7 @@
       'high_ecopolis','high_micro_evolution','science_cosmic_growth','korean_farm'
     ]),
     sandbox:Object.freeze([
-      'high_little_world','high_factory_tycoon','gigacity_lite','cube3d','another_earth'
+      'high_little_world','high_factory_tycoon','gigacity_lite','cube3d','another_earth','matter_playground'
     ]),
     creation:Object.freeze([
       'doodle_aquarium','high_story_builder','low_sand_art_studio','high_melody_workshop','toddler_photo_coloring',
@@ -191,7 +191,11 @@
         label:modelDef.label,
         scope:modelDef.scope,
         legacy:modelDef.legacy,
-        baseline:modelDef.baseline
+        baseline:gameId==='matter_playground' ? Object.freeze(modelDef.baseline.map(item=>Object.freeze({
+          ...item,metric:'uniqueMatterDiscoveries',
+          title:item.target===1?'첫 발견':'꼬마 과학자',
+          description:item.target===1?'물질 놀이터에서 첫 과학 현상을 관찰하세요.':'서로 다른 과학 현상 5개를 발견하세요.'
+        }))) : modelDef.baseline
       }));
     });
   });

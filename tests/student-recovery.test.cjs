@@ -154,8 +154,19 @@ test('client restores dated goals and partial progress across isolated student s
   b.restoreWardrobe({state:merged});
   assert.equal(b.api.loadAchievementState().unlocked[earned].unlockedAt,1700000000000);
   assert.equal(b.api.loadAchievementState().progress[id],3);
+  // Different devices find different reactions; restoring their union must award
+  // the five-discovery milestone without requiring another experiment.
+  const recipes=['boil','freeze','melt','condense','brine_dissolve','brine_evap'];
+  for(const [i,recipe] of recipes.entries()){
+    (i<3?a:b).api.handleGameEvent({event:'milestone',gameId:'matter_playground',name:'reaction_discovered',uniqueKey:recipe});
+  }
+  const discoveries=b.mergeStudentState({},b.collectState(),a.collectState());
+  b.restoreWardrobe({state:discoveries});
+  assert.ok(b.api.loadAchievementState().unlocked['matter_playground.milestones_5']);
+  assert.equal(b.api.getGameProgress('matter_playground').items.filter(item=>item.unlocked&&item.id.startsWith('matter_playground.discovery_')).length,6);
   await b.start({...student,loginId:'B'},{});
   assert.equal(b.api.loadAchievementState().progress[id],undefined);
+  assert.equal(b.api.getGameProgress('matter_playground').unlocked,0);
 });
 
 test('conflict replay merges two equal-duration plays through the real history module',()=>{
