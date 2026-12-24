@@ -12,6 +12,7 @@
   const SYNC_LEASE_MS = 8000;
   const TAB_ID = (crypto?.randomUUID?.() || Math.random().toString(36).slice(2)) + ':' + Date.now();
   let account = null;
+  let guestEnabled=false, initialSession=Promise.resolve(), guestPending=null;
   let blockedSnapshot = null;
 
   // The Worker returns a student-specific key only with authenticated login/me.
@@ -340,23 +341,23 @@
     return new Promise(resolve => setTimeout(resolve, ms));
   }
 
-  function claimFallbackSyncLease() {
+  function claimFallbackSyncLease(key=SYNC_LEASE_KEY,failOpen=true) {
     const now = Date.now();
     try {
-      const current = JSON.parse(localStorage.getItem(SYNC_LEASE_KEY) || '{}') || {};
+      const current = JSON.parse(localStorage.getItem(key) || '{}') || {};
       if (current.owner && current.owner !== TAB_ID && Number(current.expiresAt || 0) > now) return false;
-      localStorage.setItem(SYNC_LEASE_KEY, JSON.stringify({ owner:TAB_ID, expiresAt:now + SYNC_LEASE_MS }));
-      const confirmed = JSON.parse(localStorage.getItem(SYNC_LEASE_KEY) || '{}') || {};
+      localStorage.setItem(key, JSON.stringify({ owner:TAB_ID, expiresAt:now + SYNC_LEASE_MS }));
+      const confirmed = JSON.parse(localStorage.getItem(key) || '{}') || {};
       return confirmed.owner === TAB_ID;
     } catch (_) {
-      return true;
+      return failOpen;
     }
   }
 
-  function releaseFallbackSyncLease() {
+  function releaseFallbackSyncLease(key=SYNC_LEASE_KEY) {
     try {
-      const current = JSON.parse(localStorage.getItem(SYNC_LEASE_KEY) || '{}') || {};
-      if (current.owner === TAB_ID) localStorage.removeItem(SYNC_LEASE_KEY);
+      const current = JSON.parse(localStorage.getItem(key) || '{}') || {};
+      if (current.owner === TAB_ID) localStorage.removeItem(key);
     } catch (_) {}
   }
 
@@ -1060,6 +1061,17 @@
       updateSlot(slot, `<div class="kca-row"><div class="kca-copy"><div class="kca-title">👩‍🏫 ${escapeHtml(account.loginId)}</div><div class="kca-sub">${escapeHtml(account.className || 'Kidscade')} 교사 · 게임 기록 동기화됨</div></div><div class="kca-buttons"><button class="kca-logout" type="button" data-skill-open>${account.role==="teacher"?"순위 설정":"내 랭크"}</button><button class="kca-logout" type="button" data-kca-logout>↪ 로그아웃</button></div></div><div class="kca-teacher-actions"><a class="kca-teacher-action manage" href="/teacher/"><span class="kca-action-icon" aria-hidden="true">👩‍🏫</span><span class="kca-action-copy"><strong>교사 관리</strong><span>학생 계정 · 반 관리</span></span><span class="kca-action-arrow" aria-hidden="true">›</span></a><a class="kca-teacher-action economy" href="${escapeHtml(teacherEconomyHref)}"><span class="kca-action-icon" aria-hidden="true">💰</span><span class="kca-action-copy"><strong>학급경제 관리</strong><span>급여 · 은행 · 부동산</span></span><span class="kca-action-arrow" aria-hidden="true">›</span></a></div>`, '[data-kca-logout]', logout);
       return true;
     }
+    if(account.guest){
+      updateSlot(slot,`<div class="kca-row"><div class="kca-copy"><div class="kca-title">${escapeHtml(account.nickname||'새싹 게이머')}</div><div class="kca-sub">익명 계정 · 이 기기에서 이어하기 · 순위는 익명</div></div><div class="kca-buttons"><button class="kca-logout" type="button" data-skill-open>내 랭크</button><button class="kca-logout" type="button" data-kca-logout>계정 전환</button></div></div><button class="kca-qr-start" type="button" data-kca-guest-google>Google 연결 · 기록 보존</button>`, '[data-kca-logout]', async()=>{
+        if(window.confirm('이 기기의 익명 계정에서 로그아웃할까요? Google을 연결하지 않으면 이 계정의 기록을 다시 불러올 수 없어요.'))await logout();
+      });
+      const connect=slot.querySelector('[data-kca-guest-google]');
+      if(connect)connect.onclick=async()=>{
+        try{if(await syncNow())await (await import('/app/platform/google-student.js')).beginGoogle({upgrade:true});}
+        catch{window.alert('Google 연결을 시작하지 못했어요. 다시 시도해 주세요.');}
+      };
+      return true;
+    }
     if(account.personal){
       updateSlot(slot,`<div class="kca-row"><div class="kca-copy"><div class="kca-title">☁️ ${escapeHtml(account.nickname||'새싹 게이머')}</div><div class="kca-sub">개인 계정 · 동기화됨</div></div><div class="kca-buttons"><button class="kca-logout" type="button" data-skill-open>내 랭크</button><button class="kca-logout" type="button" data-kca-logout>로그아웃</button></div></div><button class="kca-qr-start" type="button" data-kca-attach>학급 코드 연결하기</button>`, '[data-kca-logout]', logout);
       return true;
@@ -1259,9 +1271,71 @@
     location.reload();
   }
 
+  function ensureGuestAccount({publicRanking=true,signal}={}) {
+    if(account)return Promise.resolve(true);
+    if(guestPending)return guestPending;
+    const task=async()=>{
+      await initialSession;
+      if(signal?.aborted||account)return !!account;
+      if(!guestEnabled||!available||loggingOut)return false;
+      // Re-read the cookie under the cross-tab lock; another tab may have
+      // provisioned or logged in while this tab waited.
+      await checkSession();
+      if(signal?.aborted||account)return !!account;
+      if(!guestEnabled||!available)return false;
+      // An expired registered session must not cause an implicit conversion of
+      // another student's data. Only migrate clearly unowned local progress.
+      let local;
+      try{
+        if(localStorage.getItem(OWNER_KEY)||readMeta().loginId||readSharedSyncMeta().loginId)return false;
+        local=collectState();
+      }catch{return false;}
+      const {response,body}=await api('/api/account/guest',{
+        method:'POST',body:JSON.stringify({publicRanking}),signal
+      });
+      if(signal?.aborted)return false;
+      if(response.status===409){await checkSession();return !!account;}
+      if(!response.ok||!body.ok||!body.account?.guest)return false;
+      if(account)return false;
+      // Initialize the account and vault via the same isolation flow. Device
+      // progress with no account owner can be kept; never import weekly events,
+      // competitive results, another student's nickname or wardrobe ownership.
+      account=body.account;
+      const owner=account;
+      restoreWardrobe(body);
+      await resumeStudent(body);
+      if(account!==owner||!ownsLocalState(owner))return false;
+      if(local&&hasMeaningfulProgress(local)){
+        applyCloudState({...body.state,profile:{...local.profile,nickname:owner.nickname},
+          sproutPower:local.sproutPower,playHistory:local.playHistory,avatarV4:local.avatarV4});
+        scheduleSync();
+      }
+      emitAccountChanged();
+      renderSlot();
+      return !!account;
+    };
+    const coordinated=async()=>{
+      await initialSession;
+      if(account||signal?.aborted)return !!account;
+      if(navigator.locks?.request)
+        return navigator.locks.request('kidscade-guest-create-v1',{mode:'exclusive',...(signal?{signal}:{})},task);
+      const key='kc_guest_creation_lease_v1';
+      for(let attempt=0;attempt<12&&!signal?.aborted;attempt++){
+        if(claimFallbackSyncLease(key,false)){
+          try{return await task();}finally{releaseFallbackSyncLease(key);}
+        }
+        await sleep(250);
+      }
+      return false; // fail open for gameplay, never for account creation
+    };
+    guestPending=coordinated().catch(()=>false).finally(()=>{guestPending=null;});
+    return guestPending;
+  }
+
   async function checkSession() {
     try {
       let { response, body } = await api('/api/account/me');
+      guestEnabled=response.headers?.get?.('x-kidscade-guest')==='1';
       if (!response.ok || !body.ok) {
         const teacherSession = await api('/api/teacher/auth/me');
         if (teacherSession.response.status===401 && teacherSession.response.headers?.get?.('x-kidscade-google')==='1') {
@@ -1352,8 +1426,8 @@
     ensureModal();
     watchUi();
     const qrToken = takeQrTokenFromLocation();
-    if (qrToken) loginWithQrToken(qrToken, { automatic:true });
-    else checkSession();
+    if (qrToken) initialSession=loginWithQrToken(qrToken, { automatic:true });
+    else initialSession=checkSession();
     document.addEventListener('kidscade:achievement-unlocked', scheduleSync);
     document.addEventListener('kidscade:achievements-changed', scheduleSync);
     document.addEventListener('kidscade:favorites-changed', scheduleSync);
@@ -1366,7 +1440,7 @@
         return;
       }
       if (event.key?.startsWith(VAULT_PREFIX)) return;
-      if (event.key === SHARED_SYNC_META_KEY || event.key === SYNC_LEASE_KEY) return;
+      if (event.key === SHARED_SYNC_META_KEY || event.key === SYNC_LEASE_KEY || event.key === 'kc_guest_creation_lease_v1') return;
       scheduleSync();
     });
     document.addEventListener('kidscade:session-ended', releaseLocalState);
@@ -1386,6 +1460,8 @@
     hasMeaningfulProgress,
     sync: syncNow,
     login: openLogin,
+    ensureGuestAccount,
+    get guestEnabled(){return guestEnabled;},
     get account() { return account; }
   });
 

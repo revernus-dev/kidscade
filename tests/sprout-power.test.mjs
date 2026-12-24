@@ -80,7 +80,7 @@ test('ranking login shortcut is not hidden by guest profile styles', () => {
 test('missing weekly table is returned as a controlled ranking 503', async () => {
   const vm=await import('node:vm');
   const source=fs.readFileSync(path.join(ROOT,'worker','sprout-power.mjs'),'utf8').replace(/^import[^\n]+\n/gm,'').replace(/^export /gm,'');
-  const context={URL,Response,requireStudent:async()=>({row:{class_id:'test',student_id:'test'}}),authorizeTeacherAccess:async()=>({response:{}})};
+  const context={URL,Response,GUEST_PRIVATE:'익명 계정 (순위 비공개)',GUEST_PUBLIC:'익명 계정',requireStudent:async()=>({row:{class_id:'test',student_id:'test'}}),authorizeTeacherAccess:async()=>({response:{}})};
   vm.runInNewContext(source+'\nthis.handle=handleSproutPowerRequest;',context);
   const res=await context.handle({url:'https://example.test/api/account/sprout-power-ranking',method:'GET'},{DB:{prepare(){throw Error('no such table: student_sprout_weekly')}}});
   assert.equal(res.status,503);
@@ -93,6 +93,7 @@ test('global sprout ranking includes hidden classes and personal accounts anonym
   db.exec(`
     CREATE TABLE student_accounts(id TEXT, class_id TEXT, nickname TEXT, state_json TEXT, disabled INTEGER);
     CREATE TABLE student_sprout_weekly(student_id TEXT, week_key TEXT, earned_power INTEGER);
+    CREATE TABLE kidscade_classes(id TEXT, name TEXT);
     CREATE TABLE hidden_class_rankings(class_id TEXT);
     INSERT INTO hidden_class_rankings VALUES('hidden');
     INSERT INTO student_accounts VALUES('me','personal','private','{"sproutPower":1}',0),
@@ -102,7 +103,7 @@ test('global sprout ranking includes hidden classes and personal accounts anonym
   db.prepare("INSERT INTO student_sprout_weekly VALUES('me',?,9)").run(kstWeekKey());
   const vm=await import('node:vm');
   const source=fs.readFileSync(path.join(ROOT,'worker','sprout-power.mjs'),'utf8').replace(/^import[^\n]+\n/gm,'').replace(/^export /gm,'');
-  const context={URL,Response,requireStudent:async()=>({row:{class_id:'personal',student_id:'me'}})};
+  const context={URL,Response,GUEST_PRIVATE:'익명 계정 (순위 비공개)',GUEST_PUBLIC:'익명 계정',requireStudent:async()=>({row:{class_id:'personal',student_id:'me'}})};
   vm.runInNewContext(source+'\nthis.handle=handleSproutPowerRequest;',context);
   const DB={prepare:sql=>({bind:(...args)=>({all:()=>({results:db.prepare(sql).all(...args)})})})};
   const res=await context.handle({url:'https://example.test/api/account/sprout-power-ranking',method:'GET'},{DB});

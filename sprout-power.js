@@ -289,12 +289,16 @@
     const value = currentPower();
     const meta = loginId
       ? `Lv.${levelFor(value)} · ${value.toLocaleString('ko-KR')} ›`
-      : '로그인 후 전체 순위 보기 ›';
+      : (window.KidscadeAccount?.guestEnabled?'게임 시작 후 자동 참가 ›':'로그인 후 전체 순위 보기 ›');
     if(el.dataset.summary===meta)return;
     el.dataset.summary=meta;
     el.innerHTML = `<div class="ksp-kicker">RANKING</div><button type="button"><span>🌟 새싹력 · 게임 랭킹</span><span>${meta}</span></button>`;
     el.querySelector('button')?.addEventListener('click', () => {
       if (!loginId) {
+        if(window.KidscadeAccount?.guestEnabled){
+          window.alert('게임을 한 번 시작하면 익명 계정으로 기록과 전체 랭킹에 참여할 수 있어요. 기존 학생 계정이 있다면 홈에서 로그인해 주세요.');
+          return;
+        }
         window.KidscadeAccount?.login?.();
         return;
       }
@@ -367,17 +371,18 @@
   }
   async function flush() {
     if (!loginId || isTeacher() || flushing || pending <= 0 || account()?.loginId !== loginId) return;
+    const owner=loginId;
     const amount = Math.min(MAX_BATCH, pending);
     flushing = true;
     try {
       const response = await fetch('/api/account/sprout-power-earned', {
         method:'POST',
         credentials:'same-origin',
-        headers:{ 'content-type':'application/json' },
+        headers:{ 'content-type':'application/json','x-kidscade-login':owner },
         body:JSON.stringify({ delta:amount })
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok || !body.ok) return;
+      if (!response.ok || !body.ok || owner!==loginId || owner!==account()?.loginId) return;
       pending = Math.max(0, pending - amount);
       savePending();
       if (pending > 0) scheduleFlush();

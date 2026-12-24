@@ -22,12 +22,12 @@ async function post(action,data={}){
   return body;
 }
 
-export async function beginGoogle(){
+export async function beginGoogle({upgrade=false}={}){
   if(document.querySelector('[data-google-dialog]'))return;
   const dialog=document.createElement('dialog');
   dialog.dataset.googleDialog='1';
   dialog.style.cssText='width:min(330px,84vw);padding:20px;border:0;border-radius:20px;color:#19345c';
-  dialog.innerHTML=`<strong>Google 계정으로 시작하기</strong>
+  dialog.innerHTML=`<strong>${upgrade?'Google 연결 · 기록 보존':'Google 계정으로 시작하기'}</strong>
     <p role="status">Google을 불러오고 있어요…</p><div></div>
     <form hidden autocomplete="off">
       <label>학생 ID <input name="loginId" required maxlength="40"></label>
@@ -51,6 +51,7 @@ export async function beginGoogle(){
     form.reset();form.hidden=true;box.replaceChildren();close.disabled=false;
     const reason=String(code?.message||code);
     const messages={
+      verify_409_google_already_linked:'이미 다른 키즈케이드 계정에 연결된 Google 계정이에요. 계정이 섞이지 않도록 합치지 않았어요. 다른 Google 계정을 연결하거나 로그아웃 후 기존 계정으로 로그인해 주세요.',
       google_library:'Google 로그인 화면을 불러오지 못했어요. 일반 Chrome에서 다시 시도해 주세요.',
       verify_503_google_key_fetch_failed:'Google 공개키 서버에 연결하지 못했어요. (G-KEY-FETCH)',
       verify_503_google_key_response_invalid:'Google 공개키 서버의 응답을 확인하지 못했어요. (G-KEY-RESPONSE)',
@@ -109,7 +110,7 @@ export async function beginGoogle(){
   try{
     const [config]=await Promise.all([post('start'),loadGoogle()]);
     if(!dialog.open)return;
-    status.textContent='내 Google 계정을 선택해 주세요. 공용 기기에서는 이용 후 로그아웃해 주세요.';
+    status.textContent=upgrade?'지금 익명 계정의 기록을 보존할 Google 계정을 선택해 주세요. 기존 키즈케이드 계정과는 합쳐지지 않아요.':'내 Google 계정을 선택해 주세요. 공용 기기에서는 이용 후 로그아웃해 주세요.';
     attempt=config.nonce;
     const id=window.google.accounts.id;
     id.initialize({...config,callback,auto_select:false,ux_mode:'popup',use_fedcm_for_button:true});

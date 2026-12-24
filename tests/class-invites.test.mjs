@@ -22,7 +22,7 @@ function setup(t){
         first:async()=>db.prepare(sql).get(...args),
         all:async()=>({results:db.prepare(sql).all(...args)}),
         run:async()=>({meta:{changes:db.prepare(sql).run(...args).changes}}),
-        execute:()=>/^\s*SELECT/i.test(sql)?{results:db.prepare(sql).all(...args)}:
+        execute:()=>/^\s*(?:SELECT|WITH)\b/i.test(sql)?{results:db.prepare(sql).all(...args)}:
           {meta:{changes:db.prepare(sql).run(...args).changes}}
       });
       return {bind:prepare,...prepare()};
@@ -152,13 +152,15 @@ function googleFixture(t,keyResponse=()=>Response.json({keys:[{...publicKey.expo
     assert.equal(options?.redirect,'manual');
     return keyResponse();
   });
-  async function browser(sub='first'){
-    const start=await handleGoogle(post('/api/google/start',{}),env);
+  async function browser(sub='first',guestCookie=''){
+    const req=post('/api/google/start',{});
+    if(guestCookie)req.headers.set('cookie',guestCookie);
+    const start=await handleGoogle(req,env);
     const {nonce}=await start.json();
     const cookie=start.headers.get('set-cookie').split(';')[0];
     function send(action,body){
       const req=post('/api/google/'+action,{attempt:nonce,...body});
-      req.headers.set('cookie',cookie);
+      req.headers.set('cookie',[cookie,guestCookie].filter(Boolean).join('; '));
       return handleGoogle(req,env);
     }
     function verify(changes={},bad=false){
@@ -381,4 +383,162 @@ test('Google public key import failure never creates a session',async t=>{
   assert.deepEqual(await res.json(),{ok:false,error:'google_crypto_import_failed'});
   assert.equal(res.headers.get('set-cookie'),null);
   assert.equal(db.prepare('SELECT count(*) n FROM google_attempts').get().n,0);
+});
+
+import {handleGameRecordRequest} from '../worker/game-records.mjs';
+
+async function provisionGuest(fixture,publicRanking=true){
+  const {env,post}=fixture;
+  const result=await handleAccountRequest(post('/api/account/guest',{publicRanking}),env);
+  assert.equal(result.status,200);
+  assert.match(result.headers.get('set-cookie'),/HttpOnly; Secure; SameSite=Strict/);
+  return {account:(await result.json()).account,cookie:result.headers.get('set-cookie').split(';')[0]};
+}
+function addRankSchema(db){
+  for(const name of ['0004_game_records','0021_class_ranking','0022_season_bests','0024_season_class_scores','0025_game_season_leaderboards'])
+    db.exec(readFileSync(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8'));
+}
+function rankClient(fixture,guest){
+  const {env,post}=fixture;
+  const body={gameId:'math_pi_memory',metric:'digits',mode:'challenge_v1',loginId:guest.account.loginId};
+  const submit=(digits,changes={})=>{
+    const request=post('/api/account/game-records/submit',{...body,value:digits.length,details:{digits},resultReceipt:true,...changes});
+    request.headers.set('cookie',guest.cookie);
+    return handleGameRecordRequest(request,env);
+  };
+  const board=(scope='global',enabled)=>{
+    const path='/api/account/game-records/leaderboard?gameId=math_pi_memory&scope='+scope;
+    const request=enabled===undefined?new Request(origin+path):post(path,{enabled});
+    request.headers.set('cookie',guest.cookie);
+    request.headers.set('x-kidscade-login',guest.account.loginId);
+    return handleGameRecordRequest(request,env);
+  };
+  return {submit,board};
+}
+
+test('guest provisioning is gated, same-origin, isolated, persistent and cannot overwrite sessions',async t=>{
+  const f=setup(t),{env,db,post}=f;
+  const create=(data={},teacher=false,from=origin)=>handleAccountRequest(post('/api/account/guest',data,teacher,from),env);
+  assert.equal((await create({publicRanking:true})).status,404);
+  env.KIDSCADE_GUEST_ACCOUNTS='1';
+  assert.equal((await create({publicRanking:true},false,'https://elsewhere.test')).status,403);
+  assert.equal((await create({publicRanking:true},true)).status,409);
+  assert.equal((await create()).status,400);
+  assert.equal((await create({publicRanking:true,padding:'x'.repeat(200)})).status,413);
+  const guest=await provisionGuest(f);
+  assert.equal(guest.account.guest,true);
+  assert.equal(guest.account.personal,true);
+  assert.equal(guest.account.role,'student');
+  const me=await handleAccountRequest(new Request(origin+'/api/account/me',{headers:{cookie:guest.cookie}}),env);
+  assert.equal((await me.json()).account.loginId,guest.account.loginId);
+  const duplicate=post('/api/account/guest',{publicRanking:true});duplicate.headers.set('cookie',guest.cookie);
+  assert.equal((await handleAccountRequest(duplicate,env)).status,409);
+  const row=db.prepare('SELECT * FROM student_accounts').get();
+  assert.match(row.class_id,/^personal:/);
+  assert.equal(row.pin_ciphertext,null);
+  assert.equal(row.qr_token_hash,null);
+  assert.equal((await handleAccountRequest(post('/api/account/login',{loginId:guest.account.loginId,pin:'000000'}),env)).status,401);
+  assert.equal((await f.manage({classId:row.class_id})).status,403);
+  env.KIDSCADE_GOOGLE_PERSONAL='1';
+  const attach=post('/api/class-invites/attach',{code:'AAAAAAAAAA',loginId:guest.account.loginId,baseRevision:0});
+  attach.headers.set('cookie',guest.cookie);
+  assert.equal((await handleClassInvite(attach,env)).status,403);
+  db.exec('UPDATE class_join_rates SET attempts=100');
+  assert.equal((await create({publicRanking:true})).status,429);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM student_accounts').get().n,1);
+});
+
+test('first valid guest result joins global rank; private and withdrawn results remain personal',async t=>{
+  const f=setup(t),{env,db}=f;
+  env.KIDSCADE_GUEST_ACCOUNTS='1';addRankSchema(db);
+  const first=await provisionGuest(f),second=await provisionGuest(f),privateGuest=await provisionGuest(f,false);
+  const a=rankClient(f,first),b=rankClient(f,second),c=rankClient(f,privateGuest);
+  assert.equal((await a.submit('999')).status,400);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM season_leaderboard_optins').get().n,0);
+  const record=await a.submit('14159');assert.equal(record.status,200);
+  assert.equal((await record.json()).seasonRank,1);
+  assert.equal((await b.submit('14159265')).status,200);
+  assert.equal((await c.submit('141592653589')).status,200);
+  const list=await (await a.board()).json();
+  assert.equal(list.participantCount,2);
+  assert.equal(list.self.rank,2);
+  assert.equal(list.self.score,5);
+  assert.equal(list.top[0].score,8);
+  assert.match(list.top[0].alias,/^새싹-[A-F0-9]{12}$/);
+  assert.ok(!JSON.stringify(list).includes(first.account.loginId));
+  assert.equal((await (await a.board('class')).json()).classAvailable,false);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM season_game_class_bests').get().n,0);
+  assert.equal((await a.board('global',false)).status,200);
+  assert.equal((await a.submit('14159265358979')).status,200);
+  assert.equal((await (await b.board()).json()).participantCount,1);
+  const hidden=await (await a.board()).json();
+  assert.equal(hidden.self,null);
+  assert.equal(hidden.personalBest,14);
+  assert.equal((await a.board('global',true)).status,200);
+  assert.equal((await (await a.board()).json()).self.rank,1);
+  // Registered accounts retain existing explicit participation behavior.
+  const join=await f.join((await (await f.manage()).json()).code);
+  const loginId=(await join.json()).loginId;
+  const login=await handleAccountRequest(f.post('/api/account/login',{loginId,pin:'123456'}),env);
+  const registered=rankClient(f,{account:{loginId},cookie:login.headers.get('set-cookie').split(';')[0]});
+  assert.equal((await registered.submit('141592653589793')).status,200);
+  assert.equal((await (await registered.board()).json()).self,null);
+  assert.equal((await (await a.board()).json()).participantCount,2);
+});
+
+test('Google guest upgrade keeps the same student, state and score without merging other accounts',async t=>{
+  const f=googleFixture(t),{db,env,browser}=f;
+  env.KIDSCADE_GUEST_ACCOUNTS='1';env.KIDSCADE_GOOGLE_PERSONAL='1';addRankSchema(db);
+  const guest=await provisionGuest(f),other=await provisionGuest(f);
+  const r=rankClient(f,guest);
+  assert.equal((await r.submit('14159')).status,200);
+  const row=db.prepare('SELECT id FROM student_accounts WHERE login_id=?').get(guest.account.loginId);
+  db.prepare("UPDATE student_accounts SET state_json=?,state_revision=7 WHERE id=?").run('{"avatarV4":"000000000"}',row.id);
+  const conflict=await browser('already',other.cookie);
+  assert.equal((await conflict.verify()).status,200);
+  const linked=await browser('already',guest.cookie);
+  assert.equal((await linked.verify()).status,409);
+  const verified=await browser('upgrade',guest.cookie);
+  assert.equal((await verified.verify()).status,200);
+  assert.equal((await verified.verify()).status,403);
+  const login=await (await browser('upgrade')).verify();
+  assert.equal(login.status,200);
+  const cookie=login.headers.get('set-cookie').split(';')[0];
+  const result=await (await handleAccountRequest(new Request(origin+'/api/account/me',{headers:{cookie}}),env)).json();
+  assert.equal(result.account.loginId,guest.account.loginId);
+  assert.equal(result.account.guest,undefined);
+  assert.equal(result.account.personal,true);
+  assert.equal(result.account.revision,7);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM student_accounts').get().n,2);
+  assert.equal(db.prepare('SELECT value FROM game_records WHERE student_id=?').get(row.id).value,5);
+  assert.equal((await (await r.board()).json()).self.score,5);
+});
+
+import {handleSproutPowerRequest} from '../worker/sprout-power.mjs';
+
+test('guest gameplay contributes to weekly and lifetime anonymous sprout-power rank; private guest does not',async t=>{
+  const f=setup(t),{db,env,post}=f;
+  env.KIDSCADE_GUEST_ACCOUNTS='1';addRankSchema(db);
+  db.exec(readFileSync(new URL('../migrations/0016_sprout_power.sql',import.meta.url),'utf8'));
+  const guest=await provisionGuest(f),privateGuest=await provisionGuest(f,false);
+  await provisionGuest(f); // untouched account must not inflate the leaderboard count
+  for(const [g,value] of [[guest,25],[privateGuest,100]]){
+    const sync=post('/api/account/sync',{loginId:g.account.loginId,baseRevision:0,state:{sproutPower:value}});
+    sync.headers.set('cookie',g.cookie);
+    assert.equal((await handleAccountRequest(sync,env)).status,200);
+    const earned=post('/api/account/sprout-power-earned',{delta:value});
+    earned.headers.set('cookie',g.cookie);earned.headers.set('x-kidscade-login',g.account.loginId);
+    assert.equal((await handleSproutPowerRequest(earned,env)).status,200);
+  }
+  const stale=post('/api/account/sprout-power-earned',{delta:10});
+  stale.headers.set('cookie',privateGuest.cookie);stale.headers.set('x-kidscade-login',guest.account.loginId);
+  assert.equal((await handleSproutPowerRequest(stale,env)).status,409);
+  const get=async()=> (await handleSproutPowerRequest(new Request(origin+'/api/account/sprout-power-ranking',{headers:{cookie:guest.cookie}}),env)).json();
+  const ranking=await get();
+  assert.equal(ranking.memberCount,1);
+  assert.equal(ranking.total.self.value,25);
+  assert.equal(ranking.weekly.self.value,25);
+  assert.equal(ranking.total.self.rank,1);
+  await rankClient(f,guest).board('global',false);
+  assert.equal((await get()).memberCount,0);
 });

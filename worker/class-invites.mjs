@@ -1,6 +1,6 @@
 import {authorizeTeacherForClass} from './teacher-auth.mjs';
 import {hashPin,encryptStudentPin,isValidPin,sanitizeNickname,requireStudent} from './accounts.mjs';
-import {isPersonalClass} from './personal-accounts.mjs';
+import {isPersonalClass,isGuestAccount} from './personal-accounts.mjs';
 import {createQrCredential} from './qr-login.mjs';
 
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -102,6 +102,7 @@ async function attach(request,env,input){
   if(auth.response)return auth.response;
   const row=auth.row;
   if(!isPersonalClass(row.class_id))return fail('already_in_class',409);
+  if(isGuestAccount(row))return fail('google_link_required',403);
   if(input.loginId!==row.login_id||!Number.isSafeInteger(input.baseRevision)||input.baseRevision!==Number(row.state_revision))
     return fail('state_conflict',409);
   const code=String(input.code||'').toUpperCase().replace(/[ -]/g,'');

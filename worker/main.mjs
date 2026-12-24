@@ -131,6 +131,7 @@ export default {
     if (sproutPowerResponse) return sproutPowerResponse;
     const accountResponse = await handleAccountRequest(request, env);
     if (accountResponse) {
+      if(env.KIDSCADE_GUEST_ACCOUNTS==='1')accountResponse.headers.set('x-kidscade-guest','1');
       if (env.KIDSCADE_LIGHT_SAVES==='1' && accountResponse.ok)
         accountResponse.headers.set('x-kidscade-light-saves','1');
       return accountResponse;
