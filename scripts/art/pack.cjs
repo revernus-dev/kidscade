@@ -4,7 +4,7 @@ const path = require('node:path');
 const sharp = require('sharp');
 const check = (ok, msg) => { if (!ok) throw Error(msg); };
 
-async function frame(file, size, palette) {
+async function readPNG(file) {
   check(/\.png$/i.test(file) && fs.lstatSync(file).isFile() &&
     fs.statSync(file).size <= 16777216, 'expected local PNG <=16 MiB');
   const bytes = fs.readFileSync(file);
@@ -12,10 +12,15 @@ async function frame(file, size, palette) {
   const src = sharp(bytes, {limitInputPixels: 4096 ** 2, failOn:'warning'});
   const m = await src.metadata();
   check(m.format === 'png' && (m.pages || 1) === 1, 'single frame PNG required');
+  return {src,m};
+}
+
+async function frame({src,m}, size, palette, key) {
   const data = await src.resize(size,size,{fit:'contain',kernel:'nearest',
     background:'#00000000'}).toColourspace('srgb').ensureAlpha().raw().toBuffer();
   let bottom = -1, soft = 0;
   for (let i=0; i<data.length; i+=4) {
+    if (key && data.readUIntBE(i,3) === key.rgb) data[i+3] = 0;
     if (!data[i+3]) { data.fill(0,i,i+3); continue; }
     bottom = Math.floor(i/4/size);
     if (data[i+3] < 255) soft++;
@@ -38,11 +43,33 @@ async function pack([out, source, side, colors, ...files]) {
     'OUT "source and rights" 32|64|128 -|RRGGBB,... frame.png [...]');
   const palette = colors === '-' ? [] : colors.split(',');
   check(palette.length<=32 && palette.every(p=>/^[0-9a-f]{6}$/i.test(p)), 'bad palette');
-  const cols = Math.ceil(Math.sqrt(files.length));
-  const width = size*cols, height = size*Math.ceil(files.length/cols);
+  let count = files.length, ms = 125, grid = null, input, key;
+  if (files[0] === '--grid') {
+    const [,file,x,y,n,time,color] = files;
+    const [across,down] = [Number(x),Number(y)];
+    count = Number(n);
+    ms = Number(time);
+    check(files.length===7 && [across,down,count,ms].every(Number.isSafeInteger) &&
+      across>0 && down>0 && across*down<=64 && count>0 && count<=across*down &&
+      ms>=16 && ms<=5000 && /^(?:-|[a-f0-9]{6})$/i.test(color), 'bad grid');
+    input = await readPNG(file);
+    const width = input.m.width/across, height = input.m.height/down;
+    check(Number.isInteger(width) && Number.isInteger(height),'uneven grid');
+    grid = {across,down,width,height,color};
+    if (color!=='-') key = {rgb:parseInt(color,16)};
+  }
+  const cols = Math.ceil(Math.sqrt(count));
+  const width = size*cols, height = size*Math.ceil(count/cols);
   const layers = [], frames = [];
-  for (const file of files) {
-    const f = await frame(file,size,palette.map(p=>Buffer.from(p,'hex')));
+  const rgb = palette.map(p=>Buffer.from(p,'hex'));
+  for (let i=0;i<count;i++) {
+    let cell;
+    if (grid) {
+      const {across,width,height} = grid;
+      const rect = {left:i%across*width,top:Math.floor(i/across)*height,width,height};
+      cell = {src:input.src.clone().extract(rect),m:rect};
+    } else cell = await readPNG(files[i]);
+    const f = await frame(cell,size,rgb,key);
     check(!frames.length || frames[0].shape===f.shape,'mixed frame sizes');
     const left = layers.length%cols*size, top = Math.floor(layers.length/cols)*size;
     frames.push({left,top,shape:f.shape,bottom:f.bottom,soft:f.soft});
@@ -53,7 +80,7 @@ async function pack([out, source, side, colors, ...files]) {
   const warnings = [];
   if (new Set(frames.map(f=>f.bottom)).size>1) warnings.push('bottom edge varies');
   if (frames.some(f=>f.soft)) warnings.push('partial alpha');
-  const meta = {source,size,palette,width,height,frames,bytes:png.length,warnings};
+  const meta = {source,size,palette,width,height,ms,grid,frames,bytes:png.length,warnings};
   fs.mkdirSync(out);
   const save = (name,value)=>fs.writeFileSync(path.join(out,name),value,{flag:'wx'});
   save('sheet.png',png);
@@ -71,7 +98,7 @@ document.querySelector('output').value=(i+1)+' / '+n}
 function step(){i=(i+1)%n;show()}
 a.onclick=()=>{play=!play;a.textContent=play?'정지':'재생'};
 b.onclick=()=>{if(play)a.click();step()};
-img.onload=()=>{show();setInterval(()=>{if(play)step()},125)};
+img.onload=()=>{show();setInterval(()=>{if(play)step()},${ms})};
 img.src='data:image/png;base64,${png.toString('base64')}';</script>`);
   return meta;
 }

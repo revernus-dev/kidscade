@@ -60,3 +60,26 @@ test('preview controls with mock DOM',async t=>{
   a.click();tick();assert.equal(out.value,'2 / 2');
   b.onclick();assert.equal(out.value,'1 / 2');
 });
+
+test('sheet input preserves order, timing, alpha and ignores unused cells',async t=>{
+  const dir=fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'grid-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const file=dir+'/cells.png';
+  const pixels=Buffer.from([255,0,255,255,0,0, 0,255,0,0,255,0,
+    0,0,255,0,0,255, 0,0,0,0,0,0]);
+  await sharp(pixels,{raw:{width:4,height:2,channels:3}}).png().toFile(file);
+  const run=(...grid)=>pack([dir+'/out','fixture',32,'-','--grid',file,...grid]);
+  await assert.rejects(run(3,2,3,75,'-'),/uneven/);
+  await assert.rejects(run(2,2,5,75,'-'),/bad grid/);
+  await assert.rejects(run(2,2,3,'75);','-'),/bad grid/);
+  const m=await run(2,2,3,75,'ff00ff');
+  assert.equal(m.ms,75);
+  assert.equal(m.frames.length,3);
+  const buf=await sharp(dir+'/out/sheet.png').raw().toBuffer();
+  const pixel=(x,y)=>buf.readUInt32BE((64*y+x)*4);
+  assert.equal(pixel(4,16),0);
+  assert.equal(pixel(27,16),0xff0000ff);
+  assert.equal(pixel(40,16),0x00ff00ff);
+  assert.equal(pixel(8,48),0x0000ffff);
+  assert.equal(pixel(40,48),0);
+});
