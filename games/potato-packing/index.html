@@ -78,21 +78,73 @@ for(let i=0;i<6;i++){
  for(let j=0;j<85;j++)oval(wood,i*150+rand()*150,rand()*500,rand()*2,rand()*130,'#51230d1a',rand()*.04);
 }
 for(let i=0;i<24000;i++)oval(wood,rand()*900,rand()*500,1,1,'#ffe19614');
-let shape=new Path2D('M240 274 C220 166 304 71 425 69 C517 67 556 111 609 142 C714 204 675 353 578 399 C496 442 454 406 366 413 C282 417 249 351 240 274Z');
-const silhouettes=[shape,
- new Path2D('M252 180 C295 54 398 86 476 80 S665 108 660 230 Q665 391 480 405 C346 429 203 341 252 180Z'),
- new Path2D('M249 254 C255 157 373 74 479 79 C588 72 651 170 643 276 C640 385 542 422 449 397 C374 383 226 388 249 254Z')];
-function potato(g,colors){
- let grad=g.createRadialGradient(382,149,15,456,247,234);
- colors.forEach((v,i)=>grad.addColorStop(i/(colors.length-1),v));
- g.fillStyle=grad;g.fill(shape);g.save();g.clip(shape);
- for(let i=0;i<16000;i++)oval(g,220+rand()*480,60+rand()*370,rand()*2,rand()*2,i%2?'#fff9ba25':'#6f290d18');
- if(g===skin)for(let i=0;i<62;i++){
- let x=250+rand()*405,y=80+rand()*330,r=rand()*6;
- oval(g,x,y+3,r,r*.6,'#ffde8d96');oval(g,x,y,r,r*.65,'#70340fb0')}
+// Render paired skin and flesh sprites once per variety. Both use the same height field.
+const sprites=new Map();
+function sprite(index){
+ if(sprites.has(index))return sprites.get(index);
+ const golden=index===6, W=460,H=360;
+ const pixel=()=>{let el=document.createElement('canvas');el.width=W;el.height=H;return el};
+ const raw=pixel(),clean=pixel(),a=raw.getContext('2d'),b=clean.getContext('2d');
+ const shell=a.createImageData(W,H),core=b.createImageData(W,H);
+ const old=seed;seed=741+index*3329;
+ const noise=new Float32Array(65536);
+ for(let i=0;i<noise.length;i++)noise[i]=rand()-.5;
+ function grain(x,y){
+  let i=x|0,j=y|0,fx=x-i,fy=y-j;
+  fx*=fx*(3-2*fx);fy*=fy*(3-2*fy);
+  const p=(j*256+i)&65535;
+  return (noise[p]*(1-fx)+noise[(p+1)&65535]*fx)*(1-fy)+(noise[(p+256)&65535]*(1-fx)+noise[(p+257)&65535]*fx)*fy
+ }
+ const heights=new Float32Array(W*H),pits=new Float32Array(W*H);
+ const angle=[.21,-.27,.07,-.16,.28,-.12,.14][index],cs=Math.cos(angle),sn=Math.sin(angle);
+ const radii=[202,193,205,188,201,194,195],rx=radii[index],ry=[156,155,147,163,149,159,162][index];
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+  const u=((x-225)*cs+(y-180)*sn)/rx,v=((y-180)*cs-(x-225)*sn)/ry;
+  const t=Math.atan2(v,u),r=1+.049*Math.cos(3*t+index)+.027*Math.sin(5*t+index*2)+.016*Math.cos(8*t+1.2*index)+.012*Math.sin(12*t);
+  const d=1-(u*u+v*v)/(r*r);
+  if(d>0)heights[y*W+x]=130*Math.sqrt(d)+grain(x/54,y/54)*8+grain(x/24,y/24)*2
+ }
+ for(let j=0;j<23;j++){
+  const x=40+Math.floor(rand()*374),y=28+Math.floor(rand()*302);
+  if(heights[y*W+x]<50)continue;
+  const size=3+rand()*7,tilt=rand()-.5;
+  for(let v=-20;v<=20;v++)for(let u=-22;u<=22;u++){
+   const d=(u*u+2.7*(v+tilt*u)**2)/(size*size);
+   pits[(y+v)*W+x+u]+=Math.exp(-d)*4.4+Math.exp(-d*.22)*1.5
+  }
+ }
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+  const i=y*W+x,h=heights[i];if(h<=0)continue;
+  const dx=(heights[i+1]-heights[i-1])*.5,dy=(heights[i+W]-heights[i-W])*.5;
+  const light=(u,v)=>(.42*u+.56*v+.71)/Math.sqrt(1+u*u+v*v);
+  const l=light(dx,dy),sl=light(dx-(pits[i+1]-pits[i-1])*.5,dy-(pits[i+W]-pits[i-W])*.5);
+  const fine=grain(x/2,y/2),n=grain(x/11,y/11),m=grain(x/44,y/44);
+  const dirt=Math.max(0,n*.47+m*.85+fine*.35-.16)*89;
+  const speck=rand(),texture=fine*23+n*23+m*24+(speck-.5)*19-(speck>.985?38:0)-dirt-pits[i]*9;
+  const shade=Math.max(.05,sl)*.60+.40,base=golden?[265,201,47]:[222+index*3,165+index*2,98+index*2];
+  const shine=42*Math.exp(-(((dx-.23)**2+(dy-.32)**2)*22));
+  const k=i*4;
+  for(let ch=0;ch<3;ch++){
+   shell.data[k+ch]=base[ch]*shade+texture+shine*.18;
+   core.data[k+ch]=[263,231,151][ch]*(.55+.45*Math.max(0,l))+shine+fine*5+m*6
+  }
+  shell.data[k+3]=core.data[k+3]=Math.min(255,h*22)
+ }
+ a.putImageData(shell,0,0);b.putImageData(core,0,0);seed=old;
+ const pair={raw,clean};sprites.set(index,pair);return pair
+}
+function facet(from,x,y,width){
+ const dx=x-from[0],dy=y-from[1],length=Math.hypot(dx,dy);
+ if(length<2)return;
+ const g=flesh,half=width*.49;
+ g.save();g.globalCompositeOperation='source-atop';g.translate(...from);g.rotate(Math.atan2(dy,dx));
+ const band=g.createLinearGradient(0,-half,0,half);
+ for(const [v,color] of [[0,'#87531155'],[.045,'#fffde876'],[.13,'#fffff025'],[.8,'#fffad810'],[1,'#ac711329']])band.addColorStop(v,color);
+ g.fillStyle=band;g.fillRect(0,-half,length,2*half);
+ g.fillStyle='#fffde939';
+ for(let offset of [-.79,-.72,.42,.87])g.fillRect(0,offset*half,length,.9);
  g.restore()
 }
-
 let initial,remaining,down,last,end,peels=[],paused=0;
 function count(){
  const pixels=skin.getImageData(230,70,460,360).data;
@@ -110,17 +162,20 @@ function launch(){
  function animate(){
    if(start!==flight||s.phase!=='work')return;
    draw();
-   if(performance.now()-start<380)requestAnimationFrame(animate)
+   if(performance.now()-start<520)requestAnimationFrame(animate)
  }
  requestAnimationFrame(animate)
 }
 function fresh(){
- shape=silhouettes[(s.day+s.n-1)%3];
- flesh.clearRect(0,0,900,500);
- potato(flesh,['#fffeda','#ffe996','#efbd58','#a3612b']);
- skin.clearRect(0,0,900,500);potato(skin,s.n%10===9?['#fffde1','#ffe546','#f5af0c','#ad590c']:['#f8cb7b','#dc963e','#b06423','#633014']);initial=remaining=count();last=null}
+ const pair=sprite(s.n%10===9?6:(s.n+s.day-1)%6);
+ for(const [g,img] of [[flesh,pair.clean],[skin,pair.raw]]){
+  g.clearRect(0,0,900,500);g.drawImage(img,230,70)
+ }
+ initial=remaining=count();last=null
+}
 function mini(x,y,r){
- oval(c,x+2,y+4,r,r*.78,'#40201066');oval(c,x,y,r,r*.78,'#ae672a',-.22);oval(c,x-1,y-2,r*.93,r*.68,'#ffcf69',-.22);oval(c,x-r*.4,y-r*.28,r*.28,r*.12,'#fff2b4',-.3)
+ c.save();c.translate(x,y);c.rotate(-.24);oval(c,2,4,r,r*.74,'#38230d55');
+ c.drawImage(sprite(0).clean,-r*1.12,-r*.9,2.24*r,1.8*r);c.restore()
 }
 function label(t,x,y,size,color='#fff2ce'){c.font='900 '+size+'px system-ui';c.textAlign='center';c.fillStyle=color;c.fillText(t,x,y)}
 // Layer the harvest from the base up. Each finished potato exposes the one below.
@@ -138,11 +193,8 @@ function drawHarvest(){
   const oldSeed=seed;seed=987;
   for(let [x,y,w,a,v] of tubers.slice(0,count)){
    g.save();g.translate(x,y);g.rotate(a);g.scale(w/425,w*(.76+v*.28)/425);g.translate(-450,-245);
-   const color=g.createRadialGradient(374,135,14,453,242,224);
-   color.addColorStop(0,v>.45?'#ffdb8b':'#edb565');color.addColorStop(.58,v>.45?'#d6903f':'#bc6a2d');color.addColorStop(1,'#63311b');
-   g.shadowColor='#2c130eb0';g.shadowBlur=8;g.shadowOffsetY=7;g.fillStyle=color;g.fill(shape);g.shadowColor='transparent';g.clip(shape);
-   for(let z=0;z<240;z++)oval(g,230+rand()*450,60+rand()*380,rand()*6,rand()*5,z%2?'#fff2b639':'#54221130');
-   for(let z=0;z<11;z++){let u=250+rand()*390,b=88+rand()*300;oval(g,u,b+7,11,8,'#ffcf7890');oval(g,u,b,11,8,'#703613cc')}
+   g.shadowColor='#291004b0';g.shadowBlur=6;g.shadowOffsetY=6;
+   g.drawImage(sprite(Math.floor(v*6)).raw,230,70);
    g.restore()
   }
   seed=oldSeed
@@ -153,7 +205,8 @@ function draw(){
  c.drawImage(wood.canvas,0,0);
  if(['ready','work'].includes(s.phase)){
  drawHarvest();oval(c,463,274,279,212,'#54291177');oval(c,450,245,277,214,'#ddd1ad');oval(c,450,245,268,204,'#315e59');oval(c,450,245,258,195,'#fff4d2');
- c.save();c.translate(450,245);c.rotate(tilt);c.translate(-450,-245);c.drawImage(flesh.canvas,0,0);c.drawImage(skin.canvas,0,0);
+ c.save();c.translate(450,245);c.rotate(tilt);c.translate(-450,-245);c.shadowColor='#49230880';c.shadowBlur=13;c.shadowOffsetX=8;c.shadowOffsetY=13;
+ c.drawImage(flesh.canvas,0,0);c.shadowColor='#60361077';c.shadowBlur=3;c.shadowOffsetX=1;c.shadowOffsetY=2;c.drawImage(skin.canvas,0,0);
  c.restore();ribbons();
  if(s.n%10===9){
   label('황금 감자',450,56,28,'#653814');
@@ -166,10 +219,11 @@ function draw(){
  oval(c,797,238,91,111,'#efbd7d');
  for(let j=0;j<36;j++){let t=j*Math.PI/18;oval(c,797+85*Math.cos(t),238+104*Math.sin(t),5,9,'#a65f32',t)}
  oval(c,797,238,84,104,'#512f21');oval(c,797,238,80,101,'#233e38');
- for(let i=0;i<Math.min(s.n,12);i++)mini(757+i%3*38,185+Math.floor(i/3)*36,23);
+ for(let i=0;i<Math.min(s.n-(performance.now()-flight<520?1:0),12);i++)mini(757+i%3*38,185+Math.floor(i/3)*36,23);
  let t=(performance.now()-flight)/380;
- if(t>=0&&t<1){
-   mini(450+345*t,238-145*Math.sin(t*Math.PI),100-78*t);
+ if(t>=0&&t<520/380){
+   let j=Math.min(11,s.n-1),u=Math.min(1,t);
+   mini(450+(307+j%3*38)*u,238+(185+Math.floor(j/3)*36-238)*u-145*Math.sin(u*Math.PI)-Math.max(0,Math.sin((t-1)*8.53))*14*(t>1),100-77*u);
    label(s.n%10===0?'황금 +1':'+1',785,130-60*t,38,'#fff0ab')
  }
  label(s.n+'개',795,390,32);
@@ -394,9 +448,26 @@ function ribbons(){
  for(const p of peels){
   let u=Math.min(1,(performance.now()-p.start)/550);
   c.save();c.translate(p.x+(p.tx-p.x)*u,p.y+(p.ty-p.y)*u-115*Math.sin(Math.PI*u));
-  c.rotate(p.a+u*3.6);c.scale(1-u*.45,1-u*.45);c.beginPath();c.moveTo(-55,0);
-  c.bezierCurveTo(-26,40,-5,-40,30,0);c.bezierCurveTo(65,36,64,-28,36,-10);
-  c.lineCap='round';c.lineWidth=13;c.strokeStyle='#803e19';c.stroke();c.lineWidth=8;c.strokeStyle='#e1a054';c.stroke();c.restore()
+  c.rotate(p.a+u*3.6);c.scale(1-u*.38,1-u*.38);
+  const span=79+18*Math.sin(p.a*5),twist=p.a+u*4;
+  // Draw both sides of a curled, tapering strip.
+  let previous;
+  for(let j=0;j<=42;j++){
+   const f=j/42,theta=f*6.8+twist;
+   const x=(f-.5)*span*1.48+12*Math.sin(theta);
+   const y=17*Math.cos(theta)+4*Math.sin(2*theta);
+   const face=Math.sin(theta+.9);
+   const half=(2+8*Math.abs(face))*Math.pow(Math.sin(Math.PI*f),.38);
+   if(previous){
+    const [px,py,w]=previous;
+    c.beginPath();c.moveTo(px-.55,py-w);c.lineTo(x,y-half);c.lineTo(x,y+half);c.lineTo(px-.55,py+w);c.closePath();
+    c.fillStyle=face>0?'#ac632b':'#f6d58f';c.fill();
+    c.strokeStyle=face>0?'#75401b':'#c9944b';c.lineWidth=1.5;
+    c.beginPath();c.moveTo(px,py+w);c.lineTo(x,y+half);c.stroke()
+   }
+   previous=[x,y,half]
+  }
+  c.restore()
  }
 }
 function peel(x,y){
@@ -406,6 +477,7 @@ function peel(x,y){
  skin.save();skin.globalCompositeOperation='destination-out';skin.lineWidth=(s.blade===4?184:76+s.blade*22)+(down?10:0);skin.lineCap='round';skin.beginPath();skin.moveTo(...(last||[x,y]));skin.lineTo(x+.1,y);skin.stroke();skin.restore();last=[x,y];
  let n=count();
  if(n<remaining){
+   if(from)facet(from,x,y,(s.blade===4?184:76+s.blade*22)+(down?10:0));
    scrape();
    if(!reduced){
     if(down&&from)spin+=Math.max(-.004,Math.min(.004,(x-from[0])*.00007));
