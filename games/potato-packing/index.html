@@ -11,18 +11,19 @@ body[data-phase=pack] #info,body[data-phase=shop] #info{background:#fff1cc;color
 #actions p{margin:9px 0}#actions button:last-child{background:#ffce62}
 body[data-phase=pack] #actions>button:nth-of-type(-n+2){background:#f5e9cd}
 #actions input{text-align:center}#msg{margin:6px 0}
-#sizes{margin:8px auto;max-width:550px}#sizes nav{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin:7px 0 10px}
+#sizes{margin:8px auto;max-width:550px}#sizes nav{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:7px 0 10px}
 #sizes button{margin:0;padding:0;min-width:0;min-height:40px;background:#306055;color:#fff4d2;box-shadow:0 3px #0b2821}
 #sizes button[aria-pressed=true]{color:#462209;background:#ffda75;box-shadow:0 3px #b67339}
 #sizes small{display:block;color:#ffdf98}
 .clock{margin:10px auto;padding:9px 0;border-block:1px solid #fff2ce50}
 .clock small{display:block;color:#ffdf98}
 .clock button{margin:6px 10px;background:#b3e3bc}
+#sound{font-size:13px;min-height:34px;padding:6px 10px;background:#f9ecc7}
 </style>
 <main><header><h1>오늘도 감자!</h1><span id="day"></span><span id="score"></span></header>
 <progress id="time" max="60" value="60"></progress>
 <canvas id="board" width="900" height="500" aria-label="감자 손질과 포장 작업대"></canvas>
-<div id="sizes" hidden></div><div id="info"></div><div id="actions"></div><p id="msg" role="status"></p><footer><span id="gear"></span><small id="save">이 브라우저에 자동 저장</small></footer></main>
+<div id="sizes" hidden></div><div id="info"></div><div id="actions"></div><p id="msg" role="status"></p><footer><button id="sound" aria-pressed="false">효과음 끔</button><span id="gear"></span><small id="save">이 브라우저에 자동 저장</small></footer></main>
 <script>
 const $=id=>document.getElementById(id), board=$('board'), c=board.getContext('2d'), key='potatoPacking.v1';
 let s={day:1,cash:0,blade:0,pack:0,phase:'ready',n:0,put:0,k:2};
@@ -42,7 +43,10 @@ for(let i=0;i<6;i++){
  for(let j=0;j<85;j++)oval(wood,i*150+rand()*150,rand()*500,rand()*2,rand()*130,'#51230d1a',rand()*.04);
 }
 for(let i=0;i<24000;i++)oval(wood,rand()*900,rand()*500,1,1,'#ffe19614');
-const shape=new Path2D('M240 274 C220 166 304 71 425 69 C517 67 556 111 609 142 C714 204 675 353 578 399 C496 442 454 406 366 413 C282 417 249 351 240 274Z');
+let shape=new Path2D('M240 274 C220 166 304 71 425 69 C517 67 556 111 609 142 C714 204 675 353 578 399 C496 442 454 406 366 413 C282 417 249 351 240 274Z');
+const silhouettes=[shape,
+ new Path2D('M252 180 C295 54 398 86 476 80 S665 108 660 230 Q665 391 480 405 C346 429 203 341 252 180Z'),
+ new Path2D('M249 254 C255 157 373 74 479 79 C588 72 651 170 643 276 C640 385 542 422 449 397 C374 383 226 388 249 254Z')];
 function potato(g,colors){
  let grad=g.createRadialGradient(382,149,15,456,247,234);
  colors.forEach((v,i)=>grad.addColorStop(i/(colors.length-1),v));
@@ -53,7 +57,7 @@ function potato(g,colors){
  oval(g,x,y+3,r,r*.6,'#ffde8d96');oval(g,x,y,r,r*.65,'#70340fb0')}
  g.restore()
 }
-potato(flesh,['#fffeda','#ffe996','#efbd58','#a3612b']);
+
 let initial,remaining,down,last,end,peels=[],paused=0;
 function count(){
  const pixels=skin.getImageData(230,70,460,360).data;
@@ -75,7 +79,11 @@ function launch(){
  }
  requestAnimationFrame(animate)
 }
-function fresh(){skin.clearRect(0,0,900,500);potato(skin,['#f8cb7b','#dc963e','#b06423','#633014']);initial=remaining=count();last=null}
+function fresh(){
+ shape=silhouettes[(s.day+s.n-1)%3];
+ flesh.clearRect(0,0,900,500);
+ potato(flesh,['#fffeda','#ffe996','#efbd58','#a3612b']);
+ skin.clearRect(0,0,900,500);potato(skin,s.n%10===9?['#fffde1','#ffe546','#f5af0c','#ad590c']:['#f8cb7b','#dc963e','#b06423','#633014']);initial=remaining=count();last=null}
 function mini(x,y,r){
  oval(c,x+2,y+4,r,r*.78,'#40201066');oval(c,x,y,r,r*.78,'#ae672a',-.22);oval(c,x-1,y-2,r*.93,r*.68,'#ffcf69',-.22);oval(c,x-r*.4,y-r*.28,r*.28,r*.12,'#fff2b4',-.3)
 }
@@ -110,8 +118,15 @@ function draw(){
  c.drawImage(wood.canvas,0,0);
  if(['ready','work'].includes(s.phase)){
  drawHarvest();oval(c,463,274,279,212,'#54291177');oval(c,450,245,277,214,'#ddd1ad');oval(c,450,245,268,204,'#315e59');oval(c,450,245,258,195,'#fff4d2');
- c.drawImage(flesh.canvas,0,0);c.drawImage(skin.canvas,0,0);
- for(let [x,y,a] of peels){c.beginPath();c.arc(x,y,21,a,a+2.6);c.lineWidth=10;c.strokeStyle='#864116';c.stroke();c.lineWidth=5;c.strokeStyle='#e2a453';c.stroke()}
+ c.save();c.translate(450,245);c.rotate(tilt);c.translate(-450,-245);c.drawImage(flesh.canvas,0,0);c.drawImage(skin.canvas,0,0);
+ c.restore();ribbons();
+ if(s.n%10===9){
+  label('황금 감자',450,56,28,'#653814');
+  for(let [x,y] of [[305,203],[521,126],[585,311]]){
+   c.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,r=i%2?5:21;c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}
+   c.closePath();c.fillStyle='#fffdea';c.fill()
+  }
+ }
  oval(c,797,246,92,114,'#49261788');
  oval(c,797,238,91,111,'#efbd7d');
  for(let j=0;j<36;j++){let t=j*Math.PI/18;oval(c,797+85*Math.cos(t),238+104*Math.sin(t),5,9,'#a65f32',t)}
@@ -120,12 +135,12 @@ function draw(){
  let t=(performance.now()-flight)/380;
  if(t>=0&&t<1){
    mini(450+345*t,238-145*Math.sin(t*Math.PI),100-78*t);
-   label('+1',785,130-60*t,38,'#fff0ab')
+   label(s.n%10===0?'황금 +1':'+1',785,130-60*t,38,'#fff0ab')
  }
  label(s.n+'개',795,390,32);
  label(Math.round(100*(initial-remaining)/(.88*initial))+'%',450,483,28);
  if(s.phase==='ready'||last){
- let [px,py]=last||[658,248];c.save();c.translate(px,py);c.rotate(last?-.58:.22);c.scale(1+s.blade*.14,1);
+ let [px,py]=last||[658,248];if(last){let dx=px-450,dy=py-245;px=450+dx*Math.cos(tilt)-dy*Math.sin(tilt);py=245+dx*Math.sin(tilt)+dy*Math.cos(tilt)}c.save();c.translate(px,py);c.rotate(last?-.58:.22);c.scale(1+s.blade*.14,1);
  function part(x,y,w,h,r,color){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
  c.shadowColor='#40200877';c.shadowBlur=8;c.shadowOffsetY=7;
  part(-46,-13,92,29,7,'#354246');part(-37,-8,74,15,3,'#f4f6e8');
@@ -152,7 +167,14 @@ function draw(){
  label(r+' / '+s.k+'개',670,423,26,'#542916')
  }
 }
+const daily=[2,5,3,4,6,7,8,9];
+function order(){return Math.max(2,Math.min(s.n,daily[(s.day-1)%daily.length]))}
+if(s.phase==='pack'&&s.k===1){
+ s.k=order();s.put=0;s.earned=s.earned||s.bonus||0;s.bonus=0;s.tried=false
+}
+if(s.comparisons)delete s.comparisons[1];
 function selectSize(k){
+ if(!Number.isInteger(k)||k<2||k>9)return;
  if(k===s.k)return;
  if((s.put>0||s.bonus)&&s.n-s.put<s.k&&s.put%s.k===0){
    s.comparisons??={};s.comparisons[s.k]=[s.put/s.k,s.n-s.put]
@@ -167,13 +189,13 @@ function selectSize(k){
 function renderSizes(){
  const sizes=$('sizes');sizes.hidden=s.phase!=='pack';
  if(sizes.hidden)return;
- sizes.innerHTML='한 상자에 몇 개씩 담을까요?<nav aria-label="한 상자에 담는 개수"></nav>';
- for(let k=1;k<=9;k++){
-   const b=document.createElement('button');b.textContent=k;b.setAttribute('aria-label',k+'개씩');
+ sizes.innerHTML=(s.n<2?'한 상자도 못 채우면 몫은 0이에요.':'★ 오늘의 주문 · '+order()+'개씩 담으면 개당 15원')+'<nav aria-label="한 상자에 담는 개수"></nav>';
+ for(let k=2;k<=9;k++){
+   const b=document.createElement('button');b.textContent=k+(k===order()&&s.n>=2?'★':'');b.setAttribute('aria-label',k+'개씩');
    b.setAttribute('aria-pressed',s.k===k);b.onclick=()=>selectSize(k);sizes.querySelector('nav').append(b)
  }
  const note=document.createElement('small');
- note.textContent=Object.entries(s.comparisons||{}).map(([k,[q,r]])=>k+'개씩 → '+q+'상자, 나머지 '+r+'개').join('  ·  ')||'크기를 바꾸면 감자를 모두 꺼내 다시 담아요.';
+ note.textContent=Object.entries(s.comparisons||{}).map(([k,[q,r]])=>k+'개씩 → '+q+'상자, 나머지 '+r+'개').join('  ·  ')||'기본 개당 10원 · 나머지 5원 · 크기를 바꾸면 다시 담아요.';
  sizes.append(note)
 }
 function render(){
@@ -217,10 +239,10 @@ function render(){
  const counted=+q*s.k + Number(r);
  if(counted!==s.n){$('msg').textContent=q+' × '+s.k+' + '+r+' = '+counted+'개예요. 손질한 '+s.n+'개보다 '+Math.abs(counted-s.n)+(counted>s.n?'개 많아요.':'개 적어요.');return}
  if(s.pack<2&&s.put!==q*s.k){$('msg').textContent='전표는 맞았어요! '+Math.abs(q*s.k-s.put)+(s.put<q*s.k?'개 더 담아 주세요.':'개를 다시 빼 주세요.');return}
- s.bonus=s.earned||s.bonus||0;s.put=q*s.k;s.phase='shop';s.cash+=s.put*10+(+r)*5+(s.bonus||0);render()
+ s.bonus=s.earned||s.bonus||0;s.put=q*s.k;s.phase='shop';s.extra=s.k===order()?s.put*5:0;s.cash+=s.put*10+(+r)*5+(s.bonus||0)+s.extra;render()
  })
  }else{
- info.textContent=s.n+' ÷ '+s.k+' = '+Math.floor(s.n/s.k)+' … '+s.n%s.k+'  |  출고 +'+(s.put*10+(s.n%s.k)*5+(s.bonus||0))+'원'+(s.bonus?' (예측 +10원 포함)':'')+' · 나머지는 개당 5원에 가공';
+ info.textContent=s.n+' ÷ '+s.k+' = '+Math.floor(s.n/s.k)+' … '+s.n%s.k+'  |  출고 +'+(s.put*10+(s.n%s.k)*5+(s.bonus||0)+(s.extra||0))+'원'+(s.extra?' (주문 +'+s.extra+'원 포함)':'')+(s.bonus?' (예측 +10원 포함)':'')+' · 나머지는 개당 5원에 가공';
  function buy(k,max,title,price){if(s[k]<max)btn(title+' '+price+'원',()=>{s.cash-=price;s[k]++;render()},s.cash<price)}
  buy('blade',4,'더 넓은 필러',60*(s.blade+1));buy('pack',2,s.pack?'자동 포장':'묶음 포장',s.pack?180:40);
  const price=clockPrices[s.clock];
@@ -242,18 +264,71 @@ function render(){
    clock.append(note)
  }
  a.append(clock);
- btn('다음 날',()=>{s.day++;s.earned=0;s.attempts={};s.comparisons={};s.tried=false;s.bonus=0;s.n=s.put=0;s.phase='ready';flight=-1000;peels=[];fresh();render()})
+ btn('다음 날',()=>{s.day++;s.earned=0;s.attempts={};s.comparisons={};s.tried=false;s.bonus=0;s.n=s.put=0;s.phase='ready';tilt=spin=0;flight=-1000;peels=[];fresh();render()})
  }
  draw();persist()
 }
 function put(n){s.tried=true;let q=$('q').value,r=$('r').value;s.put=Math.max(0,Math.min(s.n,s.put+n));render();$('q').value=q;$('r').value=r}
-function finish(){if(s.phase!=='work')return;paused=0;down=false;s.phase=s.n?'pack':'ready';s.k=Math.min(s.n||2,[2,5,3,4,6,7,8][(s.day-1)%7]);render();if(!s.n)$('msg').textContent='감자를 하나 이상 손질해 봐요.'}
+function finish(){if(s.phase!=='work')return;paused=0;down=false;s.phase=s.n?'pack':'ready';s.k=order();render();if(!s.n)$('msg').textContent='감자를 하나 이상 손질해 봐요.'}
 let frame;function tick(){cancelAnimationFrame(frame);if(paused||s.phase!=='work')return;let t=end-performance.now();$('time').value=t/1000;$('score').textContent=Math.max(0,Math.ceil(t/1000))+'초 · '+s.n+'개';if(t<=0)finish();else frame=requestAnimationFrame(tick)}
+let audio,noise,previousSound=-100,tilt=0,spin=0,anim=0,previousCurl=-100;
+$('sound').onclick=()=>{
+ if(!window.AudioContext){$('sound').textContent='소리 미지원';return}
+ audio??=new AudioContext();
+ if(!noise){
+  noise=audio.createBuffer(1,Math.floor(audio.sampleRate*.12),audio.sampleRate);
+  let buf=noise.getChannelData(0);
+  for(let i=0;i<buf.length;i++)buf[i]=Math.random()*2-1
+ }
+ s.sound=!s.sound;if(s.sound)audio.resume();
+ $('sound').textContent=s.sound?'효과음 켬':'효과음 끔';
+ $('sound').setAttribute('aria-pressed',String(s.sound))
+};
+s.sound=false;
+function scrape(){
+ if(!s.sound||performance.now()-previousSound<65)return;
+ previousSound=performance.now();
+ const src=audio.createBufferSource(),gain=audio.createGain(),filter=audio.createBiquadFilter(),t=audio.currentTime;
+ src.buffer=noise;filter.type='bandpass';filter.frequency.value=1600+Math.random()*1100;
+ gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(.13,t+.009);gain.gain.exponentialRampToValueAtTime(.001,t+.115);
+ src.connect(filter).connect(gain).connect(audio.destination);src.start()
+}
+function settle(){
+ anim=0;
+ if(s.phase!=='work'||paused){tilt=spin=0;return}
+ spin=spin*.8-tilt*.07;tilt=Math.max(-.055,Math.min(.055,tilt+spin));
+ if(Math.abs(tilt)+Math.abs(spin)<.001)tilt=spin=0;
+ draw();
+ if(tilt||peels.some(p=>performance.now()-p.start<560))anim=requestAnimationFrame(settle)
+}
+function ribbons(){
+ for(const p of peels){
+  let u=Math.min(1,(performance.now()-p.start)/550);
+  c.save();c.translate(p.x+(p.tx-p.x)*u,p.y+(p.ty-p.y)*u-115*Math.sin(Math.PI*u));
+  c.rotate(p.a+u*3.6);c.scale(1-u*.45,1-u*.45);c.beginPath();c.moveTo(-55,0);
+  c.bezierCurveTo(-26,40,-5,-40,30,0);c.bezierCurveTo(65,36,64,-28,36,-10);
+  c.lineCap='round';c.lineWidth=13;c.strokeStyle='#803e19';c.stroke();c.lineWidth=8;c.strokeStyle='#e1a054';c.stroke();c.restore()
+ }
+}
 function peel(x,y){
  if(s.phase!=='work'||paused||performance.now()>=end)return;
- skin.save();skin.globalCompositeOperation='destination-out';skin.lineWidth=s.blade===4?184:76+s.blade*22;skin.lineCap='round';skin.beginPath();skin.moveTo(...(last||[x,y]));skin.lineTo(x+.1,y);skin.stroke();skin.restore();last=[x,y];
- let n=count();if(n<remaining&&rand()<.33){peels.push([55+rand()*110,422+rand()*46,rand()*6]);if(peels.length>24)peels.shift()}
- remaining=n;if(n<initial*.12){s.n++;fresh();launch();persist()}draw()
+ const dx=x-450,dy=y-245,cs=Math.cos(tilt),sn=Math.sin(tilt),from=last;
+ x=450+dx*cs+dy*sn;y=245-dx*sn+dy*cs;
+ skin.save();skin.globalCompositeOperation='destination-out';skin.lineWidth=(s.blade===4?184:76+s.blade*22)+(down?10:0);skin.lineCap='round';skin.beginPath();skin.moveTo(...(last||[x,y]));skin.lineTo(x+.1,y);skin.stroke();skin.restore();last=[x,y];
+ let n=count();
+ if(n<remaining){
+   scrape();
+   if(!reduced){
+    if(down&&from)spin+=Math.max(-.004,Math.min(.004,(x-from[0])*.00007));
+    if(performance.now()-previousCurl>90){
+      previousCurl=performance.now();
+      peels.push({x:Math.max(255,Math.min(640,x)),y,tx:50+rand()*135,ty:424+rand()*44,a:rand()*6,start:previousCurl});
+      if(peels.length>15)peels.shift()
+    }
+    if(!anim)anim=requestAnimationFrame(settle)
+   }
+ }
+ remaining=n;if(n<initial*.12){s.n++;tilt=spin=0;fresh();launch();persist()}draw()
 }
 function move(e){let b=board.getBoundingClientRect();return [(e.clientX-b.left)*900/b.width,(e.clientY-b.top)*500/b.height]}
 board.onpointerdown=e=>{if(!e.isPrimary)return;board.setPointerCapture(e.pointerId);if(s.phase==='pack'&&move(e)[0]<450&&s.put<s.n)drag=move(e);down=true;last=null;peel(...move(e))};
@@ -262,6 +337,6 @@ board.onpointerup=e=>{if(!e.isPrimary)return;drag=null;if(down&&s.phase==='pack'
 board.onpointercancel=()=>{down=false;last=drag=null;draw()};
 let row=0;
 document.onkeydown=e=>{if(e.code==='Space'&&s.phase==='work'){e.preventDefault();if(!e.repeat&&!paused){last=null;let lines=[6,5,4,3,2][s.blade],gap=350/lines,y=68+(row+.5)*gap;peel(200,y);peel(705,y);row=(row+1)%lines;last=null}}};
-if(s.phase==='work'){s.phase=s.n?'pack':'ready';s.k=Math.min(s.n||2,[2,5,3,4,6,7,8][(s.day-1)%7])}
+if(s.phase==='work'){s.phase=s.n?'pack':'ready';s.k=order()}
 fresh();render()
 </script></html>
