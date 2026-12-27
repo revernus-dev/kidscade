@@ -86,3 +86,7 @@ At the **end** of an implementation task:
 The copyable ChatGPT project-instruction text is at
 `docs/CHATGPT_PROJECT_INSTRUCTIONS.md`. Its existence in GitHub does **not**
 automatically update ChatGPT Project settings; the user must paste it in the Project UI.
+
+## Game art
+- Follow docs/ART_DIRECTION.md. Reuse approved local assets first. Use the offline launcher for sprite packing and palette variants.
+- No image service calls, trial signups, API credentials, metered fallback, extra subscriptions or scheduled rendering. If an offline step fails, report it. Keep previews and intermediates outside published paths.
