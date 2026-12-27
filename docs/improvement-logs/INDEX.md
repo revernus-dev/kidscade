@@ -182,3 +182,4 @@
 - [로또 시뮬레이터](./lotto_simulator.md) — 수학 확률 실험 추가, 부분 검증
 
 | `high_rule_lab` | 내 말 좀 들어 | [개선 이력](./high_rule_lab.md) | #718 v5 설계 시제품 좌표 중복 수정, Node 5/5; 실기기·실제 구현 미실시 |
+| `potato_packing` | 오늘도 감자! | [개선 이력](./potato_packing.md) | 실물 태블릿에서 질감 생성과 드래그 반응 확인 |
