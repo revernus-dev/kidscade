@@ -2,7 +2,7 @@
 
 - 게임 ID: potato_packing
 - 주요 코드: games/potato-packing/index.html
-- 기준: 534e771f68ad622eceb2731ea95802e602386761
+- 기준: 21948f05a21e50b4d8b81c7675f2c218e2827a87
 - 부분 검증 · 2026-12-27
 - 요구: 손질의 재미와 실제 생산량을 활용한 나눗셈, 직접 그린 그래픽
 - 다음 시작점: 태블릿 터치로 60초 실측
@@ -22,3 +22,13 @@ feat/potato-packing-27 · [PR #882](https://github.com/revernus-dev/kidscade/pul
 |3|완성 판정 및 필러 폭 수정, data/games.json, assets/gate-image/potato_packing.svg, 로그와 INDEX 등록|Chrome 같은 동작 1개, 키보드 30회 5/6/7/10/15개, 복원 및 정산 재통과|
 
 로컬 테스트용 스크립트는 미포함. 전체 빌드와 CI 미확인. 서버와 학생 기록 변경 없음.
+
+### 2026-12-27 — 손질 피드백과 나눗셈 예측
+- 평가 및 개선 요청. 포장 후 숫자만 그대로 옮겨 적을 수 있던 흐름에 선택형 사전 예측과 직접 조작 추가.
+- feat/potato-packing-27 · [PR #882](https://github.com/revernus-dev/kidscade/pull/882) · 미병합·미배포
+- 변경: games/potato-packing/index.html 및 이력과 목록.
+| 회차 | 검증과 조치 | 결과 |
+|---|---|---|
+|1|기존판 node timer.cjs 로컬 Chrome 실제 60초, 개선판 node check.cjs Playwright|기존 1개 손질 후 10원 정산. 개선판 필러 크기·색, 완성 이동 효과, 픽셀 검사 영역 축소, 드래그와 예측 추가. 390px에서 23개 중 20개 복원됐으나 예측 입력칸 초기화|
+|2|정답 복원, 오답 수량 차이 안내 및 예측 중복 방지, node check.cjs 재실행|4상자 3개 복원, 보너스 포함 225원. 17개에 12개 입력 시 5개 부족 안내, 정정 후 자동 포장 160원 추가. 스페이스 30회 5/6/7/10/15개 유지|
+- 로컬 자동화는 일부 상태 주입. 실기기 및 수업 검증, 전체 CI 미확인. 다음은 태블릿에서 예측과 직접 포장 난이도 확인.
