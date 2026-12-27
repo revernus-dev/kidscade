@@ -7,6 +7,10 @@ canvas{width:100%;display:block;touch-action:none;cursor:crosshair;border-radius
 button,input{font:inherit;border:0;border-radius:10px;padding:11px;background:#ffda75;color:#432411;box-shadow:0 4px #a75a27;margin:5px;cursor:pointer}button:active{transform:translateY(3px)}button:disabled{opacity:.55}input{width:76px;background:white}p{margin:12px 0;line-height:1.5}#msg{color:#ffda75}small{font-size:14px}progress{accent-color:#ffd570;width:100%}footer{font-size:14px;margin-top:10px}
 #info{word-break:keep-all;line-height:1.65;margin:12px 0}button{min-height:46px;padding-inline:20px}button:hover{background:#ffeaac}
 @media(max-width:550px){body{font-size:15px}main{padding:8px}small,footer{font-size:12px}button{padding-inline:12px}input{width:55px}#day{margin-left:auto}}
+body[data-phase=pack] #info,body[data-phase=shop] #info{background:#fff1cc;color:#55351e;border-block:2px dashed #a67b53;padding:9px;font-size:16px}
+#actions p{margin:9px 0}#actions button:last-child{background:#ffce62}
+body[data-phase=pack] #actions>button:nth-of-type(-n+2){background:#f5e9cd}
+#actions input{text-align:center}#msg{margin:6px 0}
 </style>
 <main><header><h1>오늘도 감자!</h1><span id="day"></span><span id="score"></span></header>
 <progress id="time" max="60" value="60"></progress>
@@ -41,7 +45,26 @@ function potato(g,colors){
 }
 potato(flesh,['#fffeda','#ffe996','#efbd58','#a3612b']);
 let initial,remaining,down,last,end,peels=[],paused=0;
-function count(){let a=skin.getImageData(0,0,900,500).data,n=0;for(let y=70;y<430;y+=10)for(let x=230;x<690;x+=10)n+=a[(900*y+x)*4+3]>100;return n}
+function count(){
+ const pixels=skin.getImageData(230,70,460,360).data;
+ let total=0;
+ for(let i=3;i<pixels.length;i+=460*40)
+   for(let x=0;x<460;x+=10)total+=pixels[i+x*4]>100;
+ return total
+}
+let flight=-1000,drag=null;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function launch(){
+ if(reduced)return;
+ flight=performance.now();
+ const start=flight;
+ function animate(){
+   if(start!==flight||s.phase!=='work')return;
+   draw();
+   if(performance.now()-start<380)requestAnimationFrame(animate)
+ }
+ requestAnimationFrame(animate)
+}
 function fresh(){skin.clearRect(0,0,900,500);potato(skin,['#f8cb7b','#dc963e','#b06423','#633014']);initial=remaining=count();last=null}
 function mini(x,y,r){
  oval(c,x+2,y+4,r,r*.78,'#40201066');oval(c,x,y,r,r*.78,'#ae672a',-.22);oval(c,x-1,y-2,r*.93,r*.68,'#ffcf69',-.22);oval(c,x-r*.4,y-r*.28,r*.28,r*.12,'#fff2b4',-.3)
@@ -58,28 +81,38 @@ function draw(){
  for(let j=0;j<36;j++){let t=j*Math.PI/18;oval(c,797+85*Math.cos(t),238+104*Math.sin(t),5,9,'#a65f32',t)}
  oval(c,797,238,84,104,'#512f21');oval(c,797,238,80,101,'#233e38');
  for(let i=0;i<Math.min(s.n,12);i++)mini(757+i%3*38,185+Math.floor(i/3)*36,23);
+ let t=(performance.now()-flight)/380;
+ if(t>=0&&t<1){
+   mini(450+345*t,238-145*Math.sin(t*Math.PI),100-78*t);
+   label('+1',785,130-60*t,38,'#fff0ab')
+ }
  label(s.n+'개',795,390,32);
- label(Math.round(100-100*remaining/initial)+'%',450,483,28);
+ label(Math.round(100*(initial-remaining)/(.88*initial))+'%',450,483,28);
  if(s.phase==='ready'||last){
- let [px,py]=last||[105,136];c.save();c.translate(px,py);c.rotate(last?-.58:.22);
+ let [px,py]=last||[105,136];c.save();c.translate(px,py);c.rotate(last?-.58:.22);c.scale(1+s.blade*.14,1);
  function part(x,y,w,h,r,color){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
  c.shadowColor='#40200877';c.shadowBlur=8;c.shadowOffsetY=7;
  part(-46,-13,92,29,7,'#354246');part(-37,-8,74,15,3,'#f4f6e8');
  c.shadowBlur=c.shadowOffsetY=0;part(-31,-2,62,5,2,'#75807c');
  for(let m of [-1,1]){c.beginPath();c.moveTo(41*m,0);c.quadraticCurveTo(40*m,44,0,51);c.lineWidth=10;c.strokeStyle='#cbd8cf';c.stroke()}
- part(-12,45,24,33,6,'#879b9c');part(-18,63,36,123,17,'#852d20');part(-16,62,30,119,15,'#e74f2c');part(-10,72,6,77,3,'#ff9461');oval(c,0,165,6,6,'#542416');c.restore()
+ part(-12,45,24,33,6,'#879b9c');part(-18,63,36,123,17,'#852d20');part(-16,62,30,119,15,['#e74f2c','#347a6e','#4981a7','#8554a8','#e9a21a'][s.blade]);part(-10,72,6,77,3,'#ff9461');oval(c,0,165,6,6,'#542416');c.restore()
  }
  label(s.phase==='ready'?'필러':'껍질',85,390,25)
  }else{
  let q=Math.floor(s.put/s.k),r=s.put%s.k,left=s.n-s.put;
- label('남은 감자  '+left+'개',224,53,29);label('완성  '+q+'상자',670,53,29);
- c.fillStyle='#62371f';c.fillRect(26,79,396,370);c.fillStyle='#8c502c';c.fillRect(35,88,378,352);
+ label('남은 감자  '+left+'개',224,53,32);label('완성  '+q+'상자',670,53,32);
+ c.fillStyle='#62371f';c.fillRect(26,79,396,370);c.fillStyle='#d69557';c.fillRect(26,74,396,370);
+ for(let j=0;j<6;j++){
+ c.fillStyle=j%2?'#754020':'#7e4827';c.fillRect(37+j*61,86,60,345)
+ }
+ for(let x of [32,416])for(let y of [81,437])oval(c,x,y,4,4,'#563528');
  let cols=Math.max(5,Math.ceil(Math.sqrt(left*1.1))),d=360/cols;
  for(let i=0;i<left;i++)mini(44+d*(i%cols+.5),88+d*(Math.floor(i/cols)+.5),d*.47);
- for(let i=0;i<Math.min(q,8);i++){c.fillStyle='#e2a860';c.fillRect(470+i*49,84,44,54);c.fillStyle='#85461f';c.fillRect(470+i*49,103,44,6)}
+ for(let i=0;i<Math.min(q,8);i++){c.fillStyle='#e2a860';c.fillRect(470+i*49,84,44,54);c.fillStyle='#85461f';c.fillRect(470+i*49,103,44,6);c.fillStyle='#ffdb91';c.fillRect(487+i*49,84,10,23);label(String(q-Math.min(q,8)+i+1),492+i*49,131,19,'#5b311f')}
  c.fillStyle='#eeb36b';c.fillRect(470,173,400,262);c.fillStyle='#643922';c.fillRect(481,185,378,200);
  for(let i=0;i<s.k;i++){let x=670+(i%4-(Math.min(4,s.k-4*Math.floor(i/4))-1)/2)*90,y=s.k<=4?283:235+Math.floor(i/4)*96;oval(c,x,y,40,35,'#412416');if(i<r)mini(x,y,37)}
  label(Array.from({length:Math.min(6,q)},(_,i)=>(q-Math.min(6,q)+i+1)*s.k).join(' → ')||'한 상자에 '+s.k+'개씩',670,480,25);
+ if(drag)mini(drag[0],drag[1],38);
  label(r+' / '+s.k+'개',670,423,26,'#542916')
  }
 }
@@ -88,7 +121,7 @@ function render(){
  $('gear').textContent='필러 '+(s.blade+1)+'단계 · '+['손 포장','묶음 포장','자동 포장'][s.pack];
  $('msg').textContent='';let a=$('actions');a.replaceChildren();
  function btn(t,f,disabled=false){let b=document.createElement('button');b.textContent=t;b.onclick=f;b.disabled=disabled;a.append(b)}
- let info=$('info');$('time').hidden=['pack','shop'].includes(s.phase);
+ let info=$('info');document.body.dataset.phase=s.phase;$('time').hidden=['pack','shop'].includes(s.phase);
  if(s.phase==='ready'){
  info.textContent='60초 동안 감자를 문질러 껍질을 벗겨요. 손질한 감자를 직접 포장해요.';
  btn('손질 시작',()=>{row=0;s.phase='work';end=performance.now()+60000;render();frame=requestAnimationFrame(tick)})
@@ -97,41 +130,55 @@ function render(){
  btn(paused?'이어서 손질':'잠깐 쉬기',()=>{if(paused){cancelAnimationFrame(frame);end=performance.now()+paused;paused=0;frame=requestAnimationFrame(tick)}else paused=Math.max(1,end-performance.now());render()});
  btn('포장으로 이동',finish)
  }else if(s.phase==='pack'){
- info.textContent='주문서 · 한 상자에 '+s.k+'개씩 가득 담아요. 남는 감자는 바구니에 두세요.';
+ info.textContent=s.n+'개를 한 상자에 '+s.k+'개씩 담아요. '+(s.bonus?'예측 성공! 출고하면 10원 추가.':s.pack===2&&s.tried?'전표를 채우면 자동으로 포장해요.':s.put===0&&!s.tried?'먼저 상자 수와 나머지를 예상하면 +10원!':'왼쪽에서 오른쪽으로 감자를 옮겨 확인해요.');
  btn('한 개 담기',()=>put(1),s.put>=s.n);
  if(s.pack)btn('한 상자 채우기',()=>put(s.k-s.put%s.k),s.n-s.put<s.k-s.put%s.k);
  btn('한 개 빼기',()=>put(-1),!s.put);
  a.insertAdjacentHTML('beforeend','<p><label>완성 <input id="q" inputmode="numeric" maxlength="5">상자</label> <label>나머지 <input id="r" inputmode="numeric" maxlength="5">개</label></p>');
+ if(s.bonus){$('q').value=Math.floor(s.n/s.k);$('r').value=s.n%s.k}
+ if(!s.tried&&!s.put)btn('먼저 예상하기',()=>{
+   let q=$('q').value.trim(),r=$('r').value.trim();
+   if(!/^\d+$/.test(q)||!/^\d+$/.test(r)){$('msg').textContent='상자 수와 나머지를 모두 써 주세요.';return}
+   s.tried=true;
+   s.bonus=+q===Math.floor(s.n/s.k)&&+r===s.n%s.k?10:0;
+   render();
+   if(s.bonus){$('q').value=q;$('r').value=r}
+   else $('msg').textContent='괜찮아요. 한 상자씩 채워 보고 다시 세어 봐요.'
+ });
  btn(s.pack===2?'자동 포장 및 출고':'출고하기',()=>{
  let q=$('q').value.trim(),r=$('r').value.trim();
- if(!/^\d+$/.test(q)||!/^\d+$/.test(r)||+q!==Math.floor(s.n/s.k)||+r!==s.n%s.k){$('msg').textContent='상자 수 × '+s.k+' + 나머지가 '+s.n+'인지 확인해 봐요. 나머지는 '+s.k+'보다 작아요.';return}
- if(s.pack<2&&s.put!==q*s.k){$('msg').textContent='전표는 맞았어요! 가득 찬 상자만 남도록 감자를 담거나 빼 주세요.';return}
- s.put=q*s.k;s.phase='shop';s.cash+=s.put*10+(+r)*5;render()
+ if(!/^\d+$/.test(q)||!/^\d+$/.test(r)){$('msg').textContent='두 칸을 모두 채워요. 남는 감자가 없으면 0을 써요.';return}
+ if(!s.tried){s.tried=true;render();$('q').value=q;$('r').value=r}
+ if(+r>=s.k){$('msg').textContent='나머지 '+r+'개로 한 상자를 더 채울 수 있어요.';return}
+ const counted=+q*s.k + Number(r);
+ if(counted!==s.n){$('msg').textContent=q+' × '+s.k+' + '+r+' = '+counted+'개예요. 손질한 '+s.n+'개보다 '+Math.abs(counted-s.n)+(counted>s.n?'개 많아요.':'개 적어요.');return}
+ if(s.pack<2&&s.put!==q*s.k){$('msg').textContent='전표는 맞았어요! '+Math.abs(q*s.k-s.put)+(s.put<q*s.k?'개 더 담아 주세요.':'개를 다시 빼 주세요.');return}
+ s.put=q*s.k;s.phase='shop';s.cash+=s.put*10+(+r)*5+(s.bonus||0);render()
  })
  }else{
- info.textContent=s.n+' ÷ '+s.k+' = '+Math.floor(s.n/s.k)+' … '+s.n%s.k+'  |  출고 +'+(s.put*10+(s.n%s.k)*5)+'원 (나머지는 개당 5원에 가공)';
+ info.textContent=s.n+' ÷ '+s.k+' = '+Math.floor(s.n/s.k)+' … '+s.n%s.k+'  |  출고 +'+(s.put*10+(s.n%s.k)*5+(s.bonus||0))+'원'+(s.bonus?' (예측 +10원 포함)':'')+' · 나머지는 개당 5원에 가공';
  function buy(k,max,title,price){if(s[k]<max)btn(title+' '+price+'원',()=>{s.cash-=price;s[k]++;render()},s.cash<price)}
  buy('blade',4,'더 넓은 필러',60*(s.blade+1));buy('pack',2,s.pack?'자동 포장':'묶음 포장',s.pack?180:40);
- btn('다음 날',()=>{s.day++;s.n=s.put=0;s.phase='ready';peels=[];fresh();$('time').value=60;render()})
+ btn('다음 날',()=>{s.day++;s.tried=false;s.bonus=0;s.n=s.put=0;s.phase='ready';flight=-1000;peels=[];fresh();$('time').value=60;render()})
  }
  draw();persist()
 }
-function put(n){let q=$('q').value,r=$('r').value;s.put=Math.max(0,Math.min(s.n,s.put+n));render();$('q').value=q;$('r').value=r}
+function put(n){s.tried=true;let q=$('q').value,r=$('r').value;s.put=Math.max(0,Math.min(s.n,s.put+n));render();$('q').value=q;$('r').value=r}
 function finish(){if(s.phase!=='work')return;paused=0;down=false;s.phase=s.n?'pack':'ready';s.k=Math.min(s.n||2,[2,5,3,4,6,7,8][(s.day-1)%7]);$('time').value=60;render();if(!s.n)$('msg').textContent='감자를 하나 이상 손질해 봐요.'}
 let frame;function tick(){cancelAnimationFrame(frame);if(paused||s.phase!=='work')return;let t=end-performance.now();$('time').value=t/1000;$('score').textContent=Math.max(0,Math.ceil(t/1000))+'초 · '+s.n+'개';if(t<=0)finish();else frame=requestAnimationFrame(tick)}
 function peel(x,y){
  if(s.phase!=='work'||paused||performance.now()>=end)return;
  skin.save();skin.globalCompositeOperation='destination-out';skin.lineWidth=s.blade===4?184:76+s.blade*22;skin.lineCap='round';skin.beginPath();skin.moveTo(...(last||[x,y]));skin.lineTo(x+.1,y);skin.stroke();skin.restore();last=[x,y];
  let n=count();if(n<remaining&&rand()<.33){peels.push([55+rand()*80,154+rand()*155,rand()*6]);if(peels.length>24)peels.shift()}
- remaining=n;if(n<initial*.12){s.n++;fresh();persist()}draw()
+ remaining=n;if(n<initial*.12){s.n++;fresh();launch();persist()}draw()
 }
 function move(e){let b=board.getBoundingClientRect();return [(e.clientX-b.left)*900/b.width,(e.clientY-b.top)*500/b.height]}
-board.onpointerdown=e=>{board.setPointerCapture(e.pointerId);down=true;last=null;peel(...move(e))};
-board.onpointermove=e=>{if(down)peel(...move(e))};
-board.onpointerup=e=>{if(down&&s.phase==='pack')put(move(e)[0]>450?1:-1);down=false;last=null;draw()};
-board.onpointercancel=()=>{down=false;last=null};
+board.onpointerdown=e=>{if(!e.isPrimary)return;board.setPointerCapture(e.pointerId);if(s.phase==='pack'&&move(e)[0]<450&&s.put<s.n)drag=move(e);down=true;last=null;peel(...move(e))};
+board.onpointermove=e=>{if(!e.isPrimary)return;if(drag){drag=move(e);draw()}else if(down)peel(...move(e))};
+board.onpointerup=e=>{if(!e.isPrimary)return;drag=null;if(down&&s.phase==='pack'&&move(e)[0]>450)put(1);down=false;last=null;draw()};
+board.onpointercancel=()=>{down=false;last=drag=null;draw()};
 let row=0;
-document.onkeydown=e=>{if(e.code==='Space'&&s.phase==='work'){e.preventDefault();if(!e.repeat){last=null;let lines=[6,5,4,3,2][s.blade],gap=350/lines,y=68+(row+.5)*gap;peel(200,y);peel(705,y);row=(row+1)%lines;last=null}}};
+document.onkeydown=e=>{if(e.code==='Space'&&s.phase==='work'){e.preventDefault();if(!e.repeat&&!paused){last=null;let lines=[6,5,4,3,2][s.blade],gap=350/lines,y=68+(row+.5)*gap;peel(200,y);peel(705,y);row=(row+1)%lines;last=null}}};
 if(s.phase==='work'){s.phase=s.n?'pack':'ready';s.k=Math.min(s.n||2,[2,5,3,4,6,7,8][(s.day-1)%7])}
 fresh();render()
 </script></html>
