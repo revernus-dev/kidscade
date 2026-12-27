@@ -15,6 +15,9 @@ body[data-phase=pack] #actions>button:nth-of-type(-n+2){background:#f5e9cd}
 #sizes button{margin:0;padding:0;min-width:0;min-height:40px;background:#306055;color:#fff4d2;box-shadow:0 3px #0b2821}
 #sizes button[aria-pressed=true]{color:#462209;background:#ffda75;box-shadow:0 3px #b67339}
 #sizes small{display:block;color:#ffdf98}
+.clock{margin:10px auto;padding:9px 0;border-block:1px solid #fff2ce50}
+.clock small{display:block;color:#ffdf98}
+.clock button{margin:6px 10px;background:#b3e3bc}
 </style>
 <main><header><h1>오늘도 감자!</h1><span id="day"></span><span id="score"></span></header>
 <progress id="time" max="60" value="60"></progress>
@@ -24,6 +27,9 @@ body[data-phase=pack] #actions>button:nth-of-type(-n+2){background:#f5e9cd}
 const $=id=>document.getElementById(id), board=$('board'), c=board.getContext('2d'), key='potatoPacking.v1';
 let s={day:1,cash:0,blade:0,pack:0,phase:'ready',n:0,put:0,k:2};
 try{Object.assign(s,JSON.parse(localStorage.getItem(key)))}catch{}
+const clockPrices=[80,160,320,640];
+if(!Number.isInteger(s.clock)||s.clock<0||s.clock>clockPrices.length)s.clock=0;
+function duration(){return 60+15*s.clock}
 function persist(){try{localStorage.setItem(key,JSON.stringify(s))}catch{$('save').textContent='저장할 수 없는 환경이에요'}}
 let seed=33;
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -172,16 +178,19 @@ function renderSizes(){
 }
 function render(){
  renderSizes();
+ $('time').max=duration();
+ if(s.phase==='ready')$('time').value=duration();
  $('day').textContent=s.day+'일차 · '+s.cash+'원';$('score').textContent='손질 '+s.n+'개';
- $('gear').textContent='필러 '+(s.blade+1)+'단계 · '+['손 포장','묶음 포장','자동 포장'][s.pack];
+ $('gear').textContent='필러 '+(s.blade+1)+'단계 · '+['손 포장','묶음 포장','자동 포장'][s.pack]+' · 손질 '+duration()+'초';
  $('msg').textContent='';let a=$('actions');a.replaceChildren();
  function btn(t,f,disabled=false){let b=document.createElement('button');b.textContent=t;b.onclick=f;b.disabled=disabled;a.append(b)}
  let info=$('info');document.body.dataset.phase=s.phase;$('time').hidden=['pack','shop'].includes(s.phase);
  if(s.phase==='ready'){
- info.textContent='60초 동안 가운데 감자를 문질러요. 손질한 만큼 내 나눗셈 문제가 돼요.';
- btn('손질 시작',()=>{row=0;s.phase='work';end=performance.now()+60000;render();frame=requestAnimationFrame(tick)})
+ info.textContent=duration()+'초 동안 가운데 감자를 문질러요. 손질한 만큼 내 나눗셈 문제가 돼요.';
+ btn('손질 시작',()=>{row=0;s.phase='work';end=performance.now()+duration()*1000;render();frame=requestAnimationFrame(tick)})
  }else if(s.phase==='work'){
  info.textContent='갈색 부분을 쓱쓱 문질러요. 키보드는 스페이스바를 눌러요.';
+ if(paused)$('score').textContent=Math.ceil(paused/1000)+'초 · 일시정지';
  btn(paused?'이어서 손질':'잠깐 쉬기',()=>{if(paused){cancelAnimationFrame(frame);end=performance.now()+paused;paused=0;frame=requestAnimationFrame(tick)}else paused=Math.max(1,end-performance.now());render()});
  btn('포장으로 이동',finish)
  }else if(s.phase==='pack'){
@@ -214,12 +223,31 @@ function render(){
  info.textContent=s.n+' ÷ '+s.k+' = '+Math.floor(s.n/s.k)+' … '+s.n%s.k+'  |  출고 +'+(s.put*10+(s.n%s.k)*5+(s.bonus||0))+'원'+(s.bonus?' (예측 +10원 포함)':'')+' · 나머지는 개당 5원에 가공';
  function buy(k,max,title,price){if(s[k]<max)btn(title+' '+price+'원',()=>{s.cash-=price;s[k]++;render()},s.cash<price)}
  buy('blade',4,'더 넓은 필러',60*(s.blade+1));buy('pack',2,s.pack?'자동 포장':'묶음 포장',s.pack?180:40);
- btn('다음 날',()=>{s.day++;s.earned=0;s.attempts={};s.comparisons={};s.tried=false;s.bonus=0;s.n=s.put=0;s.phase='ready';flight=-1000;peels=[];fresh();$('time').value=60;render()})
+ const price=clockPrices[s.clock];
+ const clock=document.createElement('div');
+ clock.className='clock';
+ clock.textContent=price?'손질 시간  '+duration()+'초 → '+(duration()+15)+'초':'손질 시간  '+duration()+'초 · 최고 단계';
+ if(price){
+   const upgrade=document.createElement('button');
+   upgrade.textContent='15초 연장 · '+price+'원';
+   upgrade.disabled=s.cash<price;
+   upgrade.onclick=()=>{
+     if(s.phase!=='shop'||clockPrices[s.clock]!==price||s.cash<price)return;
+     s.cash-=price;s.clock++;render();
+     $('msg').textContent='다음 날부터 매일 '+duration()+'초 동안 손질할 수 있어요.'
+   };
+   clock.append(upgrade);
+   const note=document.createElement('small');
+   note.textContent='다음 날부터 매일 적용'+(s.cash<price?' · '+(price-s.cash)+'원 부족':'');
+   clock.append(note)
+ }
+ a.append(clock);
+ btn('다음 날',()=>{s.day++;s.earned=0;s.attempts={};s.comparisons={};s.tried=false;s.bonus=0;s.n=s.put=0;s.phase='ready';flight=-1000;peels=[];fresh();render()})
  }
  draw();persist()
 }
 function put(n){s.tried=true;let q=$('q').value,r=$('r').value;s.put=Math.max(0,Math.min(s.n,s.put+n));render();$('q').value=q;$('r').value=r}
-function finish(){if(s.phase!=='work')return;paused=0;down=false;s.phase=s.n?'pack':'ready';s.k=Math.min(s.n||2,[2,5,3,4,6,7,8][(s.day-1)%7]);$('time').value=60;render();if(!s.n)$('msg').textContent='감자를 하나 이상 손질해 봐요.'}
+function finish(){if(s.phase!=='work')return;paused=0;down=false;s.phase=s.n?'pack':'ready';s.k=Math.min(s.n||2,[2,5,3,4,6,7,8][(s.day-1)%7]);render();if(!s.n)$('msg').textContent='감자를 하나 이상 손질해 봐요.'}
 let frame;function tick(){cancelAnimationFrame(frame);if(paused||s.phase!=='work')return;let t=end-performance.now();$('time').value=t/1000;$('score').textContent=Math.max(0,Math.ceil(t/1000))+'초 · '+s.n+'개';if(t<=0)finish();else frame=requestAnimationFrame(tick)}
 function peel(x,y){
  if(s.phase!=='work'||paused||performance.now()>=end)return;
