@@ -2,6 +2,34 @@
   "schemaVersion": 7,
   "games": [
     {
+      "id": "ink_bloom",
+      "achievements": false,
+      "addedAt": "2026-12-28T19:38:00+09:00",
+      "title": "문방사우",
+      "href": "games/ink-bloom/index.html",
+      "category": "trivia",
+      "age": "low",
+      "ages": [
+        "low",
+        "high"
+      ],
+      "icon": "🖌️",
+      "cover": "assets/gate-image/ink_bloom.svg",
+      "description": "벼루에 연적으로 물을 떨어뜨리고 먹을 갈아 보세요. 붓에 먹을 묻혀 흰 한지에 글씨를 쓰거나 그림을 그려요.",
+      "subject": "arts",
+      "genre": "sandbox",
+      "difficulty": "easy",
+      "sessionMinutes": 3,
+      "players": [
+        "solo"
+      ],
+      "input": [
+        "touch"
+      ],
+      "qualityStatus": "standard",
+      "classroom": true
+    },
+    {
       "id": "potato_packing",
       "achievements": false,
       "addedAt": "2026-12-27T09:00:00+09:00",

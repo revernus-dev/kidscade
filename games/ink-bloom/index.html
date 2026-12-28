@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>문방사우</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#e8e7e2;color:#292925;font:14px system-ui}
+main{flex:1;position:relative;min-height:100px;overflow:hidden}
+canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:crosshair}
+footer,section,label{display:flex;align-items:center;justify-content:center;gap:10px}
+footer{background:#f6f5f1;border-top:1px solid #dad9d2;padding:8px 4px calc(8px + env(safe-area-inset-bottom));flex-wrap:wrap;gap:6px 20px}
+label{gap:5px;white-space:nowrap}
+input{width:clamp(50px,9vw,132px);height:34px;accent-color:#292925;margin:0}
+button,a{font:inherit;color:inherit;background:white;border:1px solid #d5d3ca;border-radius:5px;padding:0 10px;min-height:40px;display:flex;align-items:center;gap:5px;text-decoration:none;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+#save{background:#282923;color:white}
+#level{width:15px;height:18px;border:1px solid #555;border-radius:3px;background:linear-gradient(to top,#222 var(--ink,100%),white 0)}
+@media(max-width:520px){body{font-size:13px}section{gap:5px}button,a{padding:0 6px}input{width:17vw}}
+dialog{background:#faf8f1;color:#2b2a26;border:1px solid #dad5c7;border-radius:14px;padding:16px;width:min(400px,95vw);text-align:center}
+dialog::backdrop{background:#201e1959}
+h1{font:600 22px serif;letter-spacing:5px;margin:0 auto 0 0}
+p{margin:10px 0;font-size:13px}
+#stone{position:relative;background:transparent;padding:0;border:0;width:100%;touch-action:none;user-select:none;cursor:grab;overflow:hidden}
+#stone svg{width:100%;pointer-events:none}
+#stone:active{cursor:grabbing}
+#pool{transition:fill .18s}
+#pour{color:#365a56;background:#edf4ed}
+#dip{color:white;background:#282923}
+#sample{width:80px;height:15px;border-radius:80% 12% 70% 26%;transform:rotate(-3deg)}
+dialog section{flex-wrap:wrap}
+@keyframes drop{from{transform:translateY(-60px);opacity:1}to{transform:translateY(8px);opacity:0}}
+#drop{opacity:0}
+.falling{animation:drop .38s ease-in}
+@media(max-height:480px){#stone{width:210px;margin:auto}dialog{padding:8px}p{margin:4px 0}}
+</style>
+<main><canvas aria-label="손가락이나 펜으로 그리는 흰 한지"></canvas></main>
+<footer>
+<section>
+<label>굵기<input id="size" type="range" min="3" max="80" value="32"></label>
+<button id="openStone"><span id="level" aria-hidden="true"></span>벼루 열기</button>
+</section>
+<section>
+<a href="../../" aria-label="게임 목록">←</a>
+<button id="undo">되돌리기</button><button id="clear">새 한지</button><button id="save">저장</button>
+</section>
+</footer>
+<dialog id="studio" aria-labelledby="title">
+<section><h1 id="title">문방사우</h1><button id="closeStone">닫기</button></section>
+<p>벼루 위에서 먹을 문지르면 진해져요.<br>연적을 눌러 물을 한 방울씩 더해 보세요.</p>
+<button id="stone" aria-label="벼루에 먹 갈기. 문지르거나 한 번씩 누르세요">
+<svg viewBox="0 0 340 164" aria-hidden="true">
+<defs>
+<linearGradient id="slate" x2="0" y2="1"><stop stop-color="#55544e"/><stop offset="1" stop-color="#272724"/></linearGradient>
+<linearGradient id="stick" x2="1" y2="0"><stop stop-color="#171714"/><stop offset=".78" stop-color="#34332d"/><stop offset=".8" stop-color="#11110e"/></linearGradient>
+</defs>
+<rect x="9" y="24" width="322" height="137" rx="40" fill="#171715"/>
+<rect x="9" y="17" width="322" height="136" rx="40" fill="url(#slate)" stroke="#26251e" stroke-width="2"/>
+<rect x="24" y="31" width="292" height="107" rx="34" fill="#2a2926" stroke="#66645e"/>
+<ellipse id="pool" cx="170" cy="89" rx="134" ry="44"/>
+<path d="M52 106Q84 134 213 128M80 63Q110 51 157 51" fill="none" stroke="white" opacity=".29"/>
+<g id="bar"><g transform="rotate(17 174 96)">
+<rect x="154" y="7" width="40" height="96" rx="4" fill="url(#stick)" stroke="#0b0b0b"/>
+<path d="M159 15h22v75h-22z" stroke="#ae9255" fill="none"/>
+<text x="170" y="57" font-size="16" text-anchor="middle" fill="#e7c784">墨</text>
+</g></g>
+<path id="drop" d="M92 66Q73 94 92 94Q111 94 92 66" fill="#b8dfec"/>
+</svg></button>
+<section><span id="sample"></span><output id="tone" aria-live="polite"></output></section>
+<p>원하는 먹빛이 되면 붓에 묻혀요.</p>
+<section>
+<button id="pour"><svg width="38" height="34" viewBox="0 0 50 42" aria-hidden="true"><path d="M15 15Q7 14 2 6Q1 22 10 25Q9 37 26 38Q46 38 45 24Q43 14 33 12L34 6H23L24 12Z" fill="#c3ded2" stroke="#587e76"/><ellipse cx="28.5" cy="6" rx="6" ry="2" fill="#46756d"/><path d="M16 25q11 10 23 0M20 20l7 7 7-7" fill="none" stroke="#547f76"/></svg>연적 한 방울</button>
+<button id="dip">붓에 묻히기</button>
+</section>
+</dialog>
+<script>
+'use strict'
+const $=s=>document.querySelector(s)
+const canvas=$('canvas'), ctx=canvas.getContext('2d')
+const strokes=[]
+let active=null, scale, ox, oy, width, height, timer
+let drying=null, reservoir=1
+// Pigment and water stay in the inkstone. A dip snapshots the mixture.
+let pigment=1, water=.25, charge=0
+function mixture(){
+  const fraction=pigment/(pigment+water)
+  return {ink:Math.sqrt(fraction),wet:1-.8*fraction}
+}
+let brush=mixture()
+const studio=$('#studio'),stone=$('#stone')
+function preview(){
+  const {ink}=mixture()
+  const shade=Math.round(245-229*ink)
+  const color='rgb('+[shade,shade,shade].join(',')+')'
+  $('#pool').setAttribute('fill',color)
+  $('#sample').style.background=color
+  $('#tone').textContent=ink>.83?'진한 먹':ink>.6?'중간 먹':'옅은 먹'
+}
+function mix(black,drops){
+  pigment+=black
+  water+=drops
+  // Limit the volume so a very long session still responds to each gesture.
+  const factor=Math.max(1,(pigment+water)/4)
+  water=Math.max(.1,water/factor)
+  pigment=Math.max(.2,pigment/factor)
+  preview()
+}
+let grinding=null,dragged=false
+function center(){
+  grinding=null
+  $('#bar').setAttribute('transform','translate(0 0)')
+}
+stone.onpointerdown=e=>{
+  if(grinding||e.button!==0)return
+  stone.setPointerCapture(e.pointerId)
+  grinding={id:e.pointerId,x:e.clientX,y:e.clientY,distance:0}
+  dragged=false
+}
+stone.onpointermove=e=>{
+  if(grinding?.id!==e.pointerId)return
+  const b=stone.getBoundingClientRect()
+  const distance=Math.hypot(e.clientX-grinding.x,e.clientY-grinding.y)*340/b.width
+  grinding.x=e.clientX
+  grinding.y=e.clientY
+  grinding.distance+=distance
+  if(grinding.distance<4)return
+  const x=Math.max(-107,Math.min(107,(e.clientX-b.left)*340/b.width-174))
+  const y=Math.max(-6,Math.min(24,(e.clientY-b.top)*164/b.height-96))
+  $('#bar').setAttribute('transform','translate('+x+' '+y+')')
+  dragged=true
+  mix(distance/160,0)
+}
+stone.onlostpointercapture=stone.onpointercancel=stone.onpointerup=e=>{
+  if(grinding?.id===e.pointerId)center()
+}
+stone.onclick=e=>{
+  if(!dragged||!e.detail)mix(.45,0)
+  dragged=false
+}
+$('#pour').onclick=()=>{
+  mix(0,1)
+  const drop=$('#drop')
+  drop.classList.remove('falling')
+  void drop.getBoundingClientRect()
+  drop.classList.add('falling')
+}
+$('#openStone').onclick=()=>{finish();preview();studio.showModal()}
+$('#closeStone').onclick=()=>studio.close()
+studio.onclose=center
+function refill(value=1){
+  reservoir=value
+  const percent=Math.round(value*100)+'%'
+  $('#level').style.setProperty('--ink',percent)
+  $('#openStone').setAttribute('aria-label','벼루 열기 · 붓에 남은 먹 '+percent)
+}
+function remaining(s){
+  return Math.max(0,s.initial-(s.length+12)/(1450+s.size*35))
+}
+// Finish the previous wash before another stroke changes layer order.
+function settle(){
+  if(!drying)return
+  clearInterval(drying.timer)
+  while(drying.pass<7) spread(drying.stroke,++drying.pass)
+  drying.stroke.fibres=[]
+  drying=null
+}
+function spread(s,pass){
+  ctx.save()
+  ctx.fillStyle=s.color
+  ctx.globalAlpha=s.ink*s.wet*.062*(1-pass/10)
+  ctx.beginPath()
+  for(const f of s.fibres){
+    const reach=pass*.058*s.wet*f.r
+    const x=f.x+reach*f.dx,y=f.y+reach*f.dy
+    const a=f.r*(.24+.026*pass)
+    ctx.moveTo(x+a,y)
+    ctx.ellipse(x,y,a,a*.72,f.angle,0,Math.PI*2)
+  }
+  ctx.fill()
+  ctx.restore()
+}
+function fit(){
+  const {clientWidth:w,clientHeight:h}=canvas
+  if(!w||!h)return
+  if(!strokes.length){width=w;height=h}
+  const d=Math.min(devicePixelRatio,2,Math.sqrt(4000000/(w*h)))
+  canvas.width=w*d;canvas.height=h*d
+  scale=Math.min(w/width,h/height)
+  ox=(w-width*scale)/2;oy=(h-height*scale)/2
+  ctx.setTransform(d*scale,0,0,d*scale,d*ox,d*oy)
+  ctx.beginPath();ctx.rect(0,0,width,height);ctx.clip()
+  redraw()
+}
+function redraw(){
+  settle()
+  ctx.fillStyle='#fff'
+  ctx.fillRect(0,0,width,height)
+  // Short paper fibres, stable across undo and export.
+  let seed=3
+  ctx.fillStyle='#635d5109'
+  for(let i=0;i<width*height/22;i++){
+    seed=seed*16807%2147483647
+    ctx.fillRect(seed%width,(seed>>9)%height,1+seed%5,.65)
+  }
+  for(const s of strokes){
+    start(s)
+    for(let i=1;i<s.points.length;i++) advance(s,s.points[i])
+    if(s!==active){
+      taper(s)
+      if(s.fibres.length)for(let i=1;i<=7;i++)spread(s,i)
+      s.fibres=[]
+    }
+  }
+  $('#undo').disabled=$('#clear').disabled=!strokes.length
+}
+function start(s){
+  const p=s.points[0]
+  s.angle=undefined;s.fibres=[];s.nextFibre=0
+  s.last=p;s.r=s.size*(p.pen ? .12+.24*p.force : .17);s.length=0;s.seed=71
+  s.color='#11110f'
+  s.speed=0
+  dab(s,p.x,p.y,s.r,0)
+  dab(s,p.x,p.y,s.r*.92,0)
+}
+function dab(s,x,y,r,angle){
+  const load=.14+.86*remaining(s)
+  const wet=s.wet*load
+  if(wet>0&&s.length>=s.nextFibre){
+    s.nextFibre=s.length+Math.max(1,r*.125)
+    for(const side of [-1,1]){
+      // Sample a stable grain field in paper coordinates.
+      const grain=Math.sin(x*.81+y*.43+side*1.7)
+      const dir=angle+side*Math.PI/2
+      const dx=Math.cos(dir),dy=Math.sin(dir)
+      const edge=r*(.68+.22*wet+.05*grain)
+      s.fibres.push({x:x+dx*edge,y:y+dy*edge,r:load*r*(.95+.12*grain),dx,dy,angle:grain})
+    }
+  }
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle)
+  ctx.fillStyle=s.color
+  function oval(u,v,a,b,alpha){
+    ctx.globalAlpha=alpha*s.ink*s.ink
+    ctx.beginPath();ctx.ellipse(u,v,a,b,0,0,Math.PI*2);ctx.fill()
+  }
+  for(let j=1;j<=2;j++){
+    const edge=r*(1+j*wet*.17)
+    oval(0,0,edge*.86,edge,wet*.035*load)
+  }
+  oval(0,0,.78*r,r*(.53+.37*wet),load*load*(.47-.35*wet))
+  // Separate hairs leave dry channels as the ink runs out.
+  for(let i=-10;i<=10;i++){
+    s.seed=s.seed*16807%2147483647
+    if(s.seed/2147483647>load*.8+wet*.2)continue
+    const drift=Math.sin(s.length*.038+i*1.9)
+    const offset=i*.1+drift*(1-wet)*.068
+    oval(-r*.14*drift,offset*r,Math.max(.55,r*.41),.24+r*.034,load*(.57-.44*wet))
+  }
+  ctx.restore()
+}
+function advance(s,p){
+  const q=s.last,dx=p.x-q.x,dy=p.y-q.y,len=Math.hypot(dx,dy)
+  const speed=len/Math.max(1,p.t-q.t)
+  s.speed=speed
+  const pressure=p.pen?Math.sqrt(Math.max(.01,p.force)):.14+.86/(1+speed*2)
+  const radius=s.r+(s.size*.5*pressure-s.r)*(1-Math.exp(-Math.max(len,2)/6))
+  const target=len?Math.atan2(dy,dx):s.angle||0
+  const from=s.angle??target
+  const turn=target-from
+  const bend=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-len/Math.max(2,s.r*.65)))
+  const steps=Math.ceil(len/Math.max(.6,Math.min(radius,s.r)*.22))||1
+  for(let i=1;i<=steps;i++){
+    const f=i/steps
+    s.length+=len/steps
+    dab(s,q.x+dx*f,q.y+dy*f,s.r+(radius-s.r)*f,from+bend*f)
+  }
+  s.last=p;s.r=radius;s.angle=from+bend
+}
+function taper(s){
+  if(s.length<4||s.speed<.28)return
+  for(let i=1;i<=12;i++){
+    const d=Math.min(12,s.r*1.55*s.speed)*i/12
+    dab(s,s.last.x+d*Math.cos(s.angle),s.last.y+d*Math.sin(s.angle),s.r*(1-i/12.5)**1.45,s.angle)
+  }
+}
+function point(e){
+  const b=canvas.getBoundingClientRect()
+  return {x:(e.clientX-b.left-ox)/scale,y:(e.clientY-b.top-oy)/scale,t:e.timeStamp,pen:e.pointerType==='pen',force:e.pressure}
+}
+function add(p){
+  active.points.push(p);advance(active,p)
+}
+canvas.onpointerdown=e=>{
+  if(active||e.button!==0)return
+  const p=point(e)
+  if(p.x<0||p.y<0||p.x>width||p.y>height)return
+  settle()
+  canvas.setPointerCapture(e.pointerId)
+  active={moved:e.timeStamp,id:e.pointerId,points:[p],initial:reservoir,charge,ink:brush.ink,size:+$('#size').value,wet:brush.wet}
+  strokes.push(active);start(active)
+  timer=setInterval(()=>{
+    const q=active.last
+    if(performance.now()-q.t>65&&performance.now()-active.moved<1200)
+      add({...q,t:performance.now()})
+  },80)
+}
+canvas.onpointermove=e=>{
+  if(active?.id!==e.pointerId)return
+  active.moved=e.timeStamp
+  const batch=e.getCoalescedEvents?.()
+  for(const ev of batch?.length?batch:[e])add(point(ev))
+}
+function finish(e){
+  if(!active||(e&&active.id!==e.pointerId))return
+  clearInterval(timer)
+  if(e?.type==='pointerup'){
+    const p=point(e)
+    if(Math.hypot(p.x-active.last.x,p.y-active.last.y)>.5)
+      add({...p,force:active.last.force})
+  }
+  refill(remaining(active))
+  taper(active)
+  if(active.fibres.length){
+    drying={stroke:active,pass:0,timer:setInterval(()=>{
+      spread(drying.stroke,++drying.pass)
+      if(drying.pass===7)settle()
+    },70)}
+  }
+  active=null
+  $('#undo').disabled=$('#clear').disabled=false
+}
+canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=finish
+$('#dip').onclick=()=>{finish();brush=mixture();charge++;refill();studio.close()}
+$('#undo').onclick=()=>{
+  finish()
+  const s=strokes.pop()
+  if(s&&s.charge===charge)refill(s.initial)
+  fit()
+}
+$('#clear').onclick=()=>{
+  finish()
+  if(confirm('그림을 지우고 새 한지를 펼칠까요?')){
+    strokes.length=0
+    refill()
+    fit()
+  }
+}
+$('#save').onclick=()=>{
+  finish()
+  settle()
+  const out=document.createElement('canvas'),d=ctx.getTransform().a
+  out.width=Math.round(width*d);out.height=Math.round(height*d)
+  out.getContext('2d').drawImage(canvas,-ox*d/scale,-oy*d/scale)
+  const a=document.createElement('a')
+  a.download='문방사우.png';a.href=out.toDataURL();a.click()
+}
+new ResizeObserver(fit).observe(canvas)
+</script>
+</html>
