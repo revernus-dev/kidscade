@@ -250,6 +250,10 @@ function armSwing(p,side){
  const amount=(p.stride||0)*side;
  return {shoulder:amount*.67-(p.jumpArms||0),elbow:amount*.47+(p.gaitBend||0),wrist:-amount*.21}
 }
+function blossom(c,x,y){
+ for(const [dx,dy] of [[0,-9],[9,-3],[6,7],[-6,7],[-9,-3]])dot(c,x+dx,y+dy,6,'#fff3cd');
+ dot(c,x,y,6,'#ce4263')
+}
 function shirt(c,id,p={},front=false){
  if(id<16)return dyed(c,id,k=>upperGarment(c,k,p,front));
  const n=id-16,color=['#fff6df','#a83443','#fef5c6','#fffbf4','#65caba','#263961','#158865','#ff98a2'][n];
@@ -258,7 +262,23 @@ function shirt(c,id,p={},front=false){
  if(!front){
   shape(c,'M-30 -12 H32 V73 H-30Z','#ffd4bc');
   panel(c,'M-31 48 Q-103 55 -103 108 L-83 173 Q-114 211 -96 221 L-99 239 Q-3 264 99 239 L96 221 Q114 211 83 173 L103 108 Q103 55 32 48Z',color,45,208);
-  if(n===4)for(let y=88;y<229;y+=38)detail(c,'M-81 '+y+' q81 17 162 0',trim,14);
+  // Collar shadow and side folds sit under the fasteners and lapels.
+  shape(c,'M-38 53 Q0 68 39 53 Q4 106 -38 53Z','#7c304050',null);
+  for(const side of [-1,1]){
+   c.save();c.scale(side,1);
+   shape(c,'M82 106 Q65 153 34 164 L71 156 L48 178 L87 161 L78 135Z','#47113238',null);
+   detail(c,'M29 202 Q47 214 70 212','#fffad747',6);
+   c.restore()
+  }
+  if(n===4){
+   for(let y=96;y<229;y+=38){
+    detail(c,'M-81 '+y+' q81 17 162 0',trim,14);
+    detail(c,'M-78 '+(y+10)+' q78 16 156 0','#27556488',4)
+   }
+   panel(c,'M-67 120 L-12 126 V168 L-40 181 L-67 163Z','#42acaa',120,62);
+   detail(c,'M-61 133 L-19 138',trim,6);
+   gem(c,-40,155,11,'#ffcf64')
+  }
   if(n===1||n===5){
    detail(c,'M20 113 V236','#200c2e88',9);
    detail(c,'M24 113 V230','#ffdb9944',5);
@@ -270,22 +290,39 @@ function shirt(c,id,p={},front=false){
   if(n===4||n===6){
    detail(c,'M-40 57 Q0 109 40 57','#35152e',23);
    detail(c,'M-40 57 Q0 109 40 57',trim,11);
-   if(n===6)gem(c,55,105,15,'#ffde72')
+   if(n===6){
+    shape(c,'M-77 90 L-39 101 L-68 126 L-44 126 L-74 199Z','#045849',null);
+    shape(c,'M40 94 H75 V121 L57 134 L40 121Z','#183e56',trim,4);
+    gem(c,57,111,12,'#ffde72')
+   }
   }
   if(n===0||n===5||n===1){
-   shape(c,'M-76 63 L-28 40 L0 101 L28 40 L76 63 L0 143Z',trim);
+   shape(c,'M-68 74 L0 164 L68 74Z','#39152d60',null);
+   shape(c,'M-23 52 H23 L0 103Z','#fffdf4',null);
+   panel(c,'M-76 63 L-28 40 L0 101 L28 40 L76 63 L0 143Z',trim,40,103);
    detail(c,'M-61 64 L0 129 L61 64',n===0?'#fef3dc':color,6);
-   if(n!==1)shape(c,'M-16 110 H16 L23 170 L0 191 L-23 170Z','#ca3551','#492039',5);
+   if(n!==1)panel(c,'M-16 110 H16 L23 170 L0 191 L-23 170Z','#e03756',110,81);
+   if(n===0){
+    detail(c,'M-76 213 Q0 231 76 213',trim,8);
+    detail(c,'M-70 201 Q0 219 70 201','#4d6285',4)
+   }
+   if(n===1){
+    detail(c,'M-72 214 Q0 227 72 214',trim,7);
+    detail(c,'M-45 131 L-58 162 M-44 131 L-32 162 M-54 152 H-37',trim,8)
+   }
+   if(n===5)detail(c,'M-70 138 L-35 145 M-65 131 L-49 123 L-41 135','#fff6cc',6);
    if(n!==1){
     panel(c,'M-20 110 Q0 104 20 110 L13 133 H-13Z','#da3954',105,30);
     detail(c,'M-6 141 L-10 161','#ffa49c',5)
    }
-   if(n===1||n===5)for(const y of [135,172,210])dot(c,48,y,8,'#ffdd81',3)
+   if(n===1||n===5)for(const y of [135,172,210]){dot(c,48,y,9,'#c97935',4);dot(c,46,y-2,6,'#ffe48b');dot(c,44,y-4,2,'#fffce3')}
   }
   if(n===2){
-   shape(c,'M-90 240 V133 H-68 V60 H-40 V133 H40 V60 H68 V133 H90 V240Z',trim);
+   panel(c,'M-90 233 V133 H-68 V54 H-40 V133 H40 V54 H68 V133 H90 V233 Q0 253 -90 233Z',trim,56,185);
+   detail(c,'M-35 59 Q0 105 35 59','#d29951',9);
+   detail(c,'M-74 152 H74 M-75 218 L-52 202 M75 218 L52 202','#86bcdd',5);
    for(const x of [-54,54])dot(c,x,141,9,'#ffd860',4);
-   shape(c,'M-39 168 H39 V204 L0 222 L-39 204Z','#628fc3','#132844',5)
+   panel(c,'M-39 168 H39 V204 L0 222 L-39 204Z','#628fc3',168,54);detail(c,'M-28 190 V199 L0 211 L28 199 V190','#f4cf88',4)
   }
   if(n===2)detail(c,'M-30 181 H28 M-53 73 V111 M53 73 V111','#aaccf9',5);
   if(n===3||n===7){
@@ -293,6 +330,15 @@ function shirt(c,id,p={},front=false){
    shape(c,'M46 43 L69 61 L-42 194 L-65 179Z',n===7?'#fff0d4':trim);
    if(n===3)shape(c,'M-97 185 H97 V217 H-97Z',trim);
    else shape(c,'M-15 121 L45 101 L50 142 L23 132 L67 205 L34 218 L0 143 L-22 212 L-49 191Z',trim)
+  }
+  if(n===3){
+   detail(c,'M-28 59 L8 119 M52 66 L-38 180 M-80 195 H80','#70526c',6);
+   detail(c,'M-60 201 H-35','#eeba58',7)
+  }
+  if(n===7){
+   detail(c,'M-78 219 Q0 236 78 219','#fff2bc',10);
+   detail(c,'M-30 58 L7 118','#fff1cf',7);
+   blossom(c,-62,156)
   }
   if(n===3)panel(c,'M-16 186 L17 186 L31 238 L10 232 L0 207 L-19 239 L-35 229Z','#443146',180,59);
   if(n===7){detail(c,'M-37 188 L-15 145 M18 145 L46 195','#ea7697',6);gem(c,0,126,14,'#ffcf68')}
@@ -317,6 +363,13 @@ function shirt(c,id,p={},front=false){
   detail(c,'M2 -9 Q25 -16 34 10 M35 18 L41 27','#fff4dc88',8);
   shape(c,'M-7 22 Q-2 50 35 39 L11 50 L47 48 L2 66Z','#37133855',null);
   if(n===6||n===1)detail(c,'M20 -13 Q40 0 50 35',n===6?trim:color,7);
+  if(n===0||n===4||n===6)detail(c,'M-1 47 Q23 49 52 31',trim,8);
+  if(n===7||((n===1||n===3)&&side===1)){
+   dot(c,18,18,17,n===3?'#cd3f44':color,4);
+   if(n===3)shape(c,'M3 18 Q11 3 18 18 T33 18 A15 15 0 0 1 3 18','#345d97',null);
+   else if(n===7)blossom(c,18,18);
+   else gem(c,18,18,12,'#fff5d9')
+  }
   c.translate(35,63);c.rotate(gait.elbow+(side===1?-.57*raise+.2*(p.swing||0):0));
   panel(c,short?'M-31 -5 L30 -12 Q48 49 40 74 L-22 88 Q-34 51 -31 -5Z':'M-34 -9 Q2 -24 33 -22 Q66 45 39 72 L-23 86 Q-50 68 -34 -9Z',short?'#ffd3b8':sleeve,-10,97);
   if(!short){
