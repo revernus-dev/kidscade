@@ -212,3 +212,11 @@
 - 1차 기존 71개 통과. 신규 실험 중 해동 검사에서 과열로 수증기가 생겨 물 집계가 19/24로 나옴. 2차 얼음과 수증기가 남은 용액으로 소금을 밀어내도록 변경. 가열을 줄인 뒤에도 수증기가 발생해 온도와 상태를 직접 검사함.
 - 3차 해동은 한 번만 가열하고 수증기도 물 집계에 포함한 뒤 해동 중 발생량이 0임을 별도 확인. 얼음이 양의 고온에 머무르지 않도록 융해 판정 수정. node --check 두 스크립트와 node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 75/75 통과. 얼음이 생긴 뒤 남은 소금물이 2에서 4단계로 농축됨을 확인.
 - 참고 https://brineconsulting.com/brine-concentration-table/ . 농도는 상대 단위이며 임계값은 수업용 근사. 연속 농도·공정점·잠열·압력, 전기분해 등 다른 반응에서의 보존은 검증 범위 밖. 다음은 모바일 온도계 확인과 압력 모형 검토. 브라우저 미실행, 병합·배포 없음.
+
+## 2026-12-29 주변 기압과 끓는점 · [PR #890](https://github.com/revernus-dev/kidscade/pull/890)
+
+- vendor/aether.js, app.mjs, index.html에 주변 절대압 설정과 물·소금물 끓음 및 수증기 응결 연동, 작품 설정 복원, 온도계 표시, 비교 예제 추가. 무단위 압력 분포와 주변 기압 구분.
+- 참고 https://www.nist.gov/system/files/documents/srd/NISTIR5078-Tab2.pdf . 주변 기압 70, 101.325, 150, 200 kPa에 물의 끓는점 90, 100, 111, 120°C 적용. 응결은 반복 전환을 막기 위해 5°C 여유를 둠. 소금물의 끓는점 상승은 기존 모형을 유지.
+- 1차 77/78. 응결 대조군에서 105°C가 61°C로 식어 응결함. 2차 두꺼운 벽으로 열손실을 줄이고 전후 105°C 확인. 95·115°C 두 컵으로 구분되지 않던 표준 기압과 150 kPa 비교를 위해 105°C 추가. 관련 검사 3/3 통과.
+- 3차 70 kPa, 92°C의 물과 진한 소금물 비교 추가. node --check games/matter-playground/app.mjs 및 vendor/aether.js 통과. node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 79/79 통과.
+- 다음은 모바일 설정창과 열전달 검토. 실제 브라우저 미실행. 밀폐 용기 내부의 절대압 자동 산출, 잠열, 수증기 분압은 미구현. 병합·배포 없음.
