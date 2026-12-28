@@ -225,11 +225,30 @@ function glove(c,id){
  detail(c,'M-26 -4 H19 M-28 17 L-30 27','#fff5d893',6);
  shape(c,'M-17 42 Q9 49 31 22 Q31 49 -17 42','#33103975',null);
  if(id===2){dot(c,0,31,11,'#f58a95');for(let x=-16;x<=16;x+=16)dot(c,x,17,5,'#f68498')}
- if(id===4||id===7){c.fillStyle=id===4?'white':'#344366';for(let y=19;y<39;y+=12)c.fillRect(-26,y,52,5)}
+ if(id===4){
+  detail(c,'M-32 14 Q0 22 30 12 M-29 28 Q0 36 29 26','#fff4d7',6)
+ }
+ if(id===7){
+  for(let j=-1;j<=1;j++){
+   c.save();c.translate(j*19,0);
+   shape(c,'M-8 11 L7 10 L8 38 L-7 39Z','#4f637e','#2e203a',3);
+   detail(c,'M-5 15 H4','#c9ebff',3);c.restore()
+  }
+  detail(c,'M-18 45 H16','#adc6db',3)
+ }
+ if(id===3){
+  detail(c,'M-29 15 Q-22 0 10 4 M21 6 L27 9','#ffaaa3',6);
+  shape(c,'M-28 25 Q-12 6 1 26 Q-4 51 -31 41Z','#a41c37','#44122a',4)
+ }
  if(id===5)gem(c,0,26,19,'#ffd54e');
  if(id===6)for(const x of [-25,-8,9,26])dot(c,x,-2,10,'white',2);
- if(id===7)dot(c,0,26,9,'#83fffb',4);
+ if(id===7){dot(c,0,26,11,'#166d90',4);dot(c,-1,24,6,'#83fffb')}
  c.restore()
+}
+// Gait drives both sleeve types. Positive reach brings a wrist toward the chest.
+function armSwing(p,side){
+ const amount=(p.stride||0)*side;
+ return {shoulder:amount*.67-(p.jumpArms||0),elbow:amount*.47+(p.gaitBend||0),wrist:-amount*.21}
 }
 function shirt(c,id,p={},front=false){
  if(id<16)return dyed(c,id,k=>upperGarment(c,k,p,front));
@@ -290,14 +309,15 @@ function shirt(c,id,p={},front=false){
  for(const side of [-1,1]){
   if(front!==(side===1&&!!(raise||p.reach)))continue;
   c.save();c.scale(side,1);c.translate(85,91);
-  c.rotate(side===1?-1.57*raise-.2*(p.lift||0)/110+.78*(p.reach||0):0);
+  const gait=armSwing(p,side);
+  c.rotate(gait.shoulder+(side===1?-1.57*raise-.2*(p.lift||0)/110+.78*(p.reach||0):0));
   const sleeve=n===1?'#fff3d8':color;
   const puff=n===1||n===7||n===0;
   panel(c,puff?'M-12 -22 Q34 -43 50 9 Q92 44 62 68 L1 85 Q-29 50 -12 -22Z':'M-12 -20 Q27 -36 46 11 L69 59 Q46 79 0 78 Q-22 35 -12 -20Z',sleeve,-18,106);
   detail(c,'M2 -9 Q25 -16 34 10 M35 18 L41 27','#fff4dc88',8);
   shape(c,'M-7 22 Q-2 50 35 39 L11 50 L47 48 L2 66Z','#37133855',null);
   if(n===6||n===1)detail(c,'M20 -13 Q40 0 50 35',n===6?trim:color,7);
-  c.translate(35,63);c.rotate(side===1?-.57*raise+.2*(p.swing||0):0);
+  c.translate(35,63);c.rotate(gait.elbow+(side===1?-.57*raise+.2*(p.swing||0):0));
   panel(c,short?'M-31 -5 L30 -12 Q48 49 40 74 L-22 88 Q-34 51 -31 -5Z':'M-34 -9 Q2 -24 33 -22 Q66 45 39 72 L-23 86 Q-50 68 -34 -9Z',short?'#ffd3b8':sleeve,-10,97);
   if(!short){
    detail(c,'M-29 -7 Q0 -18 29 -20',sleeve,11);
@@ -307,7 +327,7 @@ function shirt(c,id,p={},front=false){
   }
   shape(c,short?'M-40 -13 L35 -25 L40 -2 L-36 12Z':'M-29 64 L40 52 L45 75 L-23 87Z',trim,'#381930',5);
   detail(c,short?'M-30 -6 L28 -15':'M-19 70 L33 60','#ffffff80',5);
-  c.scale(side,1);hand(c,[side*10,79,-side*.16],side,side===1?(p.swing||0)-.55*raise:0,p.glove,p.props);
+  c.scale(side,1);hand(c,[side*10,79,-side*.16],side,side*gait.wrist+(side===1?(p.swing||0)-.55*raise:0),p.glove,p.props);
   c.restore()
  }
 }
@@ -332,7 +352,15 @@ function boot(c,n){
   if(n===2)for(const x of [-30,-10,10,30])dot(c,x,-8,12,'#fff6df',2);
   if(n===3)shape(c,'M-21 30 L-43 20 V44 L-20 35 L0 44 V18Z','#ff5279','#6c203a',4);
   if(n===4||n===7||n===5)for(let k=0;k<(high?3:2);k++)detail(c,'M-23 '+((high?11:24)+k*11)+' l30 -3','#fff8db',5)
-  if(n===0)gem(c,13,30,14,'#fff6a0')
+  if(n===0){
+   detail(c,'M-30 7 Q0 12 32 7','#fff0a1',6);
+   detail(c,'M-21 14 V32','#fff5bf',7);
+   gem(c,13,30,14,'#fff6a0')
+  }
+  if(n===5){
+   detail(c,'M-26 57 Q4 66 31 45','#ffe0ab',6);
+   detail(c,'M-19 48 L-6 50','#fc8dac',5)
+  }
  }
  c.restore()
 }
@@ -729,39 +757,70 @@ function upperGarment(c,i,p={},front=false){
  // Hidden fabric exposed by the lifted sleeve.
  if(!front){
   shape(c,'M43 89 Q95 46 96 109 L99 229 Q99 248 75 242 L43 222Z',sheets.indexOf(atlas)>=3?dyes[sheets.indexOf(atlas)][2+i]:atlas===sheets[0]?(i?'#ac76ce':'#216544'):atlas===sheets[1]?(i?'#27ad9f':'#ae561a'):atlas===sheets[2]?(i?'#5585c9':'#9a2543'):i?'#ed7897':'#284db8');
-  mask(c,torso,fabric);
+  if(p.gaitBend||p.jumpArms){
+   // The original left sleeve is baked into the torso sprite.
+   c.save();c.scale(-1,1);
+   shape(c,'M43 89 Q95 46 96 109 L99 229 Q99 248 75 242 L43 222Z',c.fillStyle,null);
+   c.restore();
+   mask(c,'M-92 0 H150 V270 H-90 L-71 200 L-78 143Z',()=>mask(c,torso,fabric))
+  }else mask(c,torso,fabric);
   if(atlas!==baseSheet){
    const motif=sheets.indexOf(atlas);
    const trim=['#fff3c5','#ffdb87','#fff3e1','#fff0ae','#e6fcff','#ffd363','#ffe7f0'][motif];
    if(motif===0)detail(c,'M-69 122 L0 164 L69 122 M-68 149 L0 191 L68 149',trim,11);
    if(motif===1){
-    for(const x of [-48,0,48])dot(c,x,154,19,trim,5)
+    // Embroidered citrus cross-section with a folded leaf.
+    dot(c,0,159,34,'#ffc047',5);dot(c,0,159,28,'#fff7cc',2);
+    for(let j=0;j<6;j++){
+     c.save();c.translate(0,159);c.rotate(j*Math.PI/3);
+     shape(c,'M0 -4 L-10 -21 Q0 -27 10 -21Z','#f38a2b',null);c.restore()
+    }
+    shape(c,'M0 126 Q8 98 35 107 Q29 130 0 126Z','#80c855','#34362b',4);
+    detail(c,'M6 122 L24 112','#d8ee9e',3)
    }
    if(motif===2)for(const x of [-48,48])gem(c,x,160,22,trim,4);
-   if(motif===3)detail(c,'M-67 138 H67 M-67 170 H67',trim,14);
+   if(motif===3){
+    detail(c,'M-64 139 Q0 153 64 139 M-64 172 Q0 186 64 172',trim,10);
+    detail(c,'M-60 151 Q0 164 60 151','#fff5e5a0',4)
+   }
    if(motif===4)shape(c,'M-52 148 Q-48 125 -21 134 Q-1 88 27 133 Q63 125 55 161 H-52Z',trim,'#644467',5);
-   if(motif===5)shape(c,'M-61 130 H56 L22 175 H-24Z',trim,'#431e3d',6);
+   if(motif===5){
+    shape(c,'M-41 120 Q0 134 41 120 L36 165 Q27 186 0 197 Q-27 186 -36 165Z',trim,'#431e3d',6);
+    shape(c,'M-31 132 Q0 142 31 132 L26 163 Q18 177 0 186 Q-18 177 -26 163Z','#30375a',null);
+    if(!i)gem(c,0,157,20,'#ffe284')
+   }
    if(motif===6)shape(c,'M0 180 C-122 122 -21 88 0 135 C22 88 118 122 0 180Z',trim,'#75344f',5)
   }
   if(i&&atlas!==baseSheet&&[2,3,5].includes(sheets.indexOf(atlas))){
    const n=sheets.indexOf(atlas);
    gem(c,0,147,28,['#ffe067','#faf4ed','#bdefff'][n%3],n%2?5:6)
   }
-  hand(c,left,-1,.19*bow+.25*flight,p.glove,p.props);
+  if(!p.gaitBend&&!p.jumpArms)hand(c,left,-1,.19*bow+.25*flight,p.glove,p.props);
+  else{
+   // Rotate the complete cuff and its hand around the same shoulder.
+   const g=armSwing(p,-1);
+   c.save();c.translate(-92,102);c.rotate(-g.shoulder);c.translate(92,-102);
+   const sleeve=()=>mask(c,'M-191 82 H-110 Q-62 110 -72 166 L-90 219 L-102 245 L-165 226 L-191 222Z',fabric);
+   mask(c,'M-195 75 H-55 V183 H-195Z',sleeve);
+   c.translate(-119,162);c.rotate(-g.elbow);c.translate(119,-162);
+   mask(c,'M-195 142 H-55 V250 H-195Z',sleeve);
+   hand(c,left,-1,-g.wrist,p.glove,p.props);c.restore()
+  }
  }
  if(front!==!!(raise||p.reach))return;
- c.save();c.translate(x,y);c.rotate(-1.58*raise-.23*flight+.78*(p.reach||0));c.translate(-x,-y);
- if(raise){
+ const g=armSwing(p,1);
+ c.save();c.translate(x,y);c.rotate(g.shoulder-1.58*raise-.23*flight+.78*(p.reach||0));c.translate(-x,-y);
+ if(raise||p.gaitBend){
   // Overlap both sleeve sections at the fold so the elbow stays covered.
   mask(c,'M0 0 H195 V184 L54 178Z',()=>mask(c,arm,fabric));
   const elbow=i?111:106;
-  c.translate(elbow,165);c.rotate(-.55*raise+.22*swing);c.translate(-elbow,-165);
+  c.translate(elbow,165);c.rotate(g.elbow-.55*raise+.22*swing);c.translate(-elbow,-165);
   mask(c,'M40 148 Q120 116 184 150 V255 H40Z',()=>mask(c,arm,fabric))
  }else mask(c,arm,fabric);
  c.save();c.translate(right[0],right[1]-7);c.rotate(right[2]);
  c.beginPath();c.ellipse(0,0,35,15,0,0,Math.PI*2);
  c.fillStyle=sheets.indexOf(atlas)>=3?dyes[sheets.indexOf(atlas)][2+i]:atlas===sheets[0]?(i?'#834fae':'#16633d'):atlas===sheets[1]?(i?'#168c83':'#ab5019'):atlas===sheets[2]?(i?'#416caa':'#8e1936'):i?'#ca5377':'#203b96';c.fill();c.restore();
- hand(c,right,1,swing-.55*raise-.2*bow-.24*flight,p.glove,p.props);
+ hand(c,right,1,g.wrist+swing-.55*raise-.2*bow-.24*flight,p.glove,p.props);
  c.restore()
 }
 function shoes(c,i){
@@ -791,14 +850,22 @@ function foot(c,i,ankle,x){
  if(atlas!==baseSheet)shoeTrim(c,sheets.indexOf(atlas),x,i);
  c.restore()
 }
-function knee(x,flight,p){return (x<0 ? .13 : -.17)*flight+(p.stride||0)+(x<0?1:-1)*Math.abs(p.stride||0)*.42+(x<0 ? .46:-.46)*(p.fold||0)}
+function knee(x,flight,p){
+ const side=Math.sign(x);
+ if(p.gaitBend){
+  // Keep the planted ankle under its hip. The free leg folds outward.
+  return -side*Math.max(0,-side*p.stride)*.67;
+ }
+ return (x<0?.13:-.17)*flight+(p.stride||0)-side*Math.abs(p.stride||0)*.42-side*.46*(p.fold||0)
+}
 function footwear(c,i,scale,flight,p){
  const ankle=40-57*scale;
  for(const side of [-1,1]){
   const x=52*side;
   const pivot=-54-104*scale;
   c.save();c.translate(x,pivot);c.rotate(knee(x,flight,p));c.translate(-x,-pivot);
-  c.translate(x,ankle-94);c.rotate(-side*flight*.08);c.translate(-x,94-ankle);
+  if(p.gaitBend)c.translate(0,-Math.max(0,-side*p.stride)*64);
+  c.translate(x,ankle-94);c.rotate(p.gaitBend?side*Math.max(0,-side*p.stride)*.48:-side*flight*.08);c.translate(-x,94-ankle);
   const split=i>=16?0:i?-7:-2;
   c.beginPath();c.rect(side<0?-140:split,-180,side<0?140+split:140,200);c.clip();
   if(i>=16){
@@ -939,17 +1006,25 @@ const rest=()=>({raise:0,swing:0,breath:0,bow:0,lift:0,blink:false,wink:false});
 function motionPose(mode,step){
  const p=rest(),phase=step/8,arc=Math.sin(Math.PI*phase);
  if(mode==='idle'){p.breath=4*Math.sin(phase*Math.PI*2);p.blink=step===7}
- else if(mode==='wave'){p.raise=arc;p.swing=arc*.4*Math.sin(phase*Math.PI*6)}
+ else if(mode==='wave'){
+  p.raise=[0,.54,.91,1,.98,.96,.72,.31][step];
+  p.swing=[0,-.1,-.32,.32,-.36,.31,-.11,0][step];
+  p.tilt=-.048*arc;p.lean=-9*arc
+ }
  else if(mode==='walk'||mode==='run'){
   const fast=mode==='run',cycle=phase*2*Math.PI,s=Math.sin(cycle);
   p.stride=(fast ? .46:.29)*s;
-  p.raise=.24-.23*s;p.swing=.27*s;p.lean=fast?-26:-7;
+  p.gaitBend=fast ? .39 : .16;
+  p.lean=(fast?-22:-6)+s*(fast?10:7);
+  p.tilt=.018*s;
   p.breath=(fast?10:6)*Math.cos(cycle*2);
-  p.lift=fast?14*s*s:0
+  p.lift=fast?16*Math.max(0,-Math.cos(cycle*2)):0
  }
  else if(mode==='jump'){
-  p.lift=110*Math.max(0,Math.sin((phase-.125)*Math.PI/.75));
-  p.fold=step===1||step===7 ? .55:0;p.drop=p.fold*56
+  p.lift=[0,0,50,95,110,90,42,0][step];
+  p.fold=[0,.48,.13,.32,.52,.35,.1,.58][step];
+  p.drop=[0,31,0,0,0,0,0,37][step];
+  p.jumpArms=[0,-.08,.12,.3,.38,.28,.14,-.06][step]
  }
  else if(mode==='attack'){
   const hit=[.12,.52,.91,.55,.45,.19,.06,0][step];

@@ -300,3 +300,27 @@ test('V4 atlas loader: fallback, timeout, late callback and retry', async () => 
   assert.match(h.images[0].url,/\.png$/);h.fail();h.images[0].onload();await broken;
   assert.equal(h.api.ready,false);
 });
+
+
+test('V4 gait alternates support legs and sleeves independently of waving', () => {
+  const window = {};
+  const document = {baseURI:'https://example.invalid/', createElement:()=>({})};
+  const source = runtimeSource.replace('root.KidscadeAvatarV4=', 'root.joints={armSwing,knee};root.KidscadeAvatarV4=');
+  require('node:vm').runInNewContext(source, {window,document,URL});
+  const {motionPose} = window.KidscadeAvatarV4;
+  const {armSwing,knee} = window.joints;
+  for (const mode of ['walk','run']) {
+    for (const side of [1,-1]) {
+      const pose = motionPose(mode,side === 1 ? 2 : 6);
+      assert.ok(!pose.raise);
+      assert.ok(Math.abs(knee(side*52,0,pose)) < 1e-6);
+      assert.ok(Math.abs(knee(-side*52,0,pose)) > .1);
+      assert.ok(armSwing(pose,side).shoulder > 0);
+      assert.ok(armSwing(pose,-side).shoulder < 0);
+    }
+  }
+  assert.ok(motionPose('wave',3).raise > .8);
+  assert.ok(motionPose('jump',1).drop > 0);
+  assert.ok(motionPose('jump',4).lift > 0);
+  assert.ok(motionPose('jump',7).drop > 0);
+});
