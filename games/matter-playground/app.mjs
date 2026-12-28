@@ -67,7 +67,7 @@ function applySettings(){
   grid.wind(settings.wind/100);grid.sun(settings.sun/100);grid.gravity(settings.gravity);grid.view(settings.view);
 }
 async function initWorkshop(){
-  workshopPromise??=import('./mechanics.mjs').then(m=>m.makeWorkshop($('physics'))).then(w=>workshop=w).catch(e=>{workshopPromise=null;throw e;});
+  workshopPromise??=import('./mechanics.mjs?v=water2').then(m=>m.makeWorkshop($('physics'))).then(w=>workshop=w).catch(e=>{workshopPromise=null;throw e;});
   return workshopPromise;
 }
 async function switchMode(wanted){
@@ -98,31 +98,28 @@ for(const k of Object.keys(defaults))$(k).addEventListener('input',()=>{
   settings[k]=typeof defaults[k]==='number'?Number($(k).value):$(k).value;applySettings();dirty.matter=true;
 });
 
+function positionMarker(marker,port){
+  marker.style.left=Math.min(90,Math.max(10,port.x/grid.width*100))+'%';
+  marker.style.top=Math.min(94,Math.max(6,port.y/grid.height*100))+'%';
+}
 function syncRoute(){
   const k=mode==='matter'?'intake':'outlet',port=route[k],marker=$('water-marker');
   marker.hidden=!port;
   if(port){
-    marker.style.left=Math.min(90,Math.max(10,port.x/grid.width*100))+'%';
-    marker.style.top=Math.min(94,Math.max(6,port.y/grid.height*100))+'%';
+    positionMarker(marker,port);
     marker.textContent=portName(k);
   }
   marker.dataset.flow=String(route.open&&flowState==='flow'&&!paused[mode]);
   const powerMarker=$('power-marker');
   powerMarker.hidden=mode!=='matter'||!route.power;
-  if(route.power){
-    powerMarker.style.left=route.power.x/grid.width*100+'%';
-    powerMarker.style.top=route.power.y/grid.height*100+'%';
-  }
+  if(route.power)positionMarker(powerMarker,route.power);
   powerMarker.dataset.flow=String(route.open&&powerState==='power'&&!paused[mode]);
   $('power-state').textContent=!route.power?'구리선 위에 발전 단자를 놓아 보세요.':!route.open?'물길을 열면 발전도 연결돼요.':paused[mode]?'발전 실험이 멈췄어요.':({power:'발전 중 · 구리선으로 전기가 흘러요.',still:'물레방아가 돌아가기를 기다려요.',wire:'발전 단자 아래에 구리선을 그려 주세요.'})[powerState]||'발전 연결 준비 중';
   $('place-power').disabled=!linked();
   $('remove-power').disabled=!route.power;
   const pumpMarker=$('pump-marker');
   pumpMarker.hidden=mode!=='matter'||!route.pump;
-  if(route.pump){
-    pumpMarker.style.left=route.pump.x/grid.width*100+'%';
-    pumpMarker.style.top=route.pump.y/grid.height*100+'%';
-  }
+  if(route.pump)positionMarker(pumpMarker,route.pump);
   pumpMarker.dataset.flow=String(route.open&&flowState==='flow'&&!paused[mode]);
   $('place-pump').disabled=!linked();
   $('remove-pump').disabled=!route.pump;
@@ -205,7 +202,7 @@ stage.addEventListener('pointerdown',e=>{
   e.preventDefault();if(placing){savePort(at(e));return;}
   stage.setPointerCapture(e.pointerId);
   const p=at(e),key=selected[mode];mark(p);
-  pointer={id:e.pointerId,p,origin:p,key,erase:e.button===2};heldAt=0;
+  pointer={id:e.pointerId,p,origin:p,key,erase:e.button===2};heldAt=performance.now();
   if(mode==='matter')mix(p,p,pointer.erase);
   else if(key!=='wall')machine(p,p,key);
 });
@@ -398,9 +395,12 @@ async function restore(text){
       return;
     }
     if(o?.version!==1||!Object.hasOwn(titles,o.mode)||!o.state)throw Error('format');
+    const w=o.mode==='matter'?null:await initWorkshop();
+    if(w)w.validate(o.state);
+    else grid.validateAndRead(o.state);
     if(!await replaceConfirm(o.mode))return;
     if(o.mode==='matter'){grid.restore(o.state);restoreSettings(o.settings);}
-    else{ const w=await initWorkshop();w.restore(o.state); }
+    else w.restore(o.state);
     disconnect(o.mode);
     await switchMode(o.mode);titles[mode]=titleOf(o.title);
     $('scene-title').textContent=titles[mode];dirty[mode]=false;status('작품을 불러왔어요.');
