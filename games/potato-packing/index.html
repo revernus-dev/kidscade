@@ -167,15 +167,47 @@ function launch(){
  requestAnimationFrame(animate)
 }
 function fresh(){
- const pair=sprite(s.n%10===9?6:(s.n+s.day-1)%6);
+ const pair=sprite(variety(s.n));
  for(const [g,img] of [[flesh,pair.clean],[skin,pair.raw]]){
   g.clearRect(0,0,900,500);g.drawImage(img,230,70)
  }
  initial=remaining=count();last=null
 }
-function mini(x,y,r){
- c.save();c.translate(x,y);c.rotate(-.24);oval(c,2,4,r,r*.74,'#38230d55');
- c.drawImage(sprite(0).clean,-r*1.12,-r*.9,2.24*r,1.8*r);c.restore()
+// Four columns of 64px cells: seven skins followed by seven peeled varieties.
+const atlas=typeof Image==='function'?new Image():null;
+let atlasReady=false;
+if(atlas){
+atlas.onload=()=>{
+ if(atlas.naturalWidth!==256||atlas.naturalHeight!==256)return;
+ atlasReady=true;drawn=-1;draw()
+};
+atlas.src='harvest.png';
+}
+function basketSpot(i){
+ const slot=i%3,row=Math.floor(i/3);
+ return [797+(slot-1)*(row===0||row===3?34:43)+[0,4,-3,1][row],182+row*38+[4,-2,2][slot]]
+}
+function variety(i){return i%10===9?6:(i+s.day-1)%6}
+function small(g,id,clean,x,y,w,h){
+ if(atlasReady){
+  const cell=id+(clean?7:0);
+  g.drawImage(atlas,cell%4*64,Math.floor(cell/4)*64+7,64,50,x,y,w,h)
+ }else{
+  const pair=sprites.get(id)||sprites.values().next().value;
+  g.drawImage(clean?pair.clean:pair.raw,x,y,w,h)
+ }
+}
+function mini(x,y,r,i=0){
+ const id=variety(i);
+ c.save();c.translate(x,y);c.rotate([-.25,.1,-.08,.23,-.36,.04][i%6]);
+ oval(c,2,4,r,r*.74,'#38230d77');
+ small(c,id,true,-r*1.12,-r*.9,2.24*r,1.8*r);
+ if(id===6){
+  c.fillStyle='#fffbe1';c.beginPath();
+  for(let j=0;j<8;j++){const a=j*Math.PI/4,d=r*(j%2?.1:.4);c.lineTo(-r*.42+Math.cos(a)*d,-r*.4+Math.sin(a)*d)}
+  c.fill()
+ }
+ c.restore()
 }
 function label(t,x,y,size,color='#fff2ce'){c.font='900 '+size+'px system-ui';c.textAlign='center';c.fillStyle=color;c.fillText(t,x,y)}
 // Layer the harvest from the base up. Each finished potato exposes the one below.
@@ -191,12 +223,28 @@ function drawHarvest(){
  if(count!==drawn){
   drawn=count;const g=harvest;g.clearRect(0,0,900,500);
   const oldSeed=seed;seed=987;
+  // Slatted crate under the pile, with a recessed floor and brass fasteners.
+  g.fillStyle='#462713';g.fillRect(0,46,198,371);
+  for(let j=0;j<6;j++){
+   g.fillStyle=j%2?'#784024':'#6a361c';g.fillRect(0,50+60*j,184,56)
+  }
+  for(const y of [41,202,368]){
+   g.fillStyle='#dfa358';g.fillRect(0,y,193,18);
+   g.fillStyle='#9c5929';g.fillRect(0,y+12,193,6)
+  }
+  g.fillStyle='#cd8645';g.fillRect(172,41,22,369);
+  g.fillStyle='#f4bc71';g.fillRect(172,41,4,369);
+  for(const y of [50,210,376])oval(g,184,y,4,4,'#4f3625');
   for(let [x,y,w,a,v] of tubers.slice(0,count)){
    g.save();g.translate(x,y);g.rotate(a);g.scale(w/425,w*(.76+v*.28)/425);g.translate(-450,-245);
    g.shadowColor='#291004b0';g.shadowBlur=6;g.shadowOffsetY=6;
-   g.drawImage(sprite(Math.floor(v*6)).raw,230,70);
+   small(g,Math.floor(v*6),false,230,70,460,360);
    g.restore()
   }
+  g.fillStyle='#663314';g.fillRect(0,395,193,28);
+  g.fillStyle='#e2a05a';g.fillRect(0,391,193,23);
+  g.fillStyle='#ffce81';g.fillRect(0,391,193,4);
+  for(let x of [12,178])oval(g,x,404,4,4,'#633921');
   seed=oldSeed
  }
  c.drawImage(harvest.canvas,0,0)
@@ -219,11 +267,14 @@ function draw(){
  oval(c,797,238,91,111,'#efbd7d');
  for(let j=0;j<36;j++){let t=j*Math.PI/18;oval(c,797+85*Math.cos(t),238+104*Math.sin(t),5,9,'#a65f32',t)}
  oval(c,797,238,84,104,'#512f21');oval(c,797,238,80,101,'#233e38');
- for(let i=0;i<Math.min(s.n-(performance.now()-flight<520?1:0),12);i++)mini(757+i%3*38,185+Math.floor(i/3)*36,23);
+ const landed=s.n-(performance.now()-flight<520?1:0);
+ for(let i=0;i<Math.min(landed,12);i++){
+   mini(...basketSpot(i),24,Math.max(0,landed-12)+i)
+ }
  let t=(performance.now()-flight)/380;
  if(t>=0&&t<520/380){
-   let j=Math.min(11,s.n-1),u=Math.min(1,t);
-   mini(450+(307+j%3*38)*u,238+(185+Math.floor(j/3)*36-238)*u-145*Math.sin(u*Math.PI)-Math.max(0,Math.sin((t-1)*8.53))*14*(t>1),100-77*u);
+   const [bx,by]=basketSpot(Math.min(11,s.n-1)),u=Math.min(1,t);
+   mini(450+(bx-450)*u,238+(by-238)*u-145*Math.sin(u*Math.PI)-Math.max(0,Math.sin((t-1)*8.53))*14*(t>1),100-76*u,s.n-1);
    label(s.n%10===0?'황금 +1':'+1',785,130-60*t,38,'#fff0ab')
  }
  label(s.n+'개',795,390,32);
@@ -247,12 +298,22 @@ function draw(){
  }
  for(let x of [32,416])for(let y of [81,437])oval(c,x,y,4,4,'#563528');
  let cols=Math.max(5,Math.ceil(Math.sqrt(left*1.1))),d=360/cols;
- for(let i=0;i<left;i++)mini(44+d*(i%cols+.5),88+d*(Math.floor(i/cols)+.5),d*.47);
+ for(let i=0;i<left;i++)mini(44+d*(i%cols+.5),88+d*(Math.floor(i/cols)+.5),d*.47,s.put+i);
  for(let i=0;i<Math.min(q,8);i++){c.fillStyle='#e2a860';c.fillRect(470+i*49,84,44,54);c.fillStyle='#85461f';c.fillRect(470+i*49,103,44,6);c.fillStyle='#ffdb91';c.fillRect(487+i*49,84,10,23);label(String(q-Math.min(q,8)+i+1),492+i*49,131,19,'#5b311f')}
  c.fillStyle='#eeb36b';c.fillRect(470,173,400,262);c.fillStyle='#643922';c.fillRect(481,185,378,200);
- for(let i=0;i<s.k;i++){let cols=s.k===9?3:4, row=Math.floor(i/cols),x=670+(i%cols-(Math.min(cols,s.k-cols*row)-1)/2)*90,y=s.k===9?218+row*65:s.k<=4?283:235+row*96;oval(c,x,y,40,s.k===9?29:35,'#412416');if(i<r)mini(x,y,s.k===9?32:37)}
+ // Folded kraft walls and a recessed seam inside the open box.
+ for(const [points,color] of [
+  [[[481,185],[859,185],[839,204],[501,204]],'#874624'],
+  [[[481,185],[501,204],[501,367],[481,385]],'#b36a35'],
+  [[[859,185],[839,204],[839,367],[859,385]],'#9d5428'],
+  [[[481,385],[501,367],[839,367],[859,385]],'#bf773c']]){
+  c.fillStyle=color;c.beginPath();for(const p of points)c.lineTo(...p);c.closePath();c.fill()
+ }
+ c.fillStyle='#562918';c.fillRect(501,282,338,4);
+ c.fillStyle='#ffdba1';c.fillRect(470,173,400,4);
+ for(let i=0;i<s.k;i++){let cols=s.k===9?3:4, row=Math.floor(i/cols),x=670+(i%cols-(Math.min(cols,s.k-cols*row)-1)/2)*90,y=s.k===9?218+row*65:s.k<=4?283:235+row*96;oval(c,x,y,40,s.k===9?29:35,'#412416');if(i<r)mini(x,y,s.k===9?32:37,s.put-r+i)}
  label(Array.from({length:Math.min(6,q)},(_,i)=>(q-Math.min(6,q)+i+1)*s.k).join(' → ')||'한 상자에 '+s.k+'개씩',670,480,25);
- if(drag)mini(drag[0],drag[1],38);
+ if(drag)mini(drag[0],drag[1],38,s.put);
  let u=(performance.now()-sealAt)/320;
  if(q&&u>=0&&u<1){
   c.save();c.translate(670+(492+49*(Math.min(q,8)-1)-670)*u,281-173*u);
