@@ -242,7 +242,7 @@ function check() {
     expect(stand===api.frame('000000000','stand',1),'static cache');
     expect(stand!==api.frame('111111111','stand',0),'public outfit frame');
     expect(stand!==api.frame('000000000','jump',.5),'public jump frame');
-    for(const mode of ['walk','run','attack','hurt','pickup','sit','dead','victory']){
+    for(const mode of ['walk','run','attack','hurt','pickup','sit','dead','victory','smile','surprise','sad']){
       expect(stand!==api.frame('000000000',mode,.25),'dedicated '+mode);
       expect(api.frame(outfit,mode,.25).startsWith('data:image/png'),'extended '+mode);
     }
@@ -338,4 +338,19 @@ test('V4 gait alternates support legs and sleeves independently of waving', () =
   assert.ok(motionPose('jump',1).drop > 0);
   assert.ok(motionPose('jump',4).lift > 0);
   assert.ok(motionPose('jump',7).drop > 0);
+});
+
+test('V4 expressions are transient and distinct from the selected wink', () => {
+  const window = {};
+  const document = {baseURI:'https://example.invalid/', createElement:()=>({})};
+  require('node:vm').runInNewContext(runtimeSource, {window,document,URL});
+  const {motionPose} = window.KidscadeAvatarV4;
+  for (const mode of ['smile','sad','surprise','victory','hurt']) {
+    assert.equal(motionPose(mode,3).mood,mode);
+    assert.equal(motionPose('stand',0).mood,undefined);
+  }
+  assert.equal(motionPose('wink',3).wink,true);
+  assert.equal(motionPose('smile',3).wink,false);
+  assert.equal(motionPose('victory',3).wink,true);
+  for (const mode of ['smile','sad','surprise']) assert.ok(html.includes('value="'+mode+'"'));
 });

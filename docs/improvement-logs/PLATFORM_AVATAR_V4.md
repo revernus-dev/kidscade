@@ -141,3 +141,9 @@
 - 2차 별빛 궤도의 그리기 순서 조정, 숙일 때 망토 길이 보정, 피격 및 줍기 기울기 완화. 줍기 왼쪽 10건 잔존. 3차 등 장식 중심 이동 폭과 숏컷의 옆 쏠림을 줄임.
 - 임시 node edges.cjs 및 node alt.cjs에서 24착장씩 점프·손인사·달리기·피격·줍기·공격 각 1프레임, 총 288건 네 가장자리 알파 10 초과 0건. node showacc.cjs 12착장 전후 비교. 모든 조합과 프레임을 확인한 결과는 아님.
 - tests/avatar-v4.test.cjs에 경계 회귀 검사 추가. node --test tests/avatar-v4.test.cjs 3건 통과, 브라우저 1건은 google-chrome ENOENT로 신규 경계 검사 포함 미실행. 다음은 브라우저와 모바일 실게임에서 긴 머리의 장식 가림 확인. 미병합·미배포.
+
+### 2026-12-28 · 얼굴 표정과 장식 [#887](https://github.com/revernus-dev/kidscade/pull/887)
+
+- 1차 임시 node faces.cjs로 눈 24종과 입·얼굴 장식 조합을 검토. app/features/avatar/avatar-v4-runtime.js에서 윙크 시 선택한 눈 유지, 안경 반사광과 볼 장식 조정. 미소·승리·피격 표정 구분 및 깜짝·시무룩 추가. 임시 node mood.cjs 4가지 코디로 비교.
+- 2차 avatar-v4.html 동작 미리보기에 미소·깜짝·시무룩 연결. node expressions.cjs 0, 8, 16 세 묶음 192회 렌더링. 24개 착장의 표정 전후 얼굴 영역과 저장 코드 일치, 기본형 7종 프레임 PNG 구분 확인. node finalm.cjs 비교 이미지 검토.
+- node --test tests/avatar-v4.test.cjs 4건 통과. 브라우저 1건 google-chrome ENOENT. 다음은 실제 옷장과 게임별 결과 화면 검증. 개별 게임의 표정 호출 변경 및 병합·배포 미실시.

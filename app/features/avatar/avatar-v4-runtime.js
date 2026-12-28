@@ -74,10 +74,10 @@ function extraFace(c,id){
   for(const x of [-94,18]){
    c.save();c.translate(x,-83);
    shape(c,'M-45 -27 Q0 -36 45 -27 L38 9 Q28 47 -20 31 Q-43 26 -45 -27Z',id===9?'#312d52':'#6be4ff55',id===9?'#180f28':'#296985',6);
-   detail(c,'M-32 9 Q-24 35 17 28','#76b9ff77',6);c.strokeStyle='#ffffffad';c.stroke(new Path2D('M-22 2 L-8 -15 M-9 5 L3 -9'));c.restore()
+   detail(c,'M-32 9 Q-24 35 17 28','#76b9ff77',6);c.strokeStyle='#ffffffad';c.stroke(new Path2D('M-30 -7 L-21 -18 M-19 -8 L-11 -18'));c.restore()
   }
  }
- if(id===10)for(const x of [-131,0]){dot(c,x,0,13,'#ff6279',3);dot(c,x-4,2,4,'#ffdfab');gem(c,x,-11,9,'#91d66f')}
+ if(id===10)for(const x of [-133,4]){dot(c,x,2,11,'#ff6279',3);dot(c,x-4,2,4,'#ffdfab');gem(c,x,-7,7,'#91d66f')}
  if(id===11)shape(c,'M9 -10 Q-15 18 8 18 Q27 17 9 -10Z','#72dcff','#357797',3);
  if(id===11)dot(c,6,7,4,'#f4ffff');
  if(id===12)shape(c,'M9 -15 Q-21 6 13 10 Q-22 20 -14 -5 Q-9 -17 9 -15Z','#ffdb6e','#753844',2);
@@ -572,15 +572,15 @@ function facewear(c,id){
    c.beginPath();
    if(id===1)c.arc(x,-82,42,0,7);else c.roundRect(x-45,-116,90,68,14);
    c.fillStyle='#8bd9ff22';c.fill();c.stroke();
-   c.fillStyle='#ffffffbd';c.fillRect(x-24,-107,14,5)
+   c.fillStyle='#ffffffbd';c.fillRect(x-25,-109,13,4);dot(c,x+30,-98,3,'#fff9e5')
   }
  }
- if(id===2){c.translate(39,-36);c.rotate(-.36);shape(c,'M-24 -9 H24 V9 H-24Z','#ffd089','#8b473d',3);c.fillStyle='#fff4c8';c.fillRect(-8,-8,16,16)}
- if(id===3)gem(c,43,-38,23,'#ffdf4d');
+ if(id===2){c.translate(41,-36);c.rotate(-.36);shape(c,'M-24 -9 H24 V9 H-24Z','#ffd089','#8b473d',3);c.fillStyle='#fff4c8';c.fillRect(-8,-8,16,16);for(const x of [-16,16])dot(c,x,0,2,'#ad674b')}
+ if(id===3){gem(c,45,-38,19,'#ffdf4d');dot(c,42,-41,3,'#fffde2')}
  for(const x of [-96,36]){
   c.save();c.translate(x,-39);
-  if(id===4)shape(c,'M0 12 Q-23 -3 -11 -11 Q-5 -15 0 -7 Q7 -16 13 -9 Q20 -1 0 12Z','#f05a79',null);
-  if(id===5)for(const [u,v] of [[-10,0],[1,-6],[9,5]])dot(c,u,v,4.4,'#974629');
+  if(id===4){shape(c,'M0 12 Q-23 -3 -11 -11 Q-5 -15 0 -7 Q7 -16 13 -9 Q20 -1 0 12Z','#f05a79',null);dot(c,-7,-6,3,'#ffded8')}
+  if(id===5)for(const [u,v] of [[-11,0],[0,-5],[10,3],[-3,7]])dot(c,u,v,v===7?2:3.5,'#a45236');
   if(id===6){c.scale(x<0?-1:1,1);c.lineWidth=4;c.stroke(new Path2D('M0 -3 L37 -9 M0 5 L34 13'))}
   c.restore()
  }
@@ -720,8 +720,14 @@ function mouth(c,m){
  if(m)shape(c,'M-60 -39 Q-45 -36 -30 -39 Q-42 -8 -60 -39Z','#ff8883','#932f3c',4);
  else{c.strokeStyle='#b43b42';c.lineWidth=5;c.lineCap='round';c.stroke(new Path2D('M-56 -38 Q-45 -26 -34 -38'))}
 }
-function portrait(c,h,f,m,blink,wink,hatId=0){
- baseHead(c);
+// Keep the selected iris on the open side of a wink.
+function selectedEyes(c,f,blink,wink){
+ if(wink&&!blink&&f>1&&f<16){
+  c.save();c.beginPath();c.rect(-155,-180,110,153);c.clip();
+  selectedEyes(c,f,false,false);c.restore();
+  detail(c,'M-11 -79 Q12 -103 39 -79 M34 -83 L45 -89','#481931',8);
+  return
+ }
  if(f>=16&&!blink)gaze(c,f-16,wink);
  else if(wink||blink||f<2)eyes(c,blink||f===1,wink);
  else if(f===14){c.strokeStyle='#461a2a';c.lineWidth=8;c.stroke(new Path2D('M-110 -99 L-80 -83 L-110 -68 M37 -99 L3 -83 L37 -68'))}
@@ -741,6 +747,46 @@ function portrait(c,h,f,m,blink,wink,hatId=0){
    }
   }
  }
+}
+function expressionEyes(c,f,blink,wink,mood){
+ if(mood==='smile'){
+  detail(c,'M-115 -78 Q-96 -108 -75 -78 M-10 -78 Q16 -111 43 -78','#451832',8)
+ }else if(mood==='hurt'&&blink){
+  detail(c,'M-111 -98 L-79 -83 L-110 -69 M35 -99 L3 -83 L35 -68','#48182e',8)
+ }else if(mood==='sad'){
+  detail(c,'M-112 -90 Q-94 -70 -76 -87 M-10 -87 Q16 -66 39 -91','#48182e',8);
+  detail(c,'M-116 -115 Q-94 -113 -76 -127 M-9 -127 Q11 -112 36 -115','#653242',6)
+ }else if(mood==='surprise'){
+  for(const x of [-94,14]){
+   const r=x<0?23:31;
+   dot(c,x,-84,r,'#fffdf4',5);dot(c,x,-83,12,'#3d1b34');dot(c,x+4,-88,5,'white')
+  }
+ }else selectedEyes(c,f,blink,wink);
+ if(mood==='victory'||mood==='smile'){
+  for(const x of [-97,33]){
+   const glow=c.createRadialGradient(x,-42,0,x,-42,23);
+   glow.addColorStop(0,'#f8547677');glow.addColorStop(1,'#ff89a000');
+   dot(c,x,-42,23,glow)
+  }
+ }
+}
+function expressionMouth(c,m,mood){
+ if(mood==='victory'||mood==='smile'){
+  c.save();c.translate(-44,-36);
+  if(mood==='smile')c.scale(.82,.78);
+  shape(c,'M-24 -10 Q0 -5 24 -10 Q17 18 0 18 Q-18 18 -24 -10Z','#78233e','#86223c',4);
+  shape(c,'M-14 8 Q0 -3 14 8 Q1 23 -14 8Z','#ff9392',null);
+  detail(c,'M-16 -6 Q0 -3 16 -6','#fffbed',5);c.restore();return
+ }
+ if(mood==='hurt'){
+  detail(c,'M-63 -30 L-53 -39 L-44 -33 L-35 -39 L-26 -32','#a12c46',5);return
+ }
+ if(mood==='sad'){
+  detail(c,'M-61 -29 Q-44 -48 -27 -29','#a12c46',5);return
+ }
+ if(mood==='surprise'){
+  dot(c,-44,-35,13,'#7d2844',3);detail(c,'M-50 -29 Q-44 -33 -38 -29','#ff8993',4);return
+ }
  if(m<2)mouth(c,m);
  else{
   c.save();c.translate(-45,-36);c.scale(1.18,1.16);c.lineWidth=5;c.lineCap='round';c.strokeStyle='#ab3748';
@@ -756,6 +802,11 @@ function portrait(c,h,f,m,blink,wink,hatId=0){
   if(m===7){shape(c,'M-4 -1 H14 V6 Q4 19 -4 5Z','#fa8597','#a63845',3);c.stroke(new Path2D('M-15 -4 Q0 4 16 -4'))}
   c.restore()
  }
+}
+function portrait(c,h,f,m,blink,wink,hatId=0,mood=''){
+ baseHead(c);
+ expressionEyes(c,f,blink,wink,mood);
+ expressionMouth(c,m,mood);
  styleHair(c,h,false,hatId)
 }
 // Garments share a waist and move with the same ankle-anchored body transform.
@@ -1106,7 +1157,7 @@ function render(ctx,state,p,shadow=true){
   ctx.save();ctx.translate(lean,neck+11*p.bow);ctx.rotate(-.12*p.bow+(p.tilt||0));
   // Some games use right-facing body coordinates. Mirror both hair layers and headwear together.
   if(p.mirrorHead)ctx.scale(-1,1);
-  if(back)styleHair(ctx,h,true);else{portrait(ctx,h,f,m,p.blink,p.wink,state[6]);facewear(ctx,state[7]);fittedHat(ctx,state[6],h)}ctx.restore()
+  if(back)styleHair(ctx,h,true);else{portrait(ctx,h,f,m,p.blink,p.wink,state[6],p.mood);facewear(ctx,state[7]);fittedHat(ctx,state[6],h)}ctx.restore()
  }
  const backLean=lean*.55;
  ctx.save();ctx.translate(lean,neck);seasonalLayer(ctx,p.seasonGear,false);ctx.restore();
@@ -1212,16 +1263,21 @@ function motionPose(mode,step){
   const hit=[.12,.52,.91,.55,.45,.19,.06,0][step];
   p.raise=hit;p.swing=-.35*hit;p.lean=[0,18,12,-36,-46,-21,-8,0][step];p.tilt=p.lean/360
  }
- else if(mode==='hurt'){p.lean=36*arc;p.tilt=.15*arc;p.blink=step<5;p.drop=17*arc;p.raise=.3*arc}
+ else if(mode==='hurt'){p.mood='hurt';p.lean=36*arc;p.tilt=.15*arc;p.blink=step<5;p.drop=17*arc;p.raise=.3*arc}
  else if(mode==='sit'||mode==='pickup'){
   const sit=mode==='sit',bend=sit?Math.min(1,step/3):arc*arc;
   p.drop=(sit?100:74)*bend;p.fold=bend;p.lean=(sit?-5:-20)*bend;
   p.bow=sit?0:bend;p.tilt=sit?0:-.12*bend;p.swing=.4*bend;p.reach=sit?0:bend
  }
  else if(mode==='dead'||mode==='death'){p.fall=Math.min(1,step/5);p.blink=true;p.bow=.35}
- else if(mode==='victory'){p.raise=1;p.swing=.44*Math.sin(phase*Math.PI*4);p.lift=67*arc;p.wink=true}
+ else if(mode==='victory'){p.mood='victory';p.raise=1;p.swing=.44*Math.sin(phase*Math.PI*4);p.lift=67*arc;p.wink=true}
  else if(mode==='bow'){p.bow=arc*arc}
- else if(mode==='wink'||mode==='smile'){p.wink=step>=2&&step<=5}
+ else if(mode==='wink'){p.wink=step>=2&&step<=5}
+ else if(mode==='smile'||mode==='surprise'||mode==='sad'){
+  p.mood=mode;
+  if(mode==='surprise'){p.lift=24*arc;p.tilt=-.05*arc}
+  if(mode==='sad'){p.bow=.35+.12*arc;p.drop=10*arc}
+ }
 
  return p;
 }
@@ -1229,7 +1285,7 @@ const frameCache=new Map();let scratch=null,output=null;
 function frame(code,mode='stand',time=0,options={}){
  const parts=decode(code);if(!loaded||!parts)return '';
  const name=String(mode||'stand'),seconds=Math.max(0,Number(time)||0);
- const actual=['idle','wave','attack','jump','bow','hurt','pickup','sit','wink','smile','walk','run','dead','death','victory'].includes(name)?name:'stand';
+ const actual=['idle','wave','attack','jump','bow','hurt','pickup','sit','wink','smile','surprise','sad','walk','run','dead','death','victory'].includes(name)?name:'stand';
  const held=['dead','death','sit'].includes(actual);
  const durations={attack:.42,hurt:.29,pickup:.46,dead:.6,death:.6,sit:.45};
  const step=options?.elapsed&&durations[actual]?Math.min(7,Math.floor(seconds*8/durations[actual])):held?7:Math.floor(seconds*(actual==='run'?12:8))%8;
