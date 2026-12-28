@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>키즈케이드 · V5 정면 연구</title>
+<style>
+body{margin:1rem auto;max-width:760px;text-align:center;font-family:system-ui;color:#372334;background:#fffbf1}
+main{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
+canvas{display:block;width:100%;height:auto;background:#fff3e4;border-radius:14px}
+h2{margin:.4rem;font-size:1.2rem}
+</style>
+<h1>V5 정면 연구</h1>
+<p role="status">기본형을 불러오고 있어요.</p>
+<main><h2>V4</h2><h2>V5 시안</h2></main>
+<script src="../../app/features/avatar/avatar-v4-runtime.js"></script>
+<script type="module">
+import {front} from './v5-front.mjs';
+const status=document.querySelector('[role=status]');
+try{
+ const v4=window.KidscadeAvatarV4;
+ await v4.init();
+ for(const i of [0,1])for(const study of [false,true]){
+  const a=document.createElement('canvas');
+  a.width=688;a.height=1080;
+  a.setAttribute('aria-label',[(study?'숲 탐험가':'새싹 숏컷'),(study?'꽃망토':'리본 웨이브')][i]);
+  front(a.getContext('2d'),v4,i,study);
+  document.querySelector('main').append(a)
+ }
+ status.textContent='새싹 숏컷과 리본 웨이브 · 정면 전용 코디 비교'
+}catch(e){status.textContent='원본 이미지를 불러오지 못했어요. 저장소 루트에서 로컬 서버를 실행해 주세요.'}
+</script>
+</html>
