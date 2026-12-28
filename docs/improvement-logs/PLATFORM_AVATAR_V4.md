@@ -114,3 +114,10 @@
 - avatar-v4.html, app/features/avatar/avatar-v4-runtime.js에서 헤어별 장식 보정, 동작 미리보기 및 걷기·달리기·점프·피격·공격·앉기·줍기·쓰러짐·승리 분리. avatar-integration.js와 games/cube3d/cube-architect-avatar.js에서 장비 플래그와 경과 시간 전달. tests/avatar-v4.test.cjs 프레임 구분 검사 추가.
 - 교차 보폭 및 회전 축소 보정. node mock.cjs 임시 모의 캔버스 184칸 × 9동작 × 8시점 호출. node --test tests/accounts.test.mjs tests/chibi-account.test.mjs 19건 통과. 브라우저 및 게임 실플레이 미검증. 장비는 공통 표시만 지원. 다음은 게임별 외형 및 실기기 클리핑 검수.
 - 별도 node motion.cjs와 python audit.py로 도형 8시점 근사 확인 후 만두머리 귀 위치와 줍기 팔 방향 보완. PNG 레이어 생략, 전체 화면 검증과 구분.
+
+## 2026-12-28 · 착용 상태와 동작 개선 [#887](https://github.com/revernus-dev/kidscade/pull/887)
+
+- 공용 V4 아바타에서 의상과 아이템이 어색하게 움직이는 문제를 우선 수정. 8방향 시안은 별도 유지.
+- 1차. 임시 node audit.cjs old 및 node audit.cjs rev1 비교에서 양다리가 함께 기울고 한쪽 팔만 올라가는 문제를 확인. avatar-v4-runtime.js에서 양팔과 소매에 공통 관절 계산 적용. 발이 바닥에 닿는 느낌은 추가 보완 필요.
+- 2차. 지지하는 발의 회전을 고정하고 반대쪽 발을 들어 올림. 점프 준비와 착지, 손인사, 상의와 장갑 및 신발 세부 표현 개선. 임시 node film.cjs로 원본 시트와 @napi-rs/canvas를 사용해 184개 선택지를 하나씩 적용하고 걷기·달리기·점프·손인사 각 2번 프레임 총 736회 렌더링 완료. 대표 착장 4개의 8프레임 수정 전후 비교. 전체 조합 검사는 아님.
+- node --test tests/avatar-v4.test.cjs 4건 중 신규 보행 검사 포함 3건 통과. 브라우저 1건은 google-chrome ENOENT로 실행 실패. 다음은 브라우저에서 손목 경계, 저장 복원, 실제 게임 축소 표시 확인. 병합 및 배포 미실시.
