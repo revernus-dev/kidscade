@@ -9,7 +9,7 @@ const storeKey='kidscade:matter-playground:v1:';
 const data={
   '자연':[['sand','모래','물속에서는 아래로 가라앉아요.'],['soil','흙','흙 위에 씨앗과 물을 놓아 보세요.'],['stone','돌'],['wood','나무'],['plant','풀'],['seed','씨앗','물기 있는 흙에서 싹이 나요.'],['vine','덩굴'],['rainbow','무지개 모래'],['snow','눈'],['ash','재'],['limestone','석회암'],['sandstone','사암'],['slate','점판암'],['marble','대리석']],
   '액체·기체':[['water','물','낮은 곳으로 흐르고 온도에 따라 모습이 바뀌어요.'],['oil','기름','물 위에 떠요.'],['ice','얼음'],['steam','수증기'],['lava','용암','물과 만나면 흑요석, 모래와 만나면 유리가 될 수 있어요.'],['honey','꿀'],['brine','소금물'],['smoke','연기'],['cloud','비구름','시간이 지나면 빗방울이 떨어져요.'],['oxygen','산소'],['co2','이산화탄소'],['salt','소금']],
-  '도구·전기':[['eraser','지우개'],['wall','벽','흐르는 물을 막는 벽을 그려 보세요.'],['heat','데우기','같은 곳을 누르고 있으면 점점 더워져요.'],['cool','식히기'],['fire','불'],['glass','유리'],['metal','철'],['copper','구리선','선을 그려 전구를 연결하고, 선 끝에 전기를 찍어 보세요.'],['bulb','전구'],['spark','전기','구리선 위에 잠깐 찍으면 전기가 흘러요.'],['tin','주석'],['bronze','청동'],['steel','강철'],['gold','금'],['silver','은'],['coal','석탄'],['ironOre','철광석'],['obsidian','흑요석'],['rust','녹']],
+  '도구·전기':[['eraser','지우개'],['wall','벽','흐르는 물을 막는 벽을 그려 보세요.'],['inspect','온도계','재료를 바꾸지 않고 한 곳의 온도와 상태를 관찰해요.','#59e1dd'],['heat','데우기','누르고 있으면 최대 1,800°C까지 가열해요. 철의 녹는점은 1,538°C예요.'],['cool','식히기'],['fire','불'],['glass','유리'],['metal','철'],['copper','구리선','선을 그려 전구를 연결하고, 선 끝에 전기를 찍어 보세요.'],['bulb','전구'],['spark','전기','구리선 위에 잠깐 찍으면 전기가 흘러요.'],['tin','주석'],['bronze','청동'],['steel','강철'],['gold','금'],['silver','은'],['coal','석탄'],['ironOre','철광석'],['obsidian','흑요석'],['rust','녹']],
   '생태계':[['algae','조류','물과 빛이 있는 곳에서 자라요.'],['krill','크릴','물속에 놓으면 조류를 먹어요.'],['ciliate','섬모충','크릴을 먹는 작은 생물이에요.'],['bacillus','분해균','죽은 생물을 분해해요.'],['nutrient','영양분','조류가 자라는 데 쓰여요.']]
 };
 const parts={
@@ -83,7 +83,7 @@ async function switchMode(wanted){
   for(const x of ['matter','mechanics'])$(x).setAttribute('aria-pressed',String(x===mode));
   const m=mode==='matter';
   for(const id of ['sim','glow','settings','brush-row'])$(id).hidden=!m;
-  $('physics').hidden=m;$('probe').textContent='';
+  $('physics').hidden=m;$('probe').textContent='';probePoint=null;
   $('bench-label').textContent=m?'MATERIALS':'WORKSHOP';
   $('bench-title').textContent=m?'어떤 재료를 놓을까요?':'무엇을 만들어 볼까요?';
   $('hint').textContent=m?'물질을 골라 실험판에 손가락으로 그려 보세요.':'물을 붓고 길을 그리거나 블록을 떨어뜨려 보세요.';
@@ -176,13 +176,22 @@ $('flow').onclick=()=>{
   dirty.matter=dirty.mechanics=true;syncRoute();
 };
 
+let probePoint=null,probeTime=0;
+function observe(p){
+  const v=grid.read(p.x,p.y);
+  if(!v)return;
+  const name=v.molten?'녹은 '+(v.metalKey?label(v.metalKey):'금속'):v.name||label(v.key);
+  const point=v.meltPoint?'녹는점 '+v.meltPoint+'°C':({water:'끓는점 100°C',ice:'녹는점 0°C',brine:'모형 끓는점 104°C'})[v.key];
+  const text=[v.id===0?'빈 칸':name,v.phase,v.temp+'°C',point,settings.view==='pressure'?'기압 '+v.pressure:''].filter(Boolean).join(' · ');
+  if($('probe').value!==text)$('probe').value=text;
+}
 function mark(p) {
   cursor.hidden=false;cursor.style.left=(p.x/288*100)+'%';cursor.style.top=(p.y/180*100)+'%';
   const d=mode==='matter'?(+$('brush').value*2+1)/288*100:2;
   cursor.style.width=d+'%';cursor.style.aspectRatio=1;
   if(mode==='matter'){
-    const v=grid.read(p.x,p.y);
-    $('probe').value=v?(v.id===0?'빈 칸':label(v.key))+' · '+v.temp+'°C'+(settings.view==='pressure'?' · 기압 '+v.pressure:''):'';
+    probePoint=p;
+    observe(p);
   }
 }
 function at(e){
@@ -190,6 +199,7 @@ function at(e){
   return {x:clamp((e.clientX-r.left)/r.width*288,288),y:clamp((e.clientY-r.top)/r.height*180,180)};
 }
 function mix(p,q=p,erase=false){
+  if(tool[0]==='inspect'){mark(p);return;}
   grid.paint(erase?'eraser':tool[0],+$('brush').value,q.x,q.y,p.x,p.y);dirty.matter=true;
 }
 const meters=p=>[p.x/18,p.y/18];
@@ -266,6 +276,9 @@ function frame(now){
     const period=1000/(slow>10?30:60),n=Math.floor(acc/period);
     if(!paused[mode]&&n){advanceScene(engine,Math.min(n,2));acc-=n*period;}
     else if(nextStep){advanceScene(engine,1);nextStep=false;acc=0;}
+    if(m&&probePoint&&now-probeTime>=150){
+      observe(probePoint);probeTime=now;
+    }
     if(m)grid.draw(now);else workshop.draw(ghost);
   }
   discoveries.poll(now);
