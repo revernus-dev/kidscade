@@ -6,7 +6,7 @@
 <title>물질 놀이터 | 키즈케이드</title>
 <link rel="stylesheet" href="./style.css?v=elements1">
 <script defer src="../../kidscade-game-sdk.js" data-game-id="matter_playground" data-title="물질 놀이터" data-shell="false"></script>
-<script defer src="./vendor/aether.js?v=salinity1"></script><script type="module" src="./app.mjs?v=salinity1"></script>
+<script defer src="./vendor/aether.js?v=ambient1"></script><script type="module" src="./app.mjs?v=ambient1"></script>
 </head>
 <body data-game-id="matter_playground"><main class="lab">
 <header class="mast"><div><p>키즈케이드 · 자유 실험실</p><h1>물질 놀이터<span>.</span></h1></div>
@@ -38,7 +38,9 @@
 <div class="selection"><strong id="selected"></strong><p id="tip"></p></div>
 <div id="brush-row" class="slider"><label for="brush">붓 크기</label><input id="brush" type="range" min="1" max="15" value="5"><output id="size">5</output></div>
 <details id="settings"><summary>실험 설정</summary>
-<div class="rows"><label>관찰 화면 <select id="view"><option value="normal">그대로</option><option value="heat">온도 보기</option><option value="pressure">기압 보기</option></select></label>
+<div class="rows"><label>관찰 화면 <select id="view"><option value="normal">그대로</option><option value="heat">온도 보기</option><option value="pressure">압력 분포</option></select></label>
+<label>주변 기압 <select id="ambientKPa" aria-describedby="ambient-help"></select></label>
+<small id="ambient-help">실험판 전체의 기압과 물의 끓는점이에요. 압력 분포의 색은 기체가 미는 상대적인 힘을 나타내요.</small>
 <label>중력 <select id="gravity"><option value="down">아래</option><option value="up">위</option><option value="left">왼쪽</option><option value="right">오른쪽</option><option value="none">없음</option></select></label>
 <label>바람 <input id="wind" type="range" min="-100" max="100" value="0"></label>
 <label>햇빛 <input id="sun" type="range" min="0" max="100" value="54"></label></div></details>
