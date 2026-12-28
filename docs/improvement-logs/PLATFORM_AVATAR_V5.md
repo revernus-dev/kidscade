@@ -17,3 +17,10 @@
 - 1차. node turns.cjs 임시 Node Canvas 렌더링에서 뒤쪽 머리카락 회전 기준 오류와 가방 직사각형 경계 확인. 뒷머리와 소품 클리핑 수정.
 - 2차. 새싹 중복과 긴 머리 절단 확인. 원본 머리와 리본을 재사용하고 대각선 경계를 수정. 정면은 기존 front 호출 유지.
 - 3차. node verify-front.cjs 2종 원본 복원 통과, node sheet.cjs 투명 캔버스 16장 고유성 및 가장자리 여백 확인. 실제 브라우저·전체 CI 미검증. 정면과 왼쪽 앞 유사, 대각선 좌우 장식 반전 및 옆모습 단순화가 남음. 움직임 전 방향별 디자인 검토 필요. 미병합·미배포.
+
+## 2026-12-28 · 방향별 자체 검토 및 수정
+- chat/v5-front-study / [PR #886](https://github.com/revernus-dev/kidscade/pull/886), 기준 d942ae66. scripts/art/v5-turn.mjs와 이력, 색인 변경. 미병합·미배포.
+- 1차. 이전 앞 대각선은 정면을 압축해 축소 시 구분이 어려웠다. 얼굴과 몸통, 발 깊이, 가방 기준점 분리. 임시 node turns.cjs에서 겹친 손 및 사각 리본 경계 발견.
+- 2차. 가까운 팔 중복 제거, 신발과 소매 및 머리카락 결 추가. 옆모습 끈이 팔 뒤로 사라져 가방이 떠 보였고 꽃 장식이 일부 잘림.
+- 3차. 가방 끈과 꽃 리본을 별도 경로로 그림. node --check scripts/art/v5-turn.mjs, 임시 node turns.cjs, node refined.cjs(16장 여백·고유성), node verify-front.cjs, cmp 정면 2장 일치 통과. node compare-v5.cjs 및 624px 폭 전체 시트 육안 확인.
+- 남은 점. 대각선 얼굴과 천의 음영이 정면보다 단순함. 실제 브라우저와 태블릿·전체 CI 미검증. 게임 및 계정 변경 없음.
