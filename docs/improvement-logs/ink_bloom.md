@@ -25,3 +25,6 @@
 - 모의 Canvas에서 옅은 먹까지 12회 필요해 용량을 줄임. 4방울 뒤 비슷한 농도 도달. 임시 node white.cjs로 동일 경로의 기본/희석/재분쇄 획 렌더 및 PNG 재생 일치 확인.
 - node --test tests/ink-bloom.test.cjs 통과. 붓에 묻히기 전후, 문지르기 뒤 중복 클릭 억제, 이전 획 농도 및 취소 확인. node scripts/chat-quality-report.cjs --game ink_bloom 단일 사본 누락 0.
 - 실기 브라우저 대화창 및 터치, 전체 CI·빌드 미확인. 다음은 태블릿 조작감과 작은 화면 점검.
+
+## 병합 전 검증 · [PR #888](https://github.com/revernus-dev/kidscade/pull/888)
+사용자 병합 요청. 전용 node 테스트 통과. [공통 검사](https://github.com/revernus-dev/kidscade/actions/runs/52308960671)에서 누락된 ink_bloom으로 38번과 929번 실패. 업적 제외 기대 목록과 랭크 검토표에 비경쟁 자유 서화로 등록. 최종 검사와 병합 결과는 PR 참조. 수동 배포 없음.
