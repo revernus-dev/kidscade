@@ -205,3 +205,10 @@
 - 1차 규소 복원과 14개 도구 포함 68/68 통과. 2차 기체 검사 3개 중 2개 통과. 조명 합성 후 색과 원색이 달랐고 질소가 흰색에 가까워짐.
 - 3차 빛의 강도와 색 조정. tests/matter-playground.test.cjs에서 조명 합성 후 색상 차이, 관 분리, 방전 상태 복원·소등과 기체 이동 확인. node --check games/matter-playground/app.mjs 및 node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 71/71 통과.
 - 방전은 전기 도구로 연결된 같은 기체를 밝히는 놀이용 모형. 전압·압력별 실제 스펙트럼이나 반도체 회로는 구현하지 않음. 다음은 모바일 기체관 터치 및 성능 실측. 브라우저 본체 부재로 실제 화면 미검증. 병합·배포 없음.
+
+## 2026-12-29 소금물 농도와 상태 변화 · [PR #890](https://github.com/revernus-dev/kidscade/pull/890)
+
+- 과학적 정확도 개선 요청. vendor/aether.js, app.mjs, index.html에서 소금 한 알의 중복 소비와 결빙 후 소실을 수정. 4단계로 희석·농축·결빙·증발을 표현하고 온도계와 −8°C 비교 예제를 추가. 기존 소금물 저장값 0은 농도 4로 해석.
+- 1차 기존 71개 통과. 신규 실험 중 해동 검사에서 과열로 수증기가 생겨 물 집계가 19/24로 나옴. 2차 얼음과 수증기가 남은 용액으로 소금을 밀어내도록 변경. 가열을 줄인 뒤에도 수증기가 발생해 온도와 상태를 직접 검사함.
+- 3차 해동은 한 번만 가열하고 수증기도 물 집계에 포함한 뒤 해동 중 발생량이 0임을 별도 확인. 얼음이 양의 고온에 머무르지 않도록 융해 판정 수정. node --check 두 스크립트와 node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 75/75 통과. 얼음이 생긴 뒤 남은 소금물이 2에서 4단계로 농축됨을 확인.
+- 참고 https://brineconsulting.com/brine-concentration-table/ . 농도는 상대 단위이며 임계값은 수업용 근사. 연속 농도·공정점·잠열·압력, 전기분해 등 다른 반응에서의 보존은 검증 범위 밖. 다음은 모바일 온도계 확인과 압력 모형 검토. 브라우저 미실행, 병합·배포 없음.
