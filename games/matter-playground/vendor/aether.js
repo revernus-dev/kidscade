@@ -51,6 +51,8 @@
         NUTRIENT=98, ALGAE=99, KRILL=100, CILIATE=101,   // the food web: substrate, producer, grazer, predator
         CORPSE=102, BACILLUS=103, GLOW_KRILL=104, GLOW_CILIATE=105,   // carrion, decomposer, and the two radiation mutants
         ALGAE_SPORE=106, KRILL_CYST=107, CILIATE_CYST=108, SOIL=109;   // refuges: submerged producer seed bank + dormant resting eggs that bridge the bust → sustained oscillation
+  const GRAPHITE=110, NICKEL=111, PLATINUM=112;
+  const NITROGEN=113, NEON=114, ARGON=115, SILICON=116, BRINE_ICE=117, WICK_FLAME=118, WAX=119;
   // (ids 50–57 retired with the old "Circuits" engineering kit — electricity is
   //  kept as a physical phenomenon only: sparks, lightning, charge, glowing bulbs)
 
@@ -72,7 +74,7 @@
     [WATER]:    { name:"Water",  type:LIQUID, d:100, disp:7, c1:[56,140,224], c2:[40,108,196], a:205, k:0.13,
                   trans:[{c:1,t:100,to:STEAM},{c:-1,t:0,to:ICE,p:0.18}] },
     [ICE]:      { name:"Ice",    type:STATIC, d:1e4, c1:[176,224,246], c2:[140,196,224], a:230, k:0.10, base:-12,
-                  trans:[{c:1,t:0,to:WATER,p:0.25}] },
+                  trans:[{c:1,t:0.01,to:WATER}] },
     [SNOW]:     { name:"Snow",   type:POWDER, d:50,  c1:[245,250,255], c2:[214,226,238], k:0.08, base:-3,
                   trans:[{c:1,t:1,to:WATER,p:0.3}] },
     [SALT]:     { name:"Salt",   type:POWDER, d:190, c1:[240,240,246], c2:[206,210,222], k:0.05 },
@@ -84,7 +86,7 @@
     [FIRE]:     { name:"Fire",   type:GAS,    d:1,   c1:[255,230,150], c2:[255,80,24], k:0.2, base:650 },
     [SMOKE]:    { name:"Smoke",  type:GAS,    d:2,   c1:[54,54,62], c2:[28,28,34], a:150, k:0.05 },
     [STEAM]:    { name:"Steam",  type:GAS,    d:3,   c1:[210,218,230], c2:[170,180,196], a:120, k:0.08, base:110,
-                  trans:[{c:-1,t:95,to:WATER,p:0.08}] },   // condense back to water below 95C (raised from 0.02 — the cycle was visibly leaking mass when boiling); the life[] dispersal split still bounds open-air fog
+                  trans:[{c:-1,t:95,to:WATER,p:0.08}] },   // 5°C hysteresis at the selected pressure prevents rapid switching
     [WOOD]:     { name:"Wood",   type:STATIC, d:1e4, c1:[120,79,46], c2:[92,58,32], k:0.02, flam:1,
                   trans:[{c:1,t:255,to:COAL,p:0.05},{c:1,t:250,to:FIRE,p:0.4}] },
     [PLANT]:    { name:"Plant",  type:STATIC, d:1e4, c1:[86,176,74], c2:[54,128,52], k:0.03, flam:1,
@@ -132,8 +134,8 @@
                   trans:[{c:1,t:200,to:FIRE,p:0.4}] },
     [MOLD]:     { name:"Mold",    type:STATIC, d:1e4, c1:[124,150,98], c2:[78,108,70], k:0.04, flam:1,
                   trans:[{c:1,t:165,to:FIRE,p:0.35}] },
-    [BRINE]:    { name:"Brine",   type:LIQUID, d:103, disp:6, c1:[72,150,168], c2:[48,116,150], a:205, k:0.12,
-                  trans:[{c:-1,t:-12,to:ICE,p:0.18}] },
+    [BRINE]:    { name:"Brine",   type:LIQUID, d:103, disp:6, c1:[72,150,168], c2:[48,116,150], a:205, k:0.12 },
+    [BRINE_ICE]:{ name:"Frozen brine",type:STATIC,d:1e4,c1:[194,244,237],c2:[134,197,206],k:0.10 },
     [CINNABAR]: { name:"Cinnabar",type:POWDER, d:216, c1:[202,42,46], c2:[150,24,30], k:0.06 },
     [LIMESTONE]:{ name:"Limestone",type:STATIC,d:1e4, c1:[216,212,198], c2:[178,174,160], k:0.05 },
     [QUICKLIME]:{ name:"Quicklime",type:POWDER, d:200, c1:[240,238,230], c2:[208,206,196], k:0.06 },
@@ -189,6 +191,15 @@
     [GLOW_CILIATE]:{ name:"Glow Ciliate",type:POWDER, d:104, a:230, c1:[255,120,200], c2:[190,70,150], k:0.05, emit:0.3 },
     [ALGAE_SPORE]: { name:"Algae Spore", type:STATIC, d:1e4, c1:[120,170,110], c2:[72,120,80], k:0.04, flam:1, emit:0, trans:[{c:1,t:160,to:FIRE,p:0.35}] },   // submerged grazer-proof producer seed bank
     [KRILL_CYST]:  { name:"Krill Cyst",  type:POWDER, d:94,  c1:[150,140,96], c2:[110,100,64], k:0.05 },     // dormant resting egg (drifts, d just under krill)
+    [NITROGEN]: { name:"Nitrogen",type:GAS,d:2.8,c1:[182,201,248],c2:[118,133,184],a:92,k:0.05 },
+    [NEON]:     { name:"Neon",type:GAS,d:2,c1:[255,195,156],c2:[216,118,91],a:92,k:0.05 },
+    [ARGON]:    { name:"Argon",type:GAS,d:4,c1:[192,168,255],c2:[126,121,224],a:92,k:0.05 },
+    [SILICON]:  { name:"Silicon",type:STATIC,d:1e4,c1:[122,141,171],c2:[65,79,110],k:0.4 },
+    [WICK_FLAME]:{ name:"Candle flame",type:STATIC,d:1e4,c1:[255,230,100],c2:[240,80,30],k:0.15,base:620,emit:0.85 },
+    [WAX]:      { name:"Candle",type:STATIC,d:1e4,c1:[255,239,193],c2:[239,183,119],k:0.02 },
+    [GRAPHITE]: { name:"Graphite",type:STATIC,d:1e4,c1:[94,98,112],c2:[47,51,66],k:0.26 },
+    [NICKEL]:   { name:"Nickel",type:STATIC,d:1e4,c1:[203,215,189],c2:[125,145,119],k:0.43 },
+    [PLATINUM]: { name:"Platinum",type:STATIC,d:1e4,c1:[239,229,255],c2:[177,166,199],k:0.39 },
     [CILIATE_CYST]:{ name:"Ciliate Cyst",type:POWDER, d:102, c1:[150,110,104], c2:[112,72,68], k:0.05 },     // dormant predator cyst
   };
 
@@ -210,6 +221,28 @@
   }
   EMIT[FIRE]=1; EMIT[LAVA]=1;
   COND[EMPTY]=0.04;
+  // Equal mass per occupied cell. Representative specific heat in J/(g·K).
+  // Unlisted game materials use a neutral capacity, never shown as measured data.
+  const specificHeat={
+    [WATER]:4.186,[BRINE]:3.7,[ICE]:2.09,[SNOW]:2.09,[BRINE_ICE]:2.2,
+    [SAND]:0.83,[STONE]:0.79,[GLASS]:0.84,[WOOD]:1.7,[OIL]:2,
+    [COPPER]:0.387,[METAL]:0.45,[STEEL]:0.49,[SILVER]:0.235,[GOLD]:0.129,
+    [NICKEL]:0.44,[PLATINUM]:0.133,[SILICON]:0.71,[TIN]:0.23
+  };
+  const capacity=new Float64Array(MAXID).fill(1);
+  for(const id of Object.keys(specificHeat))capacity[id]=specificHeat[id];
+  // Compressed conductivities for classroom time scales, not SI readings.
+  COND[COPPER]=0.75;COND[WOOD]=0.018;COND[SAND]=0.06;COND[WATER]=0.14;
+  const exchange=new Float64Array(MAXID*MAXID);
+  for(let a=0;a<MAXID;a++)for(let b=0;b<MAXID;b++){
+    const ka=COND[a],kb=COND[b];
+    if(!ka||!kb)continue;
+    // Harmonic mean at a shared face. A symmetric cap keeps four faces
+    // within 80% of the smaller heat capacity even for light metals.
+    const conductance=Math.min(2*ka*kb/(ka+kb),0.8* Math.min(capacity[a],capacity[b]));
+    exchange[a*MAXID+b]=conductance/(4*capacity[a]);
+  }
+  WINDF[NITROGEN]=WINDF[NEON]=WINDF[ARGON]=1;
   WINDF[SMOKE]=1; WINDF[STEAM]=1; WINDF[FIRE]=1; WINDF[SNOW]=0.7;
   WINDF[WATER]=0.25; WINDF[OIL]=0.25; WINDF[ACID]=0.25;
   WINDF[SAND]=0.08; WINDF[SALT]=0.08; WINDF[GUNPOWDER]=0.08; WINDF[RAINBOW]=0.08; WINDF[COAL]=0.06;
@@ -228,13 +261,14 @@
   CHCOND[PLASMA]=1;   // an ionised arc conducts current
   BASET[PLASMA]=1100;   // a freshly-PAINTED plasma is white-hot but below IGNITE_T so it can't seed ionisation (the gate also excludes plasma outright)
   WINDF[PLASMA]=1; WINDF[HELIUM]=1.4;   // both drift on wind; helium (lightest gas) most of all
+  CHCOND[GRAPHITE]=CHCOND[NICKEL]=CHCOND[PLATINUM]=1;
   CHCOND[MOLTEN_METAL]=1; CHCOND[COPPER]=1; CHCOND[TIN]=1; CHCOND[BRONZE]=1; CHCOND[STEEL]=1; CHCOND[SILVER]=1; CHCOND[TINPEST]=1; CHCOND[ALUMINUM]=1;
   WINDF[TINPEST]=0.06; WINDF[ALUMINUM]=0.045;
   // Forge & foundry lookups: each solid metal's melting point, the temperature a fresh melt is seeded at,
   // and the recipe ids fired when it melts / casts. Casting back is keyed by life[] (the remembered metal).
-  const MELT_PT   = {[METAL]:1538,[GOLD]:1064,[COPPER]:1085,[TIN]:232,[BRONZE]:950,[STEEL]:1390,[SILVER]:962,[ALUMINUM]:660};
-  const MELT_SEED = {[METAL]:1600,[GOLD]:1200,[COPPER]:1200,[TIN]:300,[BRONZE]:1100,[STEEL]:1450,[SILVER]:1100,[ALUMINUM]:760};
-  const MELT_RECIPE = {[METAL]:"iron_melt",[GOLD]:"gold_melt",[COPPER]:"copper_melt",[TIN]:"tin_melt",[BRONZE]:"bronze_melt",[STEEL]:"steel_melt",[SILVER]:"silver_melt",[ALUMINUM]:"aluminum_melt"};
+  const MELT_PT   = {[SILICON]:1414,[NICKEL]:1455,[PLATINUM]:1768,[METAL]:1538,[GOLD]:1064,[COPPER]:1085,[TIN]:232,[BRONZE]:950,[STEEL]:1390,[SILVER]:962,[ALUMINUM]:660};
+  const MELT_SEED = {[SILICON]:1460,[NICKEL]:1500,[PLATINUM]:1800,[METAL]:1600,[GOLD]:1200,[COPPER]:1200,[TIN]:300,[BRONZE]:1100,[STEEL]:1450,[SILVER]:1100,[ALUMINUM]:760};
+  const MELT_RECIPE = {[SILICON]:"silicon_melt",[NICKEL]:"nickel_melt",[PLATINUM]:"platinum_melt",[METAL]:"iron_melt",[GOLD]:"gold_melt",[COPPER]:"copper_melt",[TIN]:"tin_melt",[BRONZE]:"bronze_melt",[STEEL]:"steel_melt",[SILVER]:"silver_melt",[ALUMINUM]:"aluminum_melt"};
   const CAST_RECIPE = {[METAL]:"cast_iron",[GOLD]:"cast_gold"};   // only iron/gold showcase a cast-back recipe; the rest just resolidify
   WINDF[FALLOUT]=0.06;   // contaminated dust settles slowly (neutrons/fuel/rods ignore wind)
   // Fission tuning. Boundedness rests on the invariants (each fission consumes one fuel cell), NOT these numbers —
@@ -300,6 +334,7 @@
   sctx.imageSmoothingEnabled=false; gctx.imageSmoothingEnabled=false;
 
   let SCALE,W,H,N;
+  let airO2,airSeen,airQueue,airClock=0;
   let grid,shade,life,vel,charge,moved,temp,tempB,pres,presB;
   let PLASMA_SRC;   // per-cell: the gas a plasma cell will recombine back into (0 until ionised)
   let dose;         // per-cell radiation dose (Int16; stays 0 for non-organisms) — drives mutation / sickness / sterility. NOT charge[] (propagateCharge would corrupt it)
@@ -325,6 +360,7 @@
     W=w; H=h; N=W*H;
     N8OFF=[-W-1,-W,-W+1,-1,1,W-1,W,W+1];   // 8-neighbour linear offsets for this width (see forN8)
     CARD_OFF=[-W,W,-1,1];                   // 4-cardinal linear offsets for this width (see emptyNeighbor)
+    airO2=new Uint8Array(N).fill(210);airSeen=new Uint8Array(N);airQueue=new Int32Array(N);
     grid=new Uint8Array(N); shade=new Uint8Array(N); life=new Int16Array(N);
     vel=new Float32Array(N); charge=new Int8Array(N); moved=new Uint8Array(N);
     PLASMA_SRC=new Uint8Array(N);
@@ -357,9 +393,10 @@
 
   function defaultLife(m){
     switch(m){
+      case WICK_FLAME: return 2400;
       case FIRE: return 50+(rnd()*60|0);
       case SMOKE: return 110+(rnd()*150|0);
-      case STEAM: return 150+(rnd()*150|0);
+      case STEAM: return 150+(rnd()*150|0); // Keep seeded scene RNG and snapshot field stable. No expiry.
       case FIREWORK: return 18+(rnd()*36|0);
       case COAL: return 480+(rnd()*320|0);
       case HYDROGEN: return 150+(rnd()*120|0);
@@ -373,7 +410,6 @@
       case NEUTRON: return 6+(rnd()*7|0);         // ballistic budget — a neutron travels ~6-12 cells then expires (the keystone life bound)
       case FALLOUT: return 600+(rnd()*400|0);     // fission rubble decays to plain ash after a while
       case PLASMA: return 40+(rnd()*40|0);        // a plasma cell recombines within ~40-80 ticks — the hard upper bound on its life
-      case HELIUM: return 240+(rnd()*200|0);      // inert helium drifts a while then vents to nothing
       case ALGAE: return ALGAE_BUDGET_MIN+(rnd()*ALGAE_BUDGET_RND|0);   // spread budget (~11 spreads), strictly decreasing
       case KRILL: case GLOW_KRILL: return KRILL_START;       // starting energy reserve
       case CILIATE: case GLOW_CILIATE: return CIL_START;
@@ -389,7 +425,13 @@
     PHILOSOPHER,NIGREDO,ALBEDO,CITRINITAS,ALUMINUM,FIREWORK]);
   function allowed(m) { return Number.isInteger(m) && !!M[m] && !BLOCKED.has(m); }
   function convert(i,m){ if(!allowed(m)) m=EMPTY; grid[i]=m; shade[i]=r255(); life[i]=defaultLife(m); vel[i]=0; moved[i]=1; }
-  function spawn(i,m){ convert(i,m); temp[i]=BASET[m]; charge[i]=0; }
+  function spawn(i,m){
+    convert(i,m);temp[i]=BASET[m];charge[i]=0;
+    // Placing inert gas displaces background air once. Pure oxygen is also
+    // tracked as a separate reactive particle, not a second ambient reservoir.
+    if(m===NITROGEN||m===ARGON||m===HELIUM||m===NEON||m===CO2)airO2[i]=0;
+    else if(m===OXYGEN)airO2[i]=AIR;
+  }
   function clearCell(i){ grid[i]=EMPTY; charge[i]=0; vel[i]=0; dose[i]=0; }   // wipe a cell to empty (consumed reactant), zeroing its charge, velocity + radiation dose
 
   function swap(a,b){
@@ -535,12 +577,22 @@
   }
 
   /* ============================ Thermal transitions =============== */
+  // Saturation temperatures rounded to whole °C, NISTIR 5078 table 2.
+  // Ambient absolute pressure is independent of the unitless local force field.
+  const atmospheres=Object.freeze({70:90,101.325:100,150:111,200:120});
+  let ambientKPa=101.325,waterBoil=100;
+  function setAtmosphere(kPa){
+    ambientKPa=Number.isFinite(kPa)&&Object.hasOwn(atmospheres,kPa)?kPa:101.325;
+    waterBoil=atmospheres[ambientKPa];
+    return ambientKPa;
+  }
   function tryThermal(i,m){
     if(!HASTRANS[m]) return false; const tr=TRANS[m];   // flat-array gate — no M[m] dictionary hit per cell
     const t=temp[i];
     for(let k=0;k<tr.length;k++){
       const r=tr[k];
-      if((r.c>0 ? t>=r.t : t<=r.t) && (r.p==null || rnd()<r.p)){
+      const threshold=(m===WATER&&r.to===STEAM)||m===STEAM?r.t+waterBoil-100:r.t;
+      if((r.c>0 ? t>=threshold : t<=threshold) && (r.p==null || rnd()<r.p)){
         convert(i,r.to);
         if(m===LAVA&&r.to===STONE) discoverRecipe("lava_stone");
         if(m===SAND&&r.to===GLASS) discoverRecipe("sand_glass");
@@ -606,29 +658,72 @@
   const Snd={boom(){},zap(){},pop(){}};
 
   /* ============================ Per-material ====================== */
+  // Well-mixed classroom air, in tenths of a percent. Only a path through
+  // faces to the edge vents a chamber. No diagonal leaks through glass.
+  // ACS Flame Out classroom reference. Not a universal fuel-specific limit.
+  const AIR=210,FLAME_LIMIT=160;
+  function airSpace(m){return m===EMPTY||m===WICK_FLAME||TYPE[m]===GAS;}
+  function mixAir(){
+    airSeen.fill(0);
+    for(let start=0;start<N;start++){
+      if(airSeen[start])continue;
+      const m=grid[start];
+      if(m!==FIRE&&m!==WICK_FLAME&&airO2[start]===AIR)continue;
+      if(!airSpace(m)){airO2[start]=AIR;continue;}
+      let end=1,total=0,burning=0,vent=false;
+      airQueue[0]=start;airSeen[start]=1;
+      const visit=j=>{
+        if(!airSeen[j]&&airSpace(grid[j])){airSeen[j]=1;airQueue[end++]=j;}
+      };
+      for(let k=0;k<end;k++){
+        const j=airQueue[k],x=j%W;
+        if(j<W||j>=N-W||x===0||x===W-1)vent=true;
+        total+=airO2[j];
+        if(grid[j]===FIRE||grid[j]===WICK_FLAME)burning++;
+        forCard(j,visit);
+      }
+      const mean=total/end;
+      const loss=burning&&mean>FLAME_LIMIT?Math.max(1,Math.round(85*burning/end)):0;
+      const level=vent?Math.min(AIR,Math.round(mean)+10):
+        Math.max(Math.min(FLAME_LIMIT,Math.round(mean)),Math.round(mean)-loss);
+      for(let k=0;k<end;k++)airO2[airQueue[k]]=level;
+    }
+  }
+  function burnRate(i){return clamp((airO2[i]-FLAME_LIMIT)/(AIR-FLAME_LIMIT),0,1);}
+  function upWick(x,y,i){
+    const rate=burnRate(i);
+    if(!rate||--life[i]<=0){clearCell(i);return;}
+    let wet=false;
+    forCard(i,j=>{if(grid[j]===WATER||grid[j]===BRINE||grid[j]===CO2)wet=true;});
+    if(wet){clearCell(i);return;}
+    applySrc(i,260+360*rate,0.5);
+  }
   function upFire(x,y,i){
-    applySrc(i,650,0.5); heatN(i,18);
+    const rate=burnRate(i);
+    if(!rate){clearCell(i);return;}
+    applySrc(i,260+390*rate,0.5); heatN(i,18*rate);
     // wildfire contagion + combustion air-check, in one neighbour scan
     let air=false, oxy=-1, co2=false, doused=false;
     forN8(x,i,(ni,nm)=>{
       if(nm===WATER){ convert(ni,STEAM); doused=true; return false; }   // water douses the flame and flashes to steam
       if(FLAM[nm] && TYPE[nm]===STATIC){
-        temp[ni]+=42;
-        if(temp[ni]>140 && rnd()<0.07){ convert(ni,FIRE); discoverRecipe("wildfire"); }
+        temp[ni]+=42*rate;
+        if(temp[ni]>140 && rnd()<0.07*rate){ convert(ni,FIRE); discoverRecipe("wildfire"); }
       }
       else if(FLAM[nm] && TYPE[nm]===LIQUID){   // oil/honey: a direct flame lights a fuel pool — rnd-gated (not raw heat) so a slick spreads, doesn't flash over instantly. Bounded: each fuel cell → 1 life-limited FIRE.
-        temp[ni]+=60;
-        if(rnd()<0.1){ convert(ni,FIRE); discoverRecipe("oil_fire"); }
+        temp[ni]+=60*rate;
+        if(rnd()<0.1*rate){ convert(ni,FIRE); discoverRecipe("oil_fire"); }
       }
       if(nm===CO2) co2=true;
       else if(nm===OXYGEN) oxy=ni;
-      else if(nm===EMPTY || TYPE[nm]===GAS) air=true;   // somewhere to draw breath / vent
+      else if(nm===EMPTY||nm===FIRE) air=true;   // somewhere to draw breath / vent
       return false;
     });
     if(doused){ convert(i, rnd()<0.5?SMOKE:EMPTY); discoverRecipe("douse"); return; }   // quenched by water
     if(oxy>=0){ applySrc(i,950,0.25); if(rnd()<0.3){ convert(oxy,CO2); discoverRecipe("combust_o2"); } air=true; }
+    if(!air&&!co2){clearCell(i);return;}
     // CO2 smothers; sealed (no air) suffocates; oxygen sustains; otherwise normal burn
-    life[i] -= co2 ? 6 : (!air ? 4 : (oxy>=0 ? 0 : 1));
+    life[i] -= co2 ? 6 : (oxy>=0 ? 0 : 1+Math.floor(3*(1-rate)));
     if(life[i]<=0){ const r=rnd(); if(r<0.42) convert(i,SMOKE); else if(r<0.53) convert(i,ASH); else grid[i]=EMPTY; return; }  // embers leave a LITTLE ash (it later crumbles away in upAsh) — most just burn out clean
     if(applyPressure(x,y,i,FIRE)) return;
     moveGas(x,y,i,FIRE); applyWind(x,i,FIRE);
@@ -668,7 +763,7 @@
   function upWater(x,y,i){
     let gone=false, metalCell=-1, oxy=false;
     forN8(x,i,(ni,nm)=>{
-      if(nm===SALT && rnd()<0.025){ convert(i,BRINE); grid[ni]=EMPTY; discoverRecipe("brine_dissolve"); gone=true; return true; }  // dissolve salt → brine
+      if(nm===SALT && rnd()<0.025){ dissolve(i,ni); discoverRecipe("brine_dissolve"); gone=true; return true; }  // dissolve salt → brine
       else if(nm===METAL && temp[ni]<120) metalCell=ni;
       else if(nm===OXYGEN) oxy=true;
       return false;
@@ -679,12 +774,12 @@
     moveLiquid(x,y,i,WATER,DISP[WATER]); applyWind(x,i,WATER);
   }
   function upSteam(x,y,i){
-    if(--life[i]<=0){ convert(i, rnd()<0.4?WATER:EMPTY); return; }
+    if(y===0 && rnd()<0.08){ convert(i,EMPTY); return; }
     // the water cycle: vapour touching something cold condenses back to droplets; vapour gathered high & cool gathers into a cloud
     let cold=false, vapour=0;
     forN8(x,i,(ni,nm)=>{ if(nm===ICE||nm===SNOW||temp[ni]<6) cold=true; if(nm===STEAM||nm===CLOUD) vapour++; return false; });
     if(cold && rnd()<0.14){ convert(i,WATER); discoverRecipe("condense"); return; }
-    if(y<(H*0.32) && vapour>=4 && rnd()<0.03){ convert(i,CLOUD); life[i]=2+(rnd()*3|0); discoverRecipe("condense"); return; }   // gathered vapour condenses into a LIGHT cloud (sheds a drop or two — so the cycle conserves, never snowballs)
+    if(y<(H*0.32) && vapour>=4 && rnd()<0.03){ convert(i,CLOUD); life[i]=1; discoverRecipe("condense"); return; } // one drop per vapour cell
     if(applyPressure(x,y,i,STEAM)) return;
     moveGas(x,y,i,STEAM); applyWind(x,i,STEAM);
   }
@@ -740,19 +835,85 @@
     if(tryCraftGunpowder(x,i)) return;
     moveFalling(x,y,i,SALTPETER);
   }
+  // One liquid cell represents a fixed water amount. A painted salt grain
+  // holds four portions. Legacy snapshots used life=0 for a full grain/brine.
+  // Rounded classroom bands, not a continuous phase diagram.
+  const freezeAt=[0,-3,-6,-9,-13],boilAt=units=>waterBoil+units;
+  function saltUnits(i){return life[i]>=1&&life[i]<=4?life[i]:4;}
+  function dissolve(water,salt){
+    const units=saltUnits(salt);
+    convert(water,BRINE);life[water]=units;
+    clearCell(salt);life[salt]=0;
+  }
+  function meltWithSalt(ice,salt){
+    if(temp[ice]<=freezeAt[saltUnits(salt)])return false;
+    dissolve(ice,salt);discoverRecipe("salt_melt");return true;
+  }
   function upSalt(x,y,i){
-    let d=false;
-    forCard(i,(ni)=>{ const nm=grid[ni];
-      if(nm===WATER && rnd()<0.03){ convert(ni,BRINE); grid[i]=EMPTY; discoverRecipe("brine_dissolve"); d=true; }    // dissolves into brine
-      else if((nm===ICE||nm===SNOW) && rnd()<0.05){ convert(ni,BRINE); grid[i]=EMPTY; discoverRecipe("salt_melt"); d=true; }  // freezing-point depression — salt melts ice/snow into brine
+    let used=false;
+    forCard(i,ni=>{
+      if(used)return;
+      const nm=grid[ni];
+      if(nm===WATER&&rnd()<0.03){
+        dissolve(ni,i);discoverRecipe("brine_dissolve");used=true;
+      }else if((nm===ICE||nm===SNOW)&&rnd()<0.05)used=meltWithSalt(ni,i);
+      else if(nm===BRINE&&saltUnits(ni)<4&&rnd()<0.03){
+        const left=saltUnits(i)-1;
+        life[ni]=saltUnits(ni)+1;
+        life[i]=left;
+        if(!left)clearCell(i);
+        used=true;
+      }
     });
-    if(!d) moveFalling(x,y,i,SALT);
+    if(!used)moveFalling(x,y,i,SALT);
+  }
+  function upFrozenBrine(x,y,i){
+    const units=saltUnits(i);
+    if(temp[i]>freezeAt[units]){
+      convert(i,BRINE);life[i]=units;
+    }
+  }
+  // Pure ice and vapour exclude salt. Distribute it into available liquid
+  // first, keeping any remainder as trapped brine or a solid residue.
+  function concentrateNeighbors(i,units){
+    forCard(i,j=>{
+      if(!units||(grid[j]!==WATER&&grid[j]!==BRINE))return;
+      const held=grid[j]===WATER?0:saltUnits(j);
+      const take=Math.min(units,4-held);
+      if(!take)return;
+      if(!held)convert(j,BRINE);
+      life[j]=held+take;units-=take;
+    });
+    return units;
   }
   function upBrine(x,y,i){
-    if(temp[i]>=104 && rnd()<0.05){     // boils dry (slightly above 100° — boiling-point elevation); salt crystallises, water leaves as steam
-      const e=emptyNeighbor(x,i);
-      convert(i,SALT); if(e>=0) spawn(e,STEAM);
-      discoverRecipe("brine_evap"); return;
+    const units=saltUnits(i);
+    if(temp[i]<=freezeAt[units]&&rnd()<0.18){
+      const trapped=concentrateNeighbors(i,units);
+      convert(i,trapped?BRINE_ICE:ICE);
+      if(trapped)life[i]=trapped;
+      return;
+    }
+    if(temp[i]>=boilAt(units)&&rnd()<0.05){
+      const residue=concentrateNeighbors(i,units);
+      if(!residue)convert(i,STEAM);
+      else{
+        const e=emptyNeighbor(x,i);
+        if(e<0){life[i]=residue;return;}
+        convert(i,SALT);life[i]=residue;spawn(e,STEAM);temp[e]=temp[i];
+      }
+      discoverRecipe("brine_evap");return;
+    }
+    if(units>1&&rnd()<0.25){
+      // One random face avoids a directional bias. No salt is created.
+      const side=rnd()*4|0,j=i+CARD_OFF[side];
+      if(j>=0&&j<N&&x+CARD_DX[side]>=0&&x+CARD_DX[side]<W){
+        const other=grid[j]===WATER?0:grid[j]===BRINE?saltUnits(j):4;
+        if(units-other>=2){
+          if(!other)convert(j,BRINE);
+          life[j]=other+1;life[i]=units-1;
+        }
+      }
     }
     // salt water is brutal on iron — it corrodes adjacent metal far faster than fresh water does
     forN8(x,i,(ni,nm)=>{ if(nm===METAL && temp[ni]<120 && rnd()<0.004){ convert(ni,RUST); discoverRecipe("rust"); }
@@ -992,8 +1153,37 @@
     moveGas(x,y,i,PLASMA); applyWind(x,i,PLASMA);
   }
   // Helium is a pure inert SINK — it reacts with nothing, spawns nothing, just drifts up and vents away.
+  // Visual model only: a spark excites one connected pocket, not a circuit.
+  const discharge={ [NEON]:[255,68,20], [ARGON]:[122,68,255], [NITROGEN]:[251,86,178] };
+  const glowTicks=90;
+  let gasQueue;
+  function excitePocket(i,m){
+    if(life[i]===glowTicks)return;
+    if(!gasQueue||gasQueue.length<N)gasQueue=new Int32Array(N);
+    let end=0;
+    const visit=j=>{
+      if(grid[j]!==m||life[j]===glowTicks)return;
+      life[j]=glowTicks;
+      gasQueue[end++]=j;
+    };
+    visit(i);
+    for(let k=0;k<end;k++)forCard(gasQueue[k],visit);
+    renderFull=true;
+  }
+  function upTubeGas(x,y,i,m){
+    if(life[i]>0)life[i]--;
+    if(y===0&&rnd()<0.1){convert(i,EMPTY);return;}
+    if(applyPressure(x,y,i,m))return;
+    if(zeroG)return brownian(x,y,i,m);
+    // Relative to classroom air: neon rises, nitrogen diffuses, argon sinks.
+    if(m===NEON){if(!moveGas(x,y,i,m))applyWind(x,i,m);return;}
+    const [offset,dx,dy]=FALL.str;
+    if(m===ARGON&&rnd()<0.65&&x+dx>=0&&x+dx<W&&y+dy>=0&&y+dy<H&&grid[i+offset]===EMPTY){
+      swap(i,i+offset);return;
+    }
+    if(!brownian(x,y,i,m))applyWind(x,i,m);
+  }
   function upHelium(x,y,i){
-    if(--life[i]<=0){ grid[i]=EMPTY; return; }
     if(y===0 && rnd()<0.25){ grid[i]=EMPTY; return; }   // the lightest gas escapes off the top of the world
     if(applyPressure(x,y,i,HELIUM)) return;
     moveGas(x,y,i,HELIUM); applyWind(x,i,HELIUM);
@@ -1107,15 +1297,18 @@
     moveFalling(x,y,i,SLAKEDLIME);
   }
   function upSnow(x,y,i){
-    applySrc(i,-3,0.2);
-    forCard(i,(ni)=>{ const nm=grid[ni]; if(nm===SALT && rnd()<0.05){ convert(i,BRINE); grid[ni]=EMPTY; discoverRecipe("salt_melt"); } });  // salt melts it too
+    forCard(i,ni=>{
+      if(grid[i]===SNOW&&grid[ni]===SALT&&rnd()<0.05)meltWithSalt(i,ni);
+    });
+    if(grid[i]!==SNOW)return;
     if(rnd()<0.6) moveFalling(x,y,i,SNOW);
     applyWind(x,i,SNOW);
   }
-  function upIce(i){ applySrc(i,-12,0.3);
-    forCard(i,(ni)=>{ const nm=grid[ni];
-      if(nm===WATER && temp[ni]<1 && rnd()<0.05){ convert(ni,ICE); discoverRecipe("freeze"); }   // a frost rim grows into genuinely-cold water
-      else if(nm===SALT && rnd()<0.05){ convert(i,WATER); grid[ni]=EMPTY; discoverRecipe("salt_melt"); }   // salt melts ice
+  function upIce(i){
+    forCard(i,ni=>{
+      if(grid[i]!==ICE)return;
+      if(grid[ni]===WATER&&temp[ni]<0&&rnd()<0.05){convert(ni,ICE);discoverRecipe("freeze");}
+      else if(grid[ni]===SALT&&rnd()<0.05)meltWithSalt(i,ni);
     });
   }
   function upPlant(x,y,i){
@@ -1397,7 +1590,7 @@
       // combustion needs oxygen: sealed away from air the embers just smoulder and die (snuff coals by
       // cutting off air); a pure-oxygen feed makes them blaze hotter and burn to CO2
       let air=false, oxy=-1;
-      forN8(x,i,(ni,nm)=>{ if(nm===OXYGEN) oxy=ni; else if(nm===EMPTY||TYPE[nm]===GAS) air=true; return false; });
+      forN8(x,i,(ni,nm)=>{ if(nm===OXYGEN) oxy=ni; else if((nm===EMPTY||nm===FIRE)&&airO2[ni]>FLAME_LIMIT) air=true; return false; });
       if(oxy>=0) air=true;
       if(air){
         applySrc(i, oxy>=0?780:640, 0.18); heatN(i, oxy>=0?16:12);
@@ -1608,6 +1801,15 @@
     moveGas(x,y,i,HYDROGEN); applyWind(x,i,HYDROGEN);
   }
   function upOxygen(x,y,i){
+    // Resolve contact before ionisation, independent of which cell updates first.
+    // Simplified model: one hot carbon cell + one oxygen cell -> one CO2 cell.
+    if(forN8(x,i,(ni,nm)=>{
+      if(nm!==GRAPHITE||temp[ni]<700)return false;
+      convert(i,CO2);
+      temp[i]=temp[ni];
+      convert(ni,EMPTY);
+      return true;
+    }))return;
     if(--life[i]<=0){ grid[i]=EMPTY; return; }
     if(tryIonise(x,y,i)) return;
     forN8(x,i,(ni,nm)=>{
@@ -1685,7 +1887,7 @@
     let bminx=x,bmaxx=x,bminy=y;
     while(y<H-1 && steps<H){
       const i=y*W+x;
-      temp[i]=Math.max(temp[i], TYPE[grid[i]]===LIQUID?99:420);   // only a flash on water (below boiling) — superheating it flash-boils a steam surge that drives a cloud→lightning→steam feedback which evaporates a whole lake
+      temp[i]=Math.max(temp[i], TYPE[grid[i]]===LIQUID?Math.min(99,waterBoil-1):420);   // only a flash on water (below boiling) — superheating it flash-boils a steam surge that drives a cloud→lightning→steam feedback which evaporates a whole lake
       if((grid[i]===EMPTY || TYPE[grid[i]]===GAS) && rnd()<0.5){   // the bolt tears the air/gas it passes through into a glowing plasma channel
         PLASMA_SRC[i]=(grid[i]===EMPTY?SMOKE:grid[i]); spawn(i,PLASMA); temp[i]=2000; discoverRecipe("lightning_plasma");
       }
@@ -1699,7 +1901,7 @@
       y++; steps++;
       const gi=y*W+x, gm=grid[gi];
       if(gm!==EMPTY && TYPE[gm]!==GAS){
-        temp[gi]=Math.max(temp[gi], TYPE[gm]===LIQUID?99:700);   // a struck water surface flashes, it does NOT flash-boil (the FLAM bonus below still ignites oil; lava stays molten via Math.max)
+        temp[gi]=Math.max(temp[gi], TYPE[gm]===LIQUID?Math.min(99,waterBoil-1):700);   // a struck water surface flashes, it does NOT flash-boil (the FLAM bonus below still ignites oil; lava stays molten via Math.max)
         if((gm===WATER||gm===BRINE) && rnd()<0.3) convert(gi,STEAM);   // a single steam-puff sizzle where the bolt hits water — bounded 1:1, NOT a heat-chain (so it can't feed the cloud→lightning→steam runaway)
         if(FLAM[gm]) temp[gi]+=320;
         if(CHCOND[gm] && gm!==WATER && gm!==BRINE){ charge[gi]=6; markChargeDirty(); }
@@ -1966,12 +2168,12 @@
     nbx0=W;nby0=H;nbx1=-1;nby1=-1;                  // reset accumulator for this frame
   }
   function diffuseCell(x,y,i){
-    const t=temp[i]; let sum=0,cnt=0;
-    if(y>0){sum+=temp[i-W];cnt++;}
-    if(y<H-1){sum+=temp[i+W];cnt++;}
-    if(x>0){sum+=temp[i-1];cnt++;}
-    if(x<W-1){sum+=temp[i+1];cnt++;}
-    let nt=t+(sum/cnt-t)*COND[grid[i]];
+    const t=temp[i],row=grid[i]*MAXID;
+    let nt=t;
+    if(y>0)nt+=(temp[i-W]-t)*exchange[row+grid[i-W]];
+    if(y<H-1)nt+=(temp[i+W]-t)*exchange[row+grid[i+W]];
+    if(x>0)nt+=(temp[i-1]-t)*exchange[row+grid[i-1]];
+    if(x<W-1)nt+=(temp[i+1]-t)*exchange[row+grid[i+1]];
     if(grid[i]===EMPTY) nt+=(AMBIENT-nt)*0.02;
     if(nt!==nt) return AMBIENT;                       // NaN-safe: one bad value must not poison the whole field
     return nt<-60?-60: nt>2200?2200: nt;
@@ -2061,6 +2263,7 @@
   reg(upFall, RAINBOW, SOIL); reg(upSand, SAND);   // SAND split off so it can lithify under burial (RAINBOW must NOT)
   reg(upDrift, RUST); reg(upAsh, ASH);   // ash decays (upAsh); rust is permanent (upDrift)
   reg(upOil, OIL); reg(upSalt, SALT); reg(upSnow, SNOW); reg(upWater, WATER); reg(upAcid, ACID);
+  reg(upWick,WICK_FLAME);
   reg(upLava, LAVA); reg(upFire, FIRE); reg(upSmoke, SMOKE); reg(upSteam, STEAM); reg(upPlant, PLANT);
   reg(upIceCell, ICE); reg(upGunpowder, GUNPOWDER); reg(upCoal, COAL); reg(upFirework, FIREWORK);
   reg(upCloner, CLONER); reg(upVoid, VOID); reg(upMercury, MERCURY); reg(upThermite, THERMITE);
@@ -2068,11 +2271,12 @@
   reg(upCrystal, CRYSTAL); reg(upPhilosopher, PHILOSOPHER); reg(upAqua, AQUA); reg(upHydrogen, HYDROGEN);
   reg(upOxygen, OXYGEN); reg(upCloudRain, CLOUD); reg(upAcidCloudRain, ACIDCLOUD); reg(upAntimatter, ANTIMATTER);
   reg(upSlime, SLIME); reg(upHoney, HONEY); reg(upBulb, BULB); reg(upVine, VINE); reg(upMold, MOLD);
-  reg(upBrine, BRINE); reg(upCinnabar, CINNABAR); reg(upLimestone, LIMESTONE); reg(upQuicklime, QUICKLIME);
+  reg(upFrozenBrine, BRINE_ICE); reg(upBrine, BRINE); reg(upCinnabar, CINNABAR); reg(upLimestone, LIMESTONE); reg(upQuicklime, QUICKLIME);
   reg(upSlakedlime, SLAKEDLIME); reg(upCO2, CO2); reg(upSeed, SEED); reg(upSapling, SAPLING);
   reg(upNigredo, NIGREDO); reg(upAlbedo, ALBEDO); reg(upCitrinitas, CITRINITAS);
   reg(upSodium, SODIUM); reg(upChlorine, CHLORINE); reg(upMagnesium, MAGNESIUM);
-  reg(upMolten, MOLTEN_METAL); reg(upMetalMelt, METAL); reg(upGold, GOLD);
+  reg(upMolten, MOLTEN_METAL); reg(upMetalMelt, METAL, NICKEL, PLATINUM, SILICON);
+  reg(upTubeGas, NITROGEN, NEON, ARGON); reg(upGold, GOLD);
   reg(upCopper, COPPER); reg(upTin, TIN); reg(upTinPest, TINPEST); reg(upBronze, BRONZE);
   reg(upSteel, STEEL); reg(upSilver, SILVER); reg(upAluminum, ALUMINUM);
   reg(upFuel, URANIUM, PLUTONIUM); reg(upNeutron, NEUTRON); reg(upFallout, FALLOUT); reg(upControlRod, CONTROL_ROD);
@@ -2095,6 +2299,7 @@
     if(stormCooldown>0) stormCooldown--;
     if(stormThunderCD>0) stormThunderCD--;
     finalizeBox();
+    if((airClock++&7)===0)mixAir();
     moved.fill(0);
     if(stormCount===0 && stormQ>0) stormQ*=0.96;                  // no cloud → the charge slowly leaks away
     else if(stormCount>0) stormQ+=STORM_BASE;                     // a size-independent floor so even a wisp eventually sparks
@@ -2213,7 +2418,7 @@
   let ppx0=0,ppy0=0,ppx1=-1,ppy1=-1;   // previous frame's particle bounding box
   function markRenderFull(){ renderFull=true; }
   // wipe every field to its empty/ambient default (the canonical "blank canvas" — one source of truth)
-  function clearWorld(){ grid.fill(EMPTY); life.fill(0); charge.fill(0); temp.fill(AMBIENT); vel.fill(0); pres.fill(0); dose.fill(0); PLASMA_SRC.fill(0); pn=0; markRenderFull(); }
+  function clearWorld(){ airO2.fill(AIR);airClock=0;grid.fill(EMPTY); life.fill(0); charge.fill(0); temp.fill(AMBIENT); vel.fill(0); pres.fill(0); dose.fill(0); PLASMA_SRC.fill(0); pn=0; markRenderFull(); }
   function scaleGlow(ge,lf){
     if(!ge||lf>=0.999) return ge;
     if(lf<=0) return 0;
@@ -2256,11 +2461,21 @@
         const c=presRGB(pres[i]); r=c[0];g=c[1];b=c[2];
       } else if(heatMap){
         const c=heatRGB(temp[i]); r=c[0];g=c[1];b=c[2];
+      } else if(m===BRINE){
+        const u=saltUnits(i)/4;
+        r=lerp(56,52,u)|0;g=lerp(140,188,u)|0;b=lerp(224,155,u)|0;
+      } else if(discharge[m]&&life[i]>0){
+        const c=discharge[m],u=Math.min(1,life[i]/24);
+        r=lerp(mat.c1[0],c[0],u)|0;g=lerp(mat.c1[1],c[1],u)|0;b=lerp(mat.c1[2],c[2],u)|0;
+        a=lerp(a,255,u)|0;
       } else if(m===RAINBOW){
         const h=((shade[i]*1.4 + t*40 + i*0.15)%360)/360;
         const c=hsl(h,0.95,0.6); r=c[0];g=c[1];b=c[2];
+      } else if(m===WICK_FLAME){
+        const u=burnRate(i),pulse=0.9+0.1*Math.sin(t*2+yy);
+        r=255;g=(75+155*u*pulse)|0;b=(18+85*u)|0;a=(60+195*u)|0;
       } else if(m===FIRE){
-        const lt=clamp(life[i]/100,0,1), fl=0.85+0.15*Math.sin(t*3+i);
+        const lt=clamp(life[i]/100,0,1)*burnRate(i), fl=0.85+0.15*Math.sin(t*3+i);
         r=(255*fl)|0; g=(lerp(50,235,lt)*fl)|0; b=lerp(8,130,lt*lt);
       } else if(m===PLASMA){
         const fl=0.5+0.5*Math.sin(t*6+i*0.8);   // a fast violet ⇄ white-pink flicker — an electric, ionised look (not white-hot rock)
@@ -2332,7 +2547,8 @@
 
       let ge=0;
       if(!heatMap && !pressureMap){
-        if(EMIT[m]){ let gw=EMIT[m]; if(m===CITRINITAS) gw*=shimmer; ge=(255<<24)|(((b*gw)|0)<<16)|(((g*gw)|0)<<8)|((r*gw)|0); }
+        if(discharge[m]&&life[i]>0)ge=(Math.min(108,life[i]*4)<<24)|(b<<16)|(g<<8)|r;
+        else if(EMIT[m]){ let gw=EMIT[m]; if(m===CITRINITAS) gw*=shimmer; ge=(255<<24)|(((b*gw)|0)<<16)|(((g*gw)|0)<<8)|((r*gw)|0); }
         else if(temp[i]>560){ const gi=clamp((temp[i]-560)/640,0,1); ge=((gi*235|0)<<24)|(b<<16)|(g<<8)|r; }
         else if(charge[i]>0){ const u=(clamp(charge[i]/8,0,1)*255)|0; ge=(u<<24)|(255<<16)|(235<<8)|120; }
         else if(m===ACID){ ge=(120<<24)|(40<<16)|(220<<8)|110; }
@@ -2427,8 +2643,9 @@
     const rad=Math.max(2,brush);
     forDisc(cx,cy,rad,(i,x,y,dd)=>{
       const f=1-Math.sqrt(dd)/(rad+0.001);
-      if(sign>0) temp[i]=Math.min(1500, temp[i]+36*f);
-      else temp[i]=Math.max(-50, temp[i]-32*f);
+      const delta=(sign>0?36:-32)*f/capacity[grid[i]];
+      if(sign>0)temp[i]=Math.max(temp[i],Math.min(1800,temp[i]+delta));
+      else temp[i]=Math.min(temp[i],Math.max(-50,temp[i]+delta));
     });
   }
   function paintDisc(cx,cy,mat){
@@ -2449,7 +2666,8 @@
   function paintSpark(cx,cy){
     let hit=false;
     forDisc(cx,cy,Math.max(2,brush*0.6),(i)=>{ const m=grid[i];
-      if(CHCOND[m]){ charge[i]=6; hit=true; markChargeDirty(); }
+      if(discharge[m]){excitePocket(i,m);hit=true;}
+      else if(CHCOND[m]){ charge[i]=6; hit=true; markChargeDirty(); }
       else if(FLAM[m]){ temp[i]+=120; hit=true; }
     });
     if(!hit){ for(let a=0;a<5;a++){ const ang=rnd()*6.28; addP(cx,cy,Math.cos(ang)*1.2,Math.sin(ang)*1.2,14,180,240,255,KSPARK);} }
@@ -2478,8 +2696,15 @@
     bacillus:BACILLUS,brine:BRINE,obsidian:OBSIDIAN,rust:RUST,ash:ASH,
     vine:VINE,sapling:SAPLING,limestone:LIMESTONE,slate:SLATE,marble:MARBLE,
     tin:TIN,bronze:BRONZE,steel:STEEL,coal:COAL,gold:GOLD,silver:SILVER,
-    ironOre:IRON_ORE,sandstone:SANDSTONE,co2:CO2,oxygen:OXYGEN};
-  const fields=()=>[grid,shade,life,vel,charge,temp,pres,PLASMA_SRC];
+    ironOre:IRON_ORE,sandstone:SANDSTONE,co2:CO2,oxygen:OXYGEN,
+    graphite:GRAPHITE,nickel:NICKEL,platinum:PLATINUM,helium:HELIUM,
+    nitrogen:NITROGEN,neon:NEON,argon:ARGON,silicon:SILICON};
+  // Probe-only names never expand the classroom painting allowlist.
+  const probeKeys=new Map(Object.entries(keys).map(([key,id])=>[id,key]));
+  const byproductNames=new Map([[HYDROGEN,'수소'],[HELIUM,'헬륨'],[PLASMA,'플라스마'],
+    [PATINA,'녹청'],[CUPRITE,'산화 구리(I)'],[TARNISH,'변색된 은'],[QUICKLIME,'생석회'],
+    [SLAKEDLIME,'소석회'],[ALGAE_SPORE,'조류 포자'],[CORPSE,'생물의 잔해']]);
+  const fields=()=>[grid,shade,life,vel,charge,temp,pres,PLASMA_SRC,airO2];
   const pack=arr=>{
     const bytes=new Uint8Array(arr.buffer,arr.byteOffset,arr.byteLength);
     let s='';
@@ -2493,7 +2718,7 @@
     return new ref.constructor(Uint8Array.from(str,c=>c.charCodeAt(0)).buffer);
   };
   Object.defineProperty(window,'MatterGrid',{value:Object.freeze({
-    width:W,height:H,
+    width:W,height:H,atmospheres,setAtmosphere,
     color(key){const c=M[keys[key]]?.c1;return c?'rgb('+c.join(',')+')':'#aebfff';},
     paint(key,r,a,b,c=a,d=b){
       if(!Object.hasOwn(keys,key)||![a,b,c,d,r].every(Number.isFinite)) return;
@@ -2501,10 +2726,25 @@
       brush=clamp(r|0,1,15);
       paintLine(x(a),y(b),x(c),y(d),keys[key]);
     },
+    seedCandle(x,y){
+      if(!Number.isInteger(x)||!Number.isInteger(y)||x<10||x>=W-10||y<54||y>=H)return;
+      for(let dy=0;dy<34;dy++)for(let dx=-9;dx<=9;dx++)spawn((y-dy)*W+x+dx,WAX);
+      for(let dy=34;dy<39;dy++)spawn((y-dy)*W+x,WALL);
+      for(let dy=0;dy<14;dy++){
+        const radius=dy<3?dy+2:Math.floor((14-dy)*0.42);
+        for(let dx=-radius;dx<=radius;dx++)spawn((y-39-dy)*W+x+dx,WICK_FLAME);
+      }
+      expandActive(x-10,y-54,x+10,y);
+    },
     // Exact fills only for small, built-in procedural example scenes.
-    seedRect(key,x,y,w,h){if(!Object.hasOwn(keys,key))return;
+    seedRect(key,x,y,w,h,units=4,initialTemp){if(!Object.hasOwn(keys,key))return;
       const x0=clamp(x|0,0,W), y0=clamp(y|0,0,H),x1=clamp((x+w)|0,x0,W), y1=clamp((y+h)|0,y0,H);
-      for(let j=y0;j<y1;j++) for(let i=x0;i<x1;i++) spawn(j*W+i,keys[key]);
+      for(let j=y0;j<y1;j++) for(let i=x0;i<x1;i++){
+        const slot=j*W+i;
+        spawn(slot,keys[key]);
+        if(key==='brine'&&Number.isInteger(units))life[slot]=clamp(units,1,4);
+        if((key==='brine'||key==='water'||key==='wood'||key==='copper')&&Number.isFinite(initialTemp))temp[slot]=clamp(initialTemp,-50,150);
+      }
       expandActive(x0,y0,x1-1,y1-1);
     },
     clear(){clearWorld(); discoveryQueue.clear(); stormQ=0; stormCount=0; markChargeDirty();},
@@ -2518,7 +2758,14 @@
     read(x,y){
       if(x<0||x>=W||y<0||y>=H)return null;
       const i=(y|0)*W+(x|0);
-      return { id:grid[i], key:Object.keys(keys).find(k=>keys[k]===grid[i]), temp:Math.round(temp[i]), pressure:Math.round(pres[i]),charge:charge[i] };
+      const id=grid[i],molten=id===MOLTEN_METAL;
+      const metal=molten?life[i]:id;
+      const saline=id===BRINE||id===BRINE_ICE,units=saline||id===SALT?saltUnits(i):0;
+      return { id,airPercent:airSpace(id)?airO2[i]/10:null,candleLit:id===WICK_FLAME,ambientKPa,specificHeat:specificHeat[id],saltUnits:units,freezeAt:saline||id===WATER?freezeAt[units]:null,
+        boilAt:saline||id===WATER||id===STEAM?boilAt(units):null,glowing:!!discharge[id]&&life[i]>0,key:probeKeys.get(id),name:id===WICK_FLAME?"촛불":id===WAX?"양초":id===BRINE_ICE?"얼음과 소금물":byproductNames.get(id),molten,
+        metalKey:MELT_PT[metal]?probeKeys.get(metal):undefined,meltPoint:MELT_PT[metal],
+        phase:id===WICK_FLAME||id===EMPTY||id===CLOUD||id===FIRE||id===SMOKE?'':id===PLASMA?'플라스마':['고체','고체','액체','기체'][TYPE[id]],
+        temp:Math.round(temp[i]), pressure:Math.round(pres[i]),charge:charge[i] };
     },
     // Kidscade generator terminal: reuse the engine's existing charge field.
     energizeCopper(x,y){
@@ -2551,8 +2798,9 @@
     snapshot(){return fields().map(pack);},
     validateAndRead(data){
       const refs=fields();
-      if(!Array.isArray(data)||data.length!==refs.length)throw Error('format');
-      const values=refs.map((f,i)=>unpack(data[i],f));
+      if(!Array.isArray(data)||(data.length!==8&&data.length!==refs.length))throw Error('format');
+      const values=refs.map((f,i)=>i===8&&data.length===8?new Uint8Array(N).fill(AIR):unpack(data[i],f));
+      if(values[8].some(v=>v>AIR))throw Error('oxygen');
       if(values[0].some(m=>!allowed(m)||[HEAT,COOL,SPARK].includes(m)) ||
          values[7].some(m=>!allowed(m)) ||
          values[3].some(v=>!Number.isFinite(v)||Math.abs(v)>100) ||

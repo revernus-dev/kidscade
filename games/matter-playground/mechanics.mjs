@@ -237,7 +237,8 @@ export async function makeWorkshop(canvas,engineOptions={}) {
       ctx.fillStyle=k?'#b99cff':'#389ef2cc';
       ctx.beginPath();
       for(let i=0;i<tank.GetParticleCount();i++){
-        if(Number(!!(tank.GetParticleFlags(i)&b.b2_elasticParticle))!==k)continue;
+        const flags=tank.GetParticleFlags(i);
+        if((flags&b.b2_zombieParticle)||Number(!!(flags&b.b2_elasticParticle))!==k)continue;
         const j=offset+i*2,x=b.HEAPF32[j],y=b.HEAPF32[j+1];
         ctx.moveTo(x+.12,y);ctx.arc(x,y,.12,0,Math.PI*2);
       }
@@ -331,12 +332,17 @@ export async function makeWorkshop(canvas,engineOptions={}) {
     const particles=[],groups=[],pos=tank.GetPositionBuffer(),offset=b.getPointer(pos)/4;
     const n=tank.GetParticleCount();
     for(let i=0;i<n;i++){
-      if(tank.GetParticleFlags(i)&b.b2_elasticParticle)continue;
+      if(tank.GetParticleFlags(i)!==0)continue;
       particles.push(b.HEAPF32[offset+2*i],b.HEAPF32[offset+2*i+1]);
     }
     for(let g=tank.GetParticleGroupList();b.getPointer(g);){
       const c=g.GetParticleCount(),start=offset+g.GetBufferIndex()*2,next=g.GetNext();
-      if(c)groups.push(Array.from(b.HEAPF32.subarray(start,start+c*2)));
+      const live=[];
+      for(let i=0;i<c;i++){
+        if(tank.GetParticleFlags(g.GetBufferIndex()+i)&b.b2_zombieParticle)continue;
+        live.push(b.HEAPF32[start+i*2],b.HEAPF32[start+i*2+1]);
+      }
+      if(live.length)groups.push(live);
       forget(g);g=next;
     }
     forget(pos);return {bodies,particles,groups,links:links.map(({A,B,spec})=>{const a=things.indexOf(A),b=things.indexOf(B);return {...spec,a,b,angle:spec.type==='slider'?bodies[b][3]-bodies[a][3]:wrapAngle(spec.angle)};})};

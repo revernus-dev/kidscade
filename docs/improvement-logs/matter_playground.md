@@ -168,3 +168,69 @@
 - 남은 문제: 전체 저장소/전체 CI 및 실제 로비·태블릿 클릭/재접속 검증 미실행. 브라우저 실행 시 Chromium 본체 미존재. 학생 계정 실제 데이터와 운영 D1에는 접근하지 않음. 기존 SP·랭킹·의상 보상 정책 및 CI/배포 설정에 변경 없음.
 - GitHub: topic branch [PR #881](https://github.com/revernus-dev/kidscade/pull/881) 제출 완료; 최초 코드 커밋 `c368ae91c3d3c9248bfe473018698a0bacfb8f24`. CI 미확정, main 병합 및 운영 배포 없음.
 - 다음 계획: CI 및 실제 기기 검증 후 별도 승인 시 병합. 필요 시 안전한 발견 반응 추가와 도감 안내 개선.
+
+## 2026-12-29 물질 보존 및 조작 정교화 · [PR #890](https://github.com/revernus-dev/kidscade/pull/890)
+
+- 요청에 따라 기존 실험판의 물 손실·복제와 삭제 직후 저장을 우선 점검함.
+- 1차 회귀 검사에서 자연 구름 포함 120칸이 122칸으로 증가하고, 막힌 소금물이 사라지고, 이동 처리한 입자가 저장됨. vendor/aether.js에서 수명 삭제를 없애고 상단 8% 이탈, 자연 구름 한 방울, 빈칸 없는 증발 보류 적용. mechanics.mjs에서 삭제 대기 입자를 렌더링과 저장에서 제외. app.mjs와 index.html에서 파일 검증 순서, 단자 좌표, 누름 시점 및 캐시 갱신.
+- 2차 56/58. 분해 도감과 소금물 재가열 검사 실패. 기존 난수 순서를 유지하도록 수증기 초기 필드를 보존하고 소금물 실험은 지속 가열 중 첫 증발을 검사하도록 수정.
+- 3차 실제 삭제 직후 복원과 밀폐 가열 320틱 검사까지 추가. node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 58/58 통과. node --check games/matter-playground/app.mjs 통과. 자연 구름 포함 120칸 유지.
+- 다음 검증은 브라우저 터치·단자 가장자리, 화산섬 및 10만 틱 장기 물 수지. 전체 CI 미확인. 병합·배포·운영 DB 변경 없음.
+
+## 2026-12-29 온도와 관찰 도구 개선 · [PR #890](https://github.com/revernus-dev/kidscade/pull/890)
+
+- 기존 PR에 후속 개선. vendor/aether.js, app.mjs, index.html에서 가열 상한 1800°C, 읽기 전용 온도계, 용융 금속과 부산물 이름 및 상태 표시 추가. lab-v2/world.mjs에서 고온 입자의 상온 수렴, 공간 해시 경계 및 수력 모드 검사 보완.
+- 1차 기존 엔진에서 새 철 용융·돌 냉각 검사 2개 실패. 적용 후 59/60 통과. 수증기가 냉각판에 도달하기 전에 응결함.
+- 2차 수증기 열손실을 낮춰 60/60 통과. 3차 온도계 입력 전후 저장 상태와 변경 표시 검사 추가. node --check games/matter-playground/app.mjs 및 node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 61/61 통과.
+- Chromium 본체 부재로 실제 화면 미확인. 다음은 모바일 온도계와 긴 이름의 줄바꿈 확인. 열손실 계수는 놀이용 근사값. 병합·배포 없음.
+
+## 2026-12-29 원소 주기율표 연동 · [PR #890](https://github.com/revernus-dev/kidscade/pull/890)
+
+- elements.mjs, index.html, style.css, app.mjs에 118종 원소표와 원자번호·기호·한국어 이름 검색, 온도 참고값 및 기존 6개 도구 연결. 그리기는 사용자가 위치를 정하며 관찰 전용 물질과 엔진 제한은 유지. 데이터 출처 및 CC BY-SA 3.0 표시.
+- 1차 모의 DOM에서 선택 유지 검사가 마지막 도구를 은으로 잘못 고정해 실패함. 실제 마지막 선택값을 비교하도록 수정하고 비활성 버튼의 직접 호출도 차단함.
+- 2차 node --check games/matter-playground/app.mjs 및 node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 62/62 통과. 이름·기호·좌표 중복, 6종 실제 그리기와 금속 5종 녹는점 일치 확인.
+- Chromium 실행 파일이 없어 실제 모바일 화면 미검증. 다음은 가로 스크롤, 선택 후 포커스, 검색 키보드 확인. 병합·배포 없음.
+
+## 2026-12-29 실험 가능한 원소 확대 · [PR #890](https://github.com/revernus-dev/kidscade/pull/890)
+
+- 요청 6번 우선 적용. vendor/aether.js, elements.mjs, app.mjs, index.html에서 헬륨·흑연·니켈·백금을 추가해 실험 원소 6종에서 10종으로 확대. 기존 차단 목록 유지. 흑연의 700°C 판정은 놀이용 단순화. 기존 도감 및 업적 수 유지.
+- 1차 tests/matter-playground.test.cjs와 tests/matter-lab-v2.test.mjs 65/66. 고온의 흑연 곁에서 산소의 이온화가 먼저 일어남.
+- 2차 산소 업데이트에서 흑연 접촉을 우선 판정해 66/66 통과. 니켈·백금 용융 상태 저장 및 재응고, 밀폐 헬륨, 흑연과 산소 반응 검증.
+- 3차 비교 예제 2개 추가. node --check games/matter-playground/app.mjs 및 node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 67/67 통과. 헬륨 1680칸 중 500틱 후 840칸 유지.
+- 브라우저 본체 부재로 모바일 예제 조작과 주기율표 줄바꿈 미검증. 다음은 실제 화면 확인과 신규 관찰 도감 검토. 병합·배포 없음.
+
+## 2026-12-29 실험 원소 14종과 빛나는 기체관 · [PR #890](https://github.com/revernus-dev/kidscade/pull/890)
+
+- 원소 확대 요청. vendor/aether.js, elements.mjs, app.mjs, index.html에 질소·네온·아르곤의 이동과 방전 표시, 규소 용융·응고, 주기율표 및 온도계 연동과 기체관 예제를 추가. 기존 차단 목록 유지.
+- 1차 규소 복원과 14개 도구 포함 68/68 통과. 2차 기체 검사 3개 중 2개 통과. 조명 합성 후 색과 원색이 달랐고 질소가 흰색에 가까워짐.
+- 3차 빛의 강도와 색 조정. tests/matter-playground.test.cjs에서 조명 합성 후 색상 차이, 관 분리, 방전 상태 복원·소등과 기체 이동 확인. node --check games/matter-playground/app.mjs 및 node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 71/71 통과.
+- 방전은 전기 도구로 연결된 같은 기체를 밝히는 놀이용 모형. 전압·압력별 실제 스펙트럼이나 반도체 회로는 구현하지 않음. 다음은 모바일 기체관 터치 및 성능 실측. 브라우저 본체 부재로 실제 화면 미검증. 병합·배포 없음.
+
+## 2026-12-29 소금물 농도와 상태 변화 · [PR #890](https://github.com/revernus-dev/kidscade/pull/890)
+
+- 과학적 정확도 개선 요청. vendor/aether.js, app.mjs, index.html에서 소금 한 알의 중복 소비와 결빙 후 소실을 수정. 4단계로 희석·농축·결빙·증발을 표현하고 온도계와 −8°C 비교 예제를 추가. 기존 소금물 저장값 0은 농도 4로 해석.
+- 1차 기존 71개 통과. 신규 실험 중 해동 검사에서 과열로 수증기가 생겨 물 집계가 19/24로 나옴. 2차 얼음과 수증기가 남은 용액으로 소금을 밀어내도록 변경. 가열을 줄인 뒤에도 수증기가 발생해 온도와 상태를 직접 검사함.
+- 3차 해동은 한 번만 가열하고 수증기도 물 집계에 포함한 뒤 해동 중 발생량이 0임을 별도 확인. 얼음이 양의 고온에 머무르지 않도록 융해 판정 수정. node --check 두 스크립트와 node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 75/75 통과. 얼음이 생긴 뒤 남은 소금물이 2에서 4단계로 농축됨을 확인.
+- 참고 https://brineconsulting.com/brine-concentration-table/ . 농도는 상대 단위이며 임계값은 수업용 근사. 연속 농도·공정점·잠열·압력, 전기분해 등 다른 반응에서의 보존은 검증 범위 밖. 다음은 모바일 온도계 확인과 압력 모형 검토. 브라우저 미실행, 병합·배포 없음.
+
+## 2026-12-29 주변 기압과 끓는점 · [PR #890](https://github.com/revernus-dev/kidscade/pull/890)
+
+- vendor/aether.js, app.mjs, index.html에 주변 절대압 설정과 물·소금물 끓음 및 수증기 응결 연동, 작품 설정 복원, 온도계 표시, 비교 예제 추가. 무단위 압력 분포와 주변 기압 구분.
+- 참고 https://www.nist.gov/system/files/documents/srd/NISTIR5078-Tab2.pdf . 주변 기압 70, 101.325, 150, 200 kPa에 물의 끓는점 90, 100, 111, 120°C 적용. 응결은 반복 전환을 막기 위해 5°C 여유를 둠. 소금물의 끓는점 상승은 기존 모형을 유지.
+- 1차 77/78. 응결 대조군에서 105°C가 61°C로 식어 응결함. 2차 두꺼운 벽으로 열손실을 줄이고 전후 105°C 확인. 95·115°C 두 컵으로 구분되지 않던 표준 기압과 150 kPa 비교를 위해 105°C 추가. 관련 검사 3/3 통과.
+- 3차 70 kPa, 92°C의 물과 진한 소금물 비교 추가. node --check games/matter-playground/app.mjs 및 vendor/aether.js 통과. node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 79/79 통과.
+- 다음은 모바일 설정창과 열전달 검토. 실제 브라우저 미실행. 밀폐 용기 내부의 절대압 자동 산출, 잠열, 수증기 분압은 미구현. 병합·배포 없음.
+
+## 2026-12-29 비열과 열전도 비교 · [PR #890](https://github.com/revernus-dev/kidscade/pull/890)
+
+- vendor/aether.js에 19종의 대표 비열 또는 모형 추정치, 같은 질량의 칸에 가하는 가열·냉각량 및 두 재료 경계의 대칭 열 교환 적용. 나머지는 내부 기본값을 사용하며 온도계에 비열 수치는 생략. app.mjs, index.html에 비교 예제 두 개, 같은 열 주기 버튼 및 실시간 두 지점 온도 표시 추가.
+- 1차 77/79. 가열·냉각량 변화로 해동과 분해 관찰 실패. 2차 tests/matter-playground.test.cjs에서 해동 가열을 1회에서 2회, 분해 가열을 16회에서 2회로 조정하고 원래 위치와 판정 유지. 두 검사 통과.
+- 3차 두 예제와 단열된 구리·나무 경계의 열량 수지 검사 추가. 20°C에 같은 열을 준 직후 물 37°C, 모래 107°C. 경계 오른쪽 여섯 번째 칸에서 120틱 후 구리 41°C, 나무 20°C(정수 표시). node --check games/matter-playground/app.mjs 및 node --check games/matter-playground/vendor/aether.js 통과. node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 82/82 통과.
+- 참고 OpenStax University Physics II §1.5, College Physics §14.6, FAA Aviation Weather Handbook의 석영 모래 비열. 열전도 계수는 게임 시간에 맞춘 상대값. 동일 질량 가정, 잠열·상변화·외부 열원까지 포함한 전체 에너지 보존은 범위 밖. 브라우저 실행 파일 부재로 모바일 조작과 화면은 미검증. 다음은 모바일 비교창 확인. 병합·배포 없음.
+
+## 2026-12-29 산소 소모와 촛불 비교 · [PR #890](https://github.com/revernus-dev/kidscade/pull/890)
+
+- 요청에 따라 구현 및 병합 진행. vendor/aether.js, app.mjs, index.html에 연결된 공기 영역별 산소 소모·환기와 촛불 3개 비교 예제 추가. 작은 컵을 열어 타는 동안과 소화 이후의 차이를 관찰. 저장 작품에 산소 필드 추가, 기존 8개 필드 작품은 21%로 시작.
+- 1차 실제 엔진 검사에서 120틱에 열린 곳 21%, 작은 컵 18%, 큰 컵 19.5%. 240틱에 작은 컵만 소화, 440틱에 열린 곳만 연소. 저장·복원 및 작은 컵을 일찍 열면 연소 유지 확인.
+- 2차 불활성 기체를 그렸을 때 공기 치환과 일반 불꽃의 열원·확산·소화 판정 보완. tests/matter-playground.test.cjs에 질소와 일반 화염 대조군 추가. node --check games/matter-playground/app.mjs 및 vendor/aether.js 통과. node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 86/86 통과.
+- 참고 https://www.acs.org/education/whatischemistry/adventures-in-chemistry/experiments/flame-out.html . 공기는 연결된 영역에서 균일 혼합된다고 가정하고 8틱마다 갱신. 촛불의 16% 기준을 일반 화염에도 단순 적용. 정확한 시간·연료별 한계·완전한 연소 생성물 모형은 아님. 모바일 실제 조작은 브라우저 본체 부재로 미검증. 다음은 모바일 가독성 및 성능 확인. 수동 배포 및 D1 변경 없음.
