@@ -3,9 +3,13 @@ const html=require('fs').readFileSync('games/ink-bloom/index.html','utf8')
 test('ink bloom gesture and replay',()=>{
  const ctx=new Proxy({},{get:(o,k)=>o[k]||(()=>{})})
  const canvas={clientWidth:390,clientHeight:660,getContext:()=>ctx,getBoundingClientRect:()=>({left:0,top:0}),setPointerCapture(){}}
- const ui={canvas,'#ink':{value:95},'#dip':{setAttribute(){}},'#level':{style:{setProperty(){}}},'#size':{value:32},'#water':{value:45}}
+ const ui={canvas,'#level':{style:{setProperty(){}}},'#size':{value:32}}
+ function element(){
+   return {style:{},setAttribute(){},close(){},showModal(){},setPointerCapture(){},
+     classList:{add(){},remove(){}},getBoundingClientRect:()=>({left:0,top:0,width:340,height:164})}
+ }
  const run=code=>require('vm').runInContext(code,box)
- const box=require('vm').createContext({document:{querySelector:k=>ui[k]??={selectedIndex:0,style:{}}},devicePixelRatio:1,ResizeObserver:class{observe(){}},setInterval(){},clearInterval(){}})
+ const box=require('vm').createContext({document:{querySelector:k=>ui[k]??=element()},devicePixelRatio:1,ResizeObserver:class{observe(){}},setInterval(){},clearInterval(){}})
  run(html.split('<script>')[1].split('</script>')[0])
  run('fit()')
  function line(dt,pressure){
@@ -28,13 +32,32 @@ test('ink bloom gesture and replay',()=>{
  assert.ok(run('reservoir')<1)
  ui['#dip'].onclick()
  assert.equal(run('reservoir'),1)
- ui['#water'].value=0
- ui['#ink'].value=30
+ const original=run('brush.ink')
+ ui['#openStone'].onclick()
+ for(let i=0;i<8;i++)ui['#pour'].onclick()
+ const pale=run('mixture().ink')
+ assert.ok(pale<original)
+ assert.equal(run('brush.ink'),original)
+ ui['#dip'].onclick()
  line(10)
- assert.equal(run('drying'),null)
- assert.equal(run('strokes.at(-1).ink'),.3)
- assert.equal(run('strokes[0].ink'),.95)
+ assert.equal(run('strokes.at(-1).ink'),pale)
+ assert.ok(run('strokes.at(-1).wet>strokes[0].wet'))
+ const stone=ui['#stone']
+ stone.onpointerdown({pointerId:2,button:0,clientX:40,clientY:84})
+ stone.onpointermove({pointerId:2,clientX:280,clientY:84})
+ stone.onpointerup({pointerId:2})
+ const ground=run('mixture().ink')
+ assert.ok(ground>pale)
+ stone.onclick({detail:1})
+ assert.equal(run('mixture().ink'),ground)
+ stone.onclick({detail:0})
+ assert.ok(run('mixture().ink')>ground)
+ ui['#dip'].onclick()
+ line(10)
+ assert.ok(run('strokes.at(-1).ink')>pale)
  ui['#undo'].onclick()
  assert.equal(run('reservoir'),1)
- assert.doesNotMatch(html,/달밤|낙관|산 능선|mountain|<select/)
+ assert.equal(run('strokes[0].ink'),original)
+ assert.equal(run('strokes.at(-1).ink'),pale)
+ assert.doesNotMatch(html,/묵생|달밤|낙관|산 능선|mountain|<select/)
 })
