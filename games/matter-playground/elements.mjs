@@ -124,11 +124,11 @@ export const elements=[
   ["Og","오가네손",18,7,null,null]
 ];
 
-export const tools={O:'oxygen',Fe:'metal',Cu:'copper',Sn:'tin',Ag:'silver',Au:'gold'};
+export const tools={He:'helium',C:'graphite',Ni:'nickel',Pt:'platinum',O:'oxygen',Fe:'metal',Cu:'copper',Sn:'tin',Ag:'silver',Au:'gold'};
 export function describe(index){
   const [symbol,name,,,melt,boil]=elements[index];
   const degrees=t=>t===null?'—':t+'°C';
-  const note=({He:'보통 기압에서는 얼지 않아요.',C:'보통 기압에서는 고체에서 기체로 바로 변해요.',As:'보통 기압에서 승화해요.',Cu:'실험판에서는 구리선으로 그려요.',O:'실험판에는 산소 분자(O₂)로 놓여요.'})[symbol];
+  const note=({He:'헬륨은 위로 떠요. 천장이 있을 때와 없을 때를 비교해 보세요.',C:'흑연으로 그려요. 실험판에서 700°C 이상인 흑연에 산소가 닿으면 이산화탄소가 돼요.',As:'보통 기압에서 승화해요.',Ni:'철과 나란히 놓고 어느 쪽이 먼저 녹는지 살펴보세요.',Pt:'멈추기를 누르고 충분히 데운 뒤 다시 시작해 보세요.',Cu:'실험판에서는 구리선으로 그려요.',O:'실험판에는 산소 분자(O₂)로 놓여요.'})[symbol];
   return {title:(index+1)+'번 · '+symbol+' '+name,
     values:'녹는점 '+degrees(melt)+' · 끓는점 '+degrees(boil),
     note:note||(tools[symbol]?'실험판에 그린 뒤 온도계로 살펴보세요.':'정보만 볼 수 있는 원소예요.')};
