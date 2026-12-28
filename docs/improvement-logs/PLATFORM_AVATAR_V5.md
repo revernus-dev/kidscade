@@ -1,0 +1,6 @@
+# 공통 아바타 V5 실험판
+- 2026-12-28 · main 75bb4a16 기준 · 이전 개별 로그 없음. chat/avatar-v5-pixel-lab · [PR #885](https://github.com/revernus-dev/kidscade/pull/885) 미병합·미배포.
+- 요청은 게임 변경 전 V5부터 제작. scripts/art/avatar-v5.html, avatar-v5.mjs, tests/avatar-v5-lab.test.mjs 및 이력. V4 코드 수동 입력, 지원하지 않는 부위는 표시하고 기본형 대체. 프로필 저장 및 tod_mot_chatgetda_kkwaekkori 변경 없음.
+- 1차. 48px 2종, 8방향 3동작. 임시 Node Canvas 시안에서 뒷대각선 구별이 어려워 귀와 뒷머리 조정.
+- 2차. node --test tests/avatar-v5-lab.test.mjs 첫 검사 1/2. 대기 변화 부족으로 호흡 높이 조정 후 2/2. 대각선 보폭 축소 후 같은 검사 2/2. 384프레임 그리기 명령의 범위 및 방향 구별 확인. node preview.mjs 임시 렌더링 및 GIF 8프레임 확인. 실제 브라우저 재생 및 전체 CI 미확인.
+- 다음은 실제 브라우저의 코드 입력 및 프레임 재생, 헤어와 장비 추가, 작은 표시 크기의 식별성 검증. 전체 코디 호환과 게임 적용 전 단계.
