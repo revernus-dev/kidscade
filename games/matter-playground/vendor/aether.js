@@ -52,7 +52,7 @@
         CORPSE=102, BACILLUS=103, GLOW_KRILL=104, GLOW_CILIATE=105,   // carrion, decomposer, and the two radiation mutants
         ALGAE_SPORE=106, KRILL_CYST=107, CILIATE_CYST=108, SOIL=109;   // refuges: submerged producer seed bank + dormant resting eggs that bridge the bust → sustained oscillation
   const GRAPHITE=110, NICKEL=111, PLATINUM=112;
-  const NITROGEN=113, NEON=114, ARGON=115, SILICON=116, BRINE_ICE=117;
+  const NITROGEN=113, NEON=114, ARGON=115, SILICON=116, BRINE_ICE=117, WICK_FLAME=118, WAX=119;
   // (ids 50–57 retired with the old "Circuits" engineering kit — electricity is
   //  kept as a physical phenomenon only: sparks, lightning, charge, glowing bulbs)
 
@@ -195,6 +195,8 @@
     [NEON]:     { name:"Neon",type:GAS,d:2,c1:[255,195,156],c2:[216,118,91],a:92,k:0.05 },
     [ARGON]:    { name:"Argon",type:GAS,d:4,c1:[192,168,255],c2:[126,121,224],a:92,k:0.05 },
     [SILICON]:  { name:"Silicon",type:STATIC,d:1e4,c1:[122,141,171],c2:[65,79,110],k:0.4 },
+    [WICK_FLAME]:{ name:"Candle flame",type:STATIC,d:1e4,c1:[255,230,100],c2:[240,80,30],k:0.15,base:620,emit:0.85 },
+    [WAX]:      { name:"Candle",type:STATIC,d:1e4,c1:[255,239,193],c2:[239,183,119],k:0.02 },
     [GRAPHITE]: { name:"Graphite",type:STATIC,d:1e4,c1:[94,98,112],c2:[47,51,66],k:0.26 },
     [NICKEL]:   { name:"Nickel",type:STATIC,d:1e4,c1:[203,215,189],c2:[125,145,119],k:0.43 },
     [PLATINUM]: { name:"Platinum",type:STATIC,d:1e4,c1:[239,229,255],c2:[177,166,199],k:0.39 },
@@ -332,6 +334,7 @@
   sctx.imageSmoothingEnabled=false; gctx.imageSmoothingEnabled=false;
 
   let SCALE,W,H,N;
+  let airO2,airSeen,airQueue,airClock=0;
   let grid,shade,life,vel,charge,moved,temp,tempB,pres,presB;
   let PLASMA_SRC;   // per-cell: the gas a plasma cell will recombine back into (0 until ionised)
   let dose;         // per-cell radiation dose (Int16; stays 0 for non-organisms) — drives mutation / sickness / sterility. NOT charge[] (propagateCharge would corrupt it)
@@ -357,6 +360,7 @@
     W=w; H=h; N=W*H;
     N8OFF=[-W-1,-W,-W+1,-1,1,W-1,W,W+1];   // 8-neighbour linear offsets for this width (see forN8)
     CARD_OFF=[-W,W,-1,1];                   // 4-cardinal linear offsets for this width (see emptyNeighbor)
+    airO2=new Uint8Array(N).fill(210);airSeen=new Uint8Array(N);airQueue=new Int32Array(N);
     grid=new Uint8Array(N); shade=new Uint8Array(N); life=new Int16Array(N);
     vel=new Float32Array(N); charge=new Int8Array(N); moved=new Uint8Array(N);
     PLASMA_SRC=new Uint8Array(N);
@@ -389,6 +393,7 @@
 
   function defaultLife(m){
     switch(m){
+      case WICK_FLAME: return 2400;
       case FIRE: return 50+(rnd()*60|0);
       case SMOKE: return 110+(rnd()*150|0);
       case STEAM: return 150+(rnd()*150|0); // Keep seeded scene RNG and snapshot field stable. No expiry.
@@ -420,7 +425,13 @@
     PHILOSOPHER,NIGREDO,ALBEDO,CITRINITAS,ALUMINUM,FIREWORK]);
   function allowed(m) { return Number.isInteger(m) && !!M[m] && !BLOCKED.has(m); }
   function convert(i,m){ if(!allowed(m)) m=EMPTY; grid[i]=m; shade[i]=r255(); life[i]=defaultLife(m); vel[i]=0; moved[i]=1; }
-  function spawn(i,m){ convert(i,m); temp[i]=BASET[m]; charge[i]=0; }
+  function spawn(i,m){
+    convert(i,m);temp[i]=BASET[m];charge[i]=0;
+    // Placing inert gas displaces background air once. Pure oxygen is also
+    // tracked as a separate reactive particle, not a second ambient reservoir.
+    if(m===NITROGEN||m===ARGON||m===HELIUM||m===NEON||m===CO2)airO2[i]=0;
+    else if(m===OXYGEN)airO2[i]=AIR;
+  }
   function clearCell(i){ grid[i]=EMPTY; charge[i]=0; vel[i]=0; dose[i]=0; }   // wipe a cell to empty (consumed reactant), zeroing its charge, velocity + radiation dose
 
   function swap(a,b){
@@ -647,29 +658,72 @@
   const Snd={boom(){},zap(){},pop(){}};
 
   /* ============================ Per-material ====================== */
+  // Well-mixed classroom air, in tenths of a percent. Only a path through
+  // faces to the edge vents a chamber. No diagonal leaks through glass.
+  // ACS Flame Out classroom reference. Not a universal fuel-specific limit.
+  const AIR=210,FLAME_LIMIT=160;
+  function airSpace(m){return m===EMPTY||m===WICK_FLAME||TYPE[m]===GAS;}
+  function mixAir(){
+    airSeen.fill(0);
+    for(let start=0;start<N;start++){
+      if(airSeen[start])continue;
+      const m=grid[start];
+      if(m!==FIRE&&m!==WICK_FLAME&&airO2[start]===AIR)continue;
+      if(!airSpace(m)){airO2[start]=AIR;continue;}
+      let end=1,total=0,burning=0,vent=false;
+      airQueue[0]=start;airSeen[start]=1;
+      const visit=j=>{
+        if(!airSeen[j]&&airSpace(grid[j])){airSeen[j]=1;airQueue[end++]=j;}
+      };
+      for(let k=0;k<end;k++){
+        const j=airQueue[k],x=j%W;
+        if(j<W||j>=N-W||x===0||x===W-1)vent=true;
+        total+=airO2[j];
+        if(grid[j]===FIRE||grid[j]===WICK_FLAME)burning++;
+        forCard(j,visit);
+      }
+      const mean=total/end;
+      const loss=burning&&mean>FLAME_LIMIT?Math.max(1,Math.round(85*burning/end)):0;
+      const level=vent?Math.min(AIR,Math.round(mean)+10):
+        Math.max(Math.min(FLAME_LIMIT,Math.round(mean)),Math.round(mean)-loss);
+      for(let k=0;k<end;k++)airO2[airQueue[k]]=level;
+    }
+  }
+  function burnRate(i){return clamp((airO2[i]-FLAME_LIMIT)/(AIR-FLAME_LIMIT),0,1);}
+  function upWick(x,y,i){
+    const rate=burnRate(i);
+    if(!rate||--life[i]<=0){clearCell(i);return;}
+    let wet=false;
+    forCard(i,j=>{if(grid[j]===WATER||grid[j]===BRINE||grid[j]===CO2)wet=true;});
+    if(wet){clearCell(i);return;}
+    applySrc(i,260+360*rate,0.5);
+  }
   function upFire(x,y,i){
-    applySrc(i,650,0.5); heatN(i,18);
+    const rate=burnRate(i);
+    if(!rate){clearCell(i);return;}
+    applySrc(i,260+390*rate,0.5); heatN(i,18*rate);
     // wildfire contagion + combustion air-check, in one neighbour scan
     let air=false, oxy=-1, co2=false, doused=false;
     forN8(x,i,(ni,nm)=>{
       if(nm===WATER){ convert(ni,STEAM); doused=true; return false; }   // water douses the flame and flashes to steam
       if(FLAM[nm] && TYPE[nm]===STATIC){
-        temp[ni]+=42;
-        if(temp[ni]>140 && rnd()<0.07){ convert(ni,FIRE); discoverRecipe("wildfire"); }
+        temp[ni]+=42*rate;
+        if(temp[ni]>140 && rnd()<0.07*rate){ convert(ni,FIRE); discoverRecipe("wildfire"); }
       }
       else if(FLAM[nm] && TYPE[nm]===LIQUID){   // oil/honey: a direct flame lights a fuel pool — rnd-gated (not raw heat) so a slick spreads, doesn't flash over instantly. Bounded: each fuel cell → 1 life-limited FIRE.
-        temp[ni]+=60;
-        if(rnd()<0.1){ convert(ni,FIRE); discoverRecipe("oil_fire"); }
+        temp[ni]+=60*rate;
+        if(rnd()<0.1*rate){ convert(ni,FIRE); discoverRecipe("oil_fire"); }
       }
       if(nm===CO2) co2=true;
       else if(nm===OXYGEN) oxy=ni;
-      else if(nm===EMPTY || TYPE[nm]===GAS) air=true;   // somewhere to draw breath / vent
+      else if(nm===EMPTY||nm===FIRE) air=true;   // somewhere to draw breath / vent
       return false;
     });
     if(doused){ convert(i, rnd()<0.5?SMOKE:EMPTY); discoverRecipe("douse"); return; }   // quenched by water
     if(oxy>=0){ applySrc(i,950,0.25); if(rnd()<0.3){ convert(oxy,CO2); discoverRecipe("combust_o2"); } air=true; }
+    if(!air&&!co2){clearCell(i);return;}
     // CO2 smothers; sealed (no air) suffocates; oxygen sustains; otherwise normal burn
-    life[i] -= co2 ? 6 : (!air ? 4 : (oxy>=0 ? 0 : 1));
+    life[i] -= co2 ? 6 : (oxy>=0 ? 0 : 1+Math.floor(3*(1-rate)));
     if(life[i]<=0){ const r=rnd(); if(r<0.42) convert(i,SMOKE); else if(r<0.53) convert(i,ASH); else grid[i]=EMPTY; return; }  // embers leave a LITTLE ash (it later crumbles away in upAsh) — most just burn out clean
     if(applyPressure(x,y,i,FIRE)) return;
     moveGas(x,y,i,FIRE); applyWind(x,i,FIRE);
@@ -1536,7 +1590,7 @@
       // combustion needs oxygen: sealed away from air the embers just smoulder and die (snuff coals by
       // cutting off air); a pure-oxygen feed makes them blaze hotter and burn to CO2
       let air=false, oxy=-1;
-      forN8(x,i,(ni,nm)=>{ if(nm===OXYGEN) oxy=ni; else if(nm===EMPTY||TYPE[nm]===GAS) air=true; return false; });
+      forN8(x,i,(ni,nm)=>{ if(nm===OXYGEN) oxy=ni; else if((nm===EMPTY||nm===FIRE)&&airO2[ni]>FLAME_LIMIT) air=true; return false; });
       if(oxy>=0) air=true;
       if(air){
         applySrc(i, oxy>=0?780:640, 0.18); heatN(i, oxy>=0?16:12);
@@ -2209,6 +2263,7 @@
   reg(upFall, RAINBOW, SOIL); reg(upSand, SAND);   // SAND split off so it can lithify under burial (RAINBOW must NOT)
   reg(upDrift, RUST); reg(upAsh, ASH);   // ash decays (upAsh); rust is permanent (upDrift)
   reg(upOil, OIL); reg(upSalt, SALT); reg(upSnow, SNOW); reg(upWater, WATER); reg(upAcid, ACID);
+  reg(upWick,WICK_FLAME);
   reg(upLava, LAVA); reg(upFire, FIRE); reg(upSmoke, SMOKE); reg(upSteam, STEAM); reg(upPlant, PLANT);
   reg(upIceCell, ICE); reg(upGunpowder, GUNPOWDER); reg(upCoal, COAL); reg(upFirework, FIREWORK);
   reg(upCloner, CLONER); reg(upVoid, VOID); reg(upMercury, MERCURY); reg(upThermite, THERMITE);
@@ -2244,6 +2299,7 @@
     if(stormCooldown>0) stormCooldown--;
     if(stormThunderCD>0) stormThunderCD--;
     finalizeBox();
+    if((airClock++&7)===0)mixAir();
     moved.fill(0);
     if(stormCount===0 && stormQ>0) stormQ*=0.96;                  // no cloud → the charge slowly leaks away
     else if(stormCount>0) stormQ+=STORM_BASE;                     // a size-independent floor so even a wisp eventually sparks
@@ -2362,7 +2418,7 @@
   let ppx0=0,ppy0=0,ppx1=-1,ppy1=-1;   // previous frame's particle bounding box
   function markRenderFull(){ renderFull=true; }
   // wipe every field to its empty/ambient default (the canonical "blank canvas" — one source of truth)
-  function clearWorld(){ grid.fill(EMPTY); life.fill(0); charge.fill(0); temp.fill(AMBIENT); vel.fill(0); pres.fill(0); dose.fill(0); PLASMA_SRC.fill(0); pn=0; markRenderFull(); }
+  function clearWorld(){ airO2.fill(AIR);airClock=0;grid.fill(EMPTY); life.fill(0); charge.fill(0); temp.fill(AMBIENT); vel.fill(0); pres.fill(0); dose.fill(0); PLASMA_SRC.fill(0); pn=0; markRenderFull(); }
   function scaleGlow(ge,lf){
     if(!ge||lf>=0.999) return ge;
     if(lf<=0) return 0;
@@ -2415,8 +2471,11 @@
       } else if(m===RAINBOW){
         const h=((shade[i]*1.4 + t*40 + i*0.15)%360)/360;
         const c=hsl(h,0.95,0.6); r=c[0];g=c[1];b=c[2];
+      } else if(m===WICK_FLAME){
+        const u=burnRate(i),pulse=0.9+0.1*Math.sin(t*2+yy);
+        r=255;g=(75+155*u*pulse)|0;b=(18+85*u)|0;a=(60+195*u)|0;
       } else if(m===FIRE){
-        const lt=clamp(life[i]/100,0,1), fl=0.85+0.15*Math.sin(t*3+i);
+        const lt=clamp(life[i]/100,0,1)*burnRate(i), fl=0.85+0.15*Math.sin(t*3+i);
         r=(255*fl)|0; g=(lerp(50,235,lt)*fl)|0; b=lerp(8,130,lt*lt);
       } else if(m===PLASMA){
         const fl=0.5+0.5*Math.sin(t*6+i*0.8);   // a fast violet ⇄ white-pink flicker — an electric, ionised look (not white-hot rock)
@@ -2645,7 +2704,7 @@
   const byproductNames=new Map([[HYDROGEN,'수소'],[HELIUM,'헬륨'],[PLASMA,'플라스마'],
     [PATINA,'녹청'],[CUPRITE,'산화 구리(I)'],[TARNISH,'변색된 은'],[QUICKLIME,'생석회'],
     [SLAKEDLIME,'소석회'],[ALGAE_SPORE,'조류 포자'],[CORPSE,'생물의 잔해']]);
-  const fields=()=>[grid,shade,life,vel,charge,temp,pres,PLASMA_SRC];
+  const fields=()=>[grid,shade,life,vel,charge,temp,pres,PLASMA_SRC,airO2];
   const pack=arr=>{
     const bytes=new Uint8Array(arr.buffer,arr.byteOffset,arr.byteLength);
     let s='';
@@ -2666,6 +2725,16 @@
       const x=v=>clamp(v|0,0,W-1), y=v=>clamp(v|0,0,H-1);
       brush=clamp(r|0,1,15);
       paintLine(x(a),y(b),x(c),y(d),keys[key]);
+    },
+    seedCandle(x,y){
+      if(!Number.isInteger(x)||!Number.isInteger(y)||x<10||x>=W-10||y<54||y>=H)return;
+      for(let dy=0;dy<34;dy++)for(let dx=-9;dx<=9;dx++)spawn((y-dy)*W+x+dx,WAX);
+      for(let dy=34;dy<39;dy++)spawn((y-dy)*W+x,WALL);
+      for(let dy=0;dy<14;dy++){
+        const radius=dy<3?dy+2:Math.floor((14-dy)*0.42);
+        for(let dx=-radius;dx<=radius;dx++)spawn((y-39-dy)*W+x+dx,WICK_FLAME);
+      }
+      expandActive(x-10,y-54,x+10,y);
     },
     // Exact fills only for small, built-in procedural example scenes.
     seedRect(key,x,y,w,h,units=4,initialTemp){if(!Object.hasOwn(keys,key))return;
@@ -2692,10 +2761,10 @@
       const id=grid[i],molten=id===MOLTEN_METAL;
       const metal=molten?life[i]:id;
       const saline=id===BRINE||id===BRINE_ICE,units=saline||id===SALT?saltUnits(i):0;
-      return { id,ambientKPa,specificHeat:specificHeat[id],saltUnits:units,freezeAt:saline||id===WATER?freezeAt[units]:null,
-        boilAt:saline||id===WATER||id===STEAM?boilAt(units):null,glowing:!!discharge[id]&&life[i]>0,key:probeKeys.get(id),name:id===BRINE_ICE?"얼음과 소금물":byproductNames.get(id),molten,
+      return { id,airPercent:airSpace(id)?airO2[i]/10:null,candleLit:id===WICK_FLAME,ambientKPa,specificHeat:specificHeat[id],saltUnits:units,freezeAt:saline||id===WATER?freezeAt[units]:null,
+        boilAt:saline||id===WATER||id===STEAM?boilAt(units):null,glowing:!!discharge[id]&&life[i]>0,key:probeKeys.get(id),name:id===WICK_FLAME?"촛불":id===WAX?"양초":id===BRINE_ICE?"얼음과 소금물":byproductNames.get(id),molten,
         metalKey:MELT_PT[metal]?probeKeys.get(metal):undefined,meltPoint:MELT_PT[metal],
-        phase:id===EMPTY||id===CLOUD||id===FIRE||id===SMOKE?'':id===PLASMA?'플라스마':['고체','고체','액체','기체'][TYPE[id]],
+        phase:id===WICK_FLAME||id===EMPTY||id===CLOUD||id===FIRE||id===SMOKE?'':id===PLASMA?'플라스마':['고체','고체','액체','기체'][TYPE[id]],
         temp:Math.round(temp[i]), pressure:Math.round(pres[i]),charge:charge[i] };
     },
     // Kidscade generator terminal: reuse the engine's existing charge field.
@@ -2729,8 +2798,9 @@
     snapshot(){return fields().map(pack);},
     validateAndRead(data){
       const refs=fields();
-      if(!Array.isArray(data)||data.length!==refs.length)throw Error('format');
-      const values=refs.map((f,i)=>unpack(data[i],f));
+      if(!Array.isArray(data)||(data.length!==8&&data.length!==refs.length))throw Error('format');
+      const values=refs.map((f,i)=>i===8&&data.length===8?new Uint8Array(N).fill(AIR):unpack(data[i],f));
+      if(values[8].some(v=>v>AIR))throw Error('oxygen');
       if(values[0].some(m=>!allowed(m)||[HEAT,COOL,SPARK].includes(m)) ||
          values[7].some(m=>!allowed(m)) ||
          values[3].some(v=>!Number.isFinite(v)||Math.abs(v)>100) ||
