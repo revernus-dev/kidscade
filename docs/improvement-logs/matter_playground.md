@@ -190,3 +190,11 @@
 - 1차 모의 DOM에서 선택 유지 검사가 마지막 도구를 은으로 잘못 고정해 실패함. 실제 마지막 선택값을 비교하도록 수정하고 비활성 버튼의 직접 호출도 차단함.
 - 2차 node --check games/matter-playground/app.mjs 및 node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 62/62 통과. 이름·기호·좌표 중복, 6종 실제 그리기와 금속 5종 녹는점 일치 확인.
 - Chromium 실행 파일이 없어 실제 모바일 화면 미검증. 다음은 가로 스크롤, 선택 후 포커스, 검색 키보드 확인. 병합·배포 없음.
+
+## 2026-12-29 실험 가능한 원소 확대 · [PR #890](https://github.com/revernus-dev/kidscade/pull/890)
+
+- 요청 6번 우선 적용. vendor/aether.js, elements.mjs, app.mjs, index.html에서 헬륨·흑연·니켈·백금을 추가해 실험 원소 6종에서 10종으로 확대. 기존 차단 목록 유지. 흑연의 700°C 판정은 놀이용 단순화. 기존 도감 및 업적 수 유지.
+- 1차 tests/matter-playground.test.cjs와 tests/matter-lab-v2.test.mjs 65/66. 고온의 흑연 곁에서 산소의 이온화가 먼저 일어남.
+- 2차 산소 업데이트에서 흑연 접촉을 우선 판정해 66/66 통과. 니켈·백금 용융 상태 저장 및 재응고, 밀폐 헬륨, 흑연과 산소 반응 검증.
+- 3차 비교 예제 2개 추가. node --check games/matter-playground/app.mjs 및 node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 67/67 통과. 헬륨 1680칸 중 500틱 후 840칸 유지.
+- 브라우저 본체 부재로 모바일 예제 조작과 주기율표 줄바꿈 미검증. 다음은 실제 화면 확인과 신규 관찰 도감 검토. 병합·배포 없음.
