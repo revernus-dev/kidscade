@@ -273,7 +273,14 @@ test('LiquidFun real WASM: gears, slider, unlink, restore and water packet',asyn
   w.reset();assert.equal(w.info().links,0);
   assert.equal(w.acceptWater(4,4,9),true);
   assert.equal(w.moveWater(4,4,9,()=>true),true);
+  assert.deepEqual(w.snapshot().particles,[]);
   w.advance(1);assert.equal(w.info().particles,0);
+  assert.equal(w.acceptWater(4,4,9),true);
+  w.action("erase",4,4);
+  const erased=w.snapshot();
+  assert.deepEqual(erased.particles,[]);
+  w.restore(erased);
+  assert.equal(w.info().particles,0);
 });
 
 
@@ -447,4 +454,48 @@ test('mounted journal shows real events and synced unlocks and does not report u
   assert.match(elements['discovery-note'].textContent,/계정이 바뀌었어요/);
   const bridge=fs.readFileSync(path.resolve(__dirname,'../index_base.html'),'utf8');
   assert.match(bridge,/activeGameId !== 'matter_playground' \|\| detail\.sourceAccount !== owner\) return/);
+});
+
+function hotChamber(key,x,y,width,height,open=false){
+  const g=makeGrid();
+  g.seedRect('wall',x-1,y-1,width+2,height+2);
+  g.seedRect(key,x,y,width,height);
+  if(open)g.seedRect('eraser',x,0,width,y);
+  const s=Array.from(g.snapshot());
+  const temp=Buffer.from(s[5],'base64');
+  for(let i=0;i<temp.length;i+=4)temp.writeFloatLE(180,i);
+  s[5]=temp.toString('base64');
+  g.restore(s);
+  return g;
+}
+test('sealed hot steam outlasts its former lifetime and open steam escapes',()=>{
+  const closed=hotChamber('steam',80,90,1,1);
+  for(let i=0;i<40;i++){closed.paint('heat',2,80,90);ticks(closed,8);}
+  assert.equal(closed.count('steam'),1);
+  const open=hotChamber('steam',80,0,1,1,true);
+  ticks(open,120);
+  assert.equal(open.count('steam')+open.count('water'),0);
+});
+test('boiling brine needs room for its steam',()=>{
+  const g=hotChamber('brine',80,90,1,1);
+  for(let i=0;i<160;i++){g.paint('heat',2,80,90);ticks(g,1);}
+  assert.equal(g.count('brine'),1);
+  assert.ok(!g.drainDiscoveries().includes('brine_evap'));
+  g.seedRect('eraser',80,89,1,1);
+  for(let i=0;i<160&&!g.count('salt');i++){g.paint('heat',2,80,90);ticks(g,1);}
+  assert.ok(g.drainDiscoveries().includes('brine_evap'));
+  assert.equal(g.count('salt'),1);
+  assert.equal(g.count('steam')+g.count('water'),1);
+});
+test('natural clouds hold one drop per cell, painted clouds retain their rain supply',()=>{
+  const g=hotChamber('steam',50,20,12,10);
+  ticks(g,15);
+  assert.ok(g.count('cloud')>0);
+  assert.equal(g.count('steam')+g.count('cloud')+g.count('water'),120);
+  const painted=makeGrid();
+  painted.seedRect('cloud',50,20,1,1);
+  const cloud=painted.validateAndRead(painted.snapshot())[0][20*g.width+50];
+  const [cells,,life]=g.validateAndRead(g.snapshot());
+  cells.forEach((m,i)=>{if(m===cloud)assert.equal(life[i],1);});
+  assert.ok(painted.validateAndRead(painted.snapshot())[2][20*g.width+50]>=6);
 });
