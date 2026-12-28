@@ -227,3 +227,10 @@
 - tests/achievement-system.test.cjs 해당 판정 구간을 V8 모의 실행해 성공 및 미달 제외 통과. 전체 Node·브라우저 미실행. 다음은 실제 게임에서 challenge_clear 수신 확인. [PR #804](https://github.com/binyoun-cberi/kidscade/pull/804) · feature/avatar-achievement-rewards-phase1 · 미병합·미배포. 실제 옷장 잠금/계정 지급 없음.
 
 - 후속: 7차 CI 버전 불일치로 mot-chatgetda-kkwaekkori.test.cjs의 게임 진입 버전만 v14로 동기화. sim v13 유지.
+
+### 2026-12-28 · 직업 거리 첫 구역 [#889](https://github.com/revernus-dev/kidscade/pull/889)
+
+- 요청은 2.5D 도시에서 직업과 장소로 인물을 추론하는 탐색. main 75bb4a1 기반 chat/oriole-jobs-street. 기존 3D 탐색과 20초 도전 및 보상을 보존하고 index.html·style.css에 별도 입구, street.mjs에 병원·태권도장과 주민 20명, 직업 8종을 구현. 직업 의상은 게임 전용.
+- 1차 임시 node citytest.cjs에서 중앙 나무가 경찰관을 가려 위치 수정. 2차 임시 node play.cjs로 V4 원본과 Node 캔버스, 모의 DOM·시계를 사용해 힌트·오답·5회 정답·재시작·닫기 확인. 3차 node proof.cjs 확대 비교에서 정지 시 보폭이 없어 바지 변환이 누락되는 문제 수정 후 두 스크립트 재실행 통과.
+- node --check street.mjs, node --test tests/kkwaekkori-street.test.cjs 2건 통과. node --test tests/mot-chatgetda-kkwaekkori.test.cjs 36건 통과, 작업 폴더에 표지가 없어 등록 검사 실패. main의 원본 WebP를 로컬에 복원하고 --test-name-pattern="game is registered"로 남은 1건 통과.
+- Chromium 실행 파일이 없어 브라우저와 모바일 터치 미검증. 실제 기기 성능·가림 확인과 생활 동작 확장이 다음 단계. 현 이동은 정해진 보행 구역 안의 경로이며 실내 출입 없음. 점수·업적 추가, 병합·배포·DB 작업 없음.
