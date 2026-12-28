@@ -34,3 +34,17 @@ test('eight directions, pedestrian areas and depth-aware taps',async()=>{
  assert.equal(pick([back,front],front.x,front.y-65),front.person);
  assert.equal(pick([back,front],0,0),undefined)
 });
+
+test('moving residents remain selectable at the center of their sprite',async()=>{
+ const {residents,pose,pick}=await street;
+ for(let seed=1;seed<=20;seed++){
+  let state=seed;
+  const people=residents(()=>((state=state*16807%2147483647)/2147483647));
+  for(let tick=0;tick<160;tick++){
+   const entries=people.map(p=>pose(p,tick/4)).sort((a,b)=>a.y-b.y);
+   for(const e of entries){
+    assert.equal(pick(entries,e.x,e.y-80),e.person,'seed '+seed+' tick '+tick+' resident '+e.person.id)
+   }
+  }
+ }
+});
