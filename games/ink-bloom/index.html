@@ -20,7 +20,7 @@ footer{justify-content:center;gap:8px 16px}input{width:clamp(82px,14vw,180px);ac
 <aside>천천히 누르고, 빠르게 빼 보세요<br>대나무 잎 한 장이 돼요</aside></main>
 <footer>
 <select id="paper" aria-label="종이"><option>한지</option><option>달밤</option></select>
-<select id="brush" aria-label="붓"><option>먹붓</option><option>홍매색</option><option>낙관</option></select>
+<select id="brush" aria-label="붓"><option>먹붓</option><option>홍매색</option><option>낙관</option><option>산 능선</option></select>
 <label>굵기<input id="size" type="range" min="3" max="64" value="32"></label>
 <label>물기<input id="water" type="range" value="45"></label>
 </footer>
@@ -30,6 +30,62 @@ const $=s=>document.querySelector(s)
 const canvas=$('canvas'), ctx=canvas.getContext('2d'), sheet=$('#paper')
 const strokes=[]
 let active=null, scale, ox, oy, width, height, timer
+let drying=null
+// Finish the previous wash before another stroke changes layer order.
+function settle(){
+  if(!drying)return
+  clearInterval(drying.timer)
+  while(drying.pass<7) spread(drying.stroke,++drying.pass)
+  drying.stroke.fibres=[]
+  drying=null
+}
+function spread(s,pass){
+  ctx.save()
+  ctx.fillStyle=s.color
+  ctx.globalAlpha=s.wet*.062*(1-pass/10)
+  ctx.beginPath()
+  for(const f of s.fibres){
+    const reach=pass*.058*s.wet*f.r
+    const x=f.x+reach*f.dx,y=f.y+reach*f.dy
+    const a=f.r*(.24+.026*pass)
+    ctx.moveTo(x+a,y)
+    ctx.ellipse(x,y,a,a*.72,f.angle,0,Math.PI*2)
+  }
+  ctx.fill()
+  ctx.restore()
+}
+function mountain(s){
+  if(s.points.length<2)return
+  let top=height
+  for(const p of s.points)top=Math.min(top,p.y)
+  const base=top+Math.max(60,s.size*5)+height*.2
+  // Fade the ridge ends into the paper, even for right-to-left gestures.
+  ctx.save()
+  const span=Math.abs(s.last.x-s.points[0].x)
+  const feather=Math.max(1,Math.min(span*.22,80))
+  // Align adjacent washes to physical pixels so antialiasing leaves no seams.
+  const {a:ratio,e:offset}=ctx.getTransform()
+  const column=x=>Math.round(x*ratio+offset)
+  for(let i=1;i<s.points.length;i++){
+    const p=s.points[i-1],q=s.points[i]
+    const left=Math.min(column(p.x),column(q.x))
+    const right=Math.max(column(p.x),column(q.x))
+    for(let j=left;j<right;j+=2){
+      const x=(j-offset)/ratio
+      const y=p.y+(q.y-p.y)*Math.max(0,Math.min(1,(x-p.x)/(q.x-p.x)))
+      const fade=Math.min(1,Math.abs(x-s.points[0].x)/feather,Math.abs(x-s.last.x)/feather)
+      const bottom=Math.max(base,y+45)
+      const wash=ctx.createLinearGradient(0,y,0,bottom)
+      wash.addColorStop(0,s.color+'ab')
+      wash.addColorStop(.5,s.color+'36')
+      wash.addColorStop(1,s.color+'00')
+      ctx.globalAlpha=fade*(1-s.wet*.45)
+      ctx.fillStyle=wash
+      ctx.fillRect(x,y,Math.min(2,right-j)/ratio,bottom-y)
+    }
+  }
+  ctx.restore()
+}
 function fit(){
   const {clientWidth:w,clientHeight:h}=canvas
   if(!w||!h)return
@@ -43,6 +99,7 @@ function fit(){
   redraw()
 }
 function redraw(){
+  settle()
   const night=sheet.selectedIndex
   ctx.fillStyle=night?'#132438':'#f6eedb'
   ctx.fillRect(0,0,width,height)
@@ -56,7 +113,11 @@ function redraw(){
   for(const s of strokes){
     start(s)
     for(let i=1;i<s.points.length;i++) advance(s,s.points[i])
-    if(s!==active) taper(s)
+    if(s!==active){
+      taper(s)
+      if(s.fibres.length)for(let i=1;i<=7;i++)spread(s,i)
+      s.fibres=[]
+    }
   }
   $('#undo').disabled=$('#clear').disabled=!strokes.length
   $('aside').hidden=!!strokes.length
@@ -64,8 +125,9 @@ function redraw(){
 }
 function start(s){
   const p=s.points[0]
-  s.last=p;s.r=s.size*.17;s.length=0;s.seed=71
-  s.color=s.kind?'#bd3d31':sheet.selectedIndex?'#ffdf93':'#172222'
+  s.angle=undefined;s.fibres=[];s.nextFibre=0
+  s.last=p;s.r=s.kind===3?1:s.size*.17;s.length=0;s.seed=71
+  s.color=s.kind===1||s.kind===2?'#bd3d31':sheet.selectedIndex?'#ffdf93':'#172222'
   if(s.kind===2){
     ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-.06)
     ctx.fillStyle=s.color;ctx.fillRect(-19,-19,38,38)
@@ -76,15 +138,27 @@ function start(s){
 }
 function dab(s,x,y,r,angle){
   const wet=s.wet, load=Math.max(.18,1-s.length/(500+s.size*30))
+  if(s.kind===3)return
+  if(wet>0&&s.kind!==3&&s.length>=s.nextFibre){
+    s.nextFibre=s.length+Math.max(1,r*.125)
+    for(const side of [-1,1]){
+      // Sample a stable grain field in paper coordinates.
+      const grain=Math.sin(x*.81+y*.43+side*1.7)
+      const dir=angle+side*Math.PI/2
+      const dx=Math.cos(dir),dy=Math.sin(dir)
+      const edge=r*(.68+.22*wet+.05*grain)
+      s.fibres.push({x:x+dx*edge,y:y+dy*edge,r:r*(.95+.12*grain),dx,dy,angle:grain})
+    }
+  }
   ctx.save();ctx.translate(x,y);ctx.rotate(angle)
   ctx.fillStyle=s.color
   function oval(u,v,a,b,alpha){
     ctx.globalAlpha=alpha
     ctx.beginPath();ctx.ellipse(u,v,a,b,0,0,Math.PI*2);ctx.fill()
   }
-  for(let j=1;j<=4;j++){
+  for(let j=1;j<=2;j++){
     const edge=r*(1+j*wet*.17)
-    oval(0,0,edge*.86,edge,wet*.048*load)
+    oval(0,0,edge*.86,edge,wet*.035*load)
   }
   oval(0,0,.78*r,r*(.53+.37*wet),load*(.54-.46*wet))
   // Separate hairs leave dry channels as the ink runs out.
@@ -97,19 +171,31 @@ function dab(s,x,y,r,angle){
 }
 function advance(s,p){
   const q=s.last,dx=p.x-q.x,dy=p.y-q.y,len=Math.hypot(dx,dy)
+  if(s.kind===3){
+      ctx.save()
+      ctx.strokeStyle=s.color+'60'
+      ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(p.x,p.y);ctx.stroke()
+      ctx.restore()
+    s.last=p
+    return
+  }
   const speed=len/Math.max(1,p.t-q.t)
   const pressure=p.pen?Math.sqrt(p.force):.14+.86/(1+speed*2)
   const radius=s.r+(s.size*.5*pressure-s.r)*(1-Math.exp(-Math.max(len,2)/6))
-  const angle=len?Math.atan2(dy,dx):s.angle||0
+  const target=len?Math.atan2(dy,dx):s.angle||0
+  const from=s.angle??target
+  const turn=target-from
+  const bend=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-len/Math.max(2,s.r*.65)))
   const steps=Math.ceil(len/Math.max(.6,Math.min(radius,s.r)*.22))||1
   for(let i=1;i<=steps;i++){
     const f=i/steps
     s.length+=len/steps
-    dab(s,q.x+dx*f,q.y+dy*f,s.r+(radius-s.r)*f,angle)
+    dab(s,q.x+dx*f,q.y+dy*f,s.r+(radius-s.r)*f,from+bend*f)
   }
-  s.last=p;s.r=radius;s.angle=angle
+  s.last=p;s.r=radius;s.angle=from+bend
 }
 function taper(s){
+  if(s.kind===3)return mountain(s)
   if(s.kind===2||s.length<4)return
   for(let i=1;i<=12;i++){
     const d=s.r*i/6
@@ -127,13 +213,14 @@ canvas.onpointerdown=e=>{
   if(active||e.button!==0)return
   const p=point(e)
   if(p.x<0||p.y<0||p.x>width||p.y>height)return
+  settle()
   canvas.setPointerCapture(e.pointerId)
   active={moved:e.timeStamp,id:e.pointerId,points:[p],kind:$('#brush').selectedIndex,size:+$('#size').value,wet:$('#water').value/100}
   strokes.push(active);start(active)
   $('aside').hidden=true
   timer=setInterval(()=>{
     const q=active.last
-    if(active.kind!==2&&performance.now()-q.t>65&&performance.now()-active.moved<1200)
+    if(active.kind<2&&performance.now()-q.t>65&&performance.now()-active.moved<1200)
       add({...q,t:performance.now()})
   },80)
 }
@@ -145,15 +232,28 @@ canvas.onpointermove=e=>{
 }
 function finish(e){
   if(!active||(e&&active.id!==e.pointerId))return
-  clearInterval(timer);taper(active);active=null
+  clearInterval(timer)
+  taper(active)
+  if(active.fibres.length){
+    drying={stroke:active,pass:0,timer:setInterval(()=>{
+      spread(drying.stroke,++drying.pass)
+      if(drying.pass===7)settle()
+    },70)}
+  }
+  active=null
   $('#undo').disabled=$('#clear').disabled=false
 }
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=finish
+$('#brush').onchange=()=>{
+  $('aside').textContent=['천천히 누르고 빠르게 빼 보세요','가볍게 찍어 매화를 피워 보세요','원하는 곳을 톡 눌러 보세요','왼쪽에서 오른쪽으로 산등성이를 이어요'][$('#brush').selectedIndex]
+  $('#size').disabled=$('#water').disabled=$('#brush').selectedIndex===2
+}
 sheet.onchange=()=>{finish();redraw()}
 $('#undo').onclick=()=>{finish();strokes.pop();fit()}
 $('#clear').onclick=()=>{finish();if(confirm('그림을 지우고 새 종이를 펼칠까요?')){strokes.length=0;fit()}}
 $('#save').onclick=()=>{
   finish()
+  settle()
   const out=document.createElement('canvas'),d=ctx.getTransform().a
   out.width=Math.round(width*d);out.height=Math.round(height*d)
   out.getContext('2d').drawImage(canvas,-ox*d/scale,-oy*d/scale)
