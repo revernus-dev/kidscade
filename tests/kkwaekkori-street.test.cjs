@@ -8,9 +8,9 @@ test('street has five distinct roles and a unique answer per clue',async()=>{
   let state=seed;
   const random=()=>((state=state*16807%2147483647)/2147483647);
   const crowd=residents(random);
-  assert.equal(crowd.length,20);
-  assert.equal(new Set(crowd.map(p=>p.job)).size,8);
-  assert.equal(new Set(crowd.map(p=>p.clue)).size,20);
+  assert.equal(crowd.length,36);
+  assert.equal(new Set(crowd.map(p=>p.job)).size,12);
+  assert.equal(new Set(crowd.map(p=>p.clue)).size,36);
   const deck=deal(crowd,random);
   assert.equal(deck.length,5);
   assert.equal(new Set(deck.map(p=>p.job)).size,5);
@@ -23,9 +23,9 @@ test('eight directions, pedestrian areas and depth-aware taps',async()=>{
  const crowd=residents(()=>0);
  for(const p of crowd){
   const directions=new Set();
-  for(let i=0;i<240;i++){
+  for(let i=0;i<260;i++){
    const a=pose(p,i/10),b=pose(p,(i+1)/10);
-   assert.ok(a.x>40&&a.x<1410&&(a.y<610||a.y>765));
+   assert.ok(a.x>40&&a.x<2688&&(a.y<610||a.y>765));
    if(a.x!==b.x||a.y!==b.y)directions.add([Math.sign(b.x-a.x),Math.sign(b.y-a.y)].join());
   }
   assert.equal(directions.size,8)
@@ -47,4 +47,23 @@ test('moving residents remain selectable at the center of their sprite',async()=
    }
   }
  }
+});
+
+test('jobs pause at their work stops and the consultation faces inward',async()=>{
+ const {residents,pose,district}=await street;
+ const crowd=residents(()=>0);
+ for(const p of crowd){
+  const a=pose(p,0),b=pose(p,.5);
+  assert.notEqual(a.action,null);
+  assert.notEqual(a.action,b.action);
+  assert.equal(a.x,b.x);assert.equal(a.y,b.y);
+  assert.equal(pose(p,3).action,null);
+  if(p.job===8)assert.match(district(p),/빵집/);
+  if(p.job===10||p.job===9&&p.y<755)assert.match(district(p),/학교/);
+  if(p.job===9&&p.y>755)assert.equal(district(p),"편의점 건너편");
+  if(p.job===11)assert.match(district(p),/편의점/)
+ }
+ const patient=pose(crowd[2],0),doctor=pose(crowd[3],0);
+ assert.equal(patient.left,false);assert.equal(doctor.left,true);
+ assert.ok(doctor.x-patient.x<80&&doctor.x>patient.x);
 });

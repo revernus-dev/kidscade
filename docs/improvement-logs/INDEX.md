@@ -108,7 +108,7 @@
 | `matter_playground` | 물질 놀이터 | [개선 이력](./matter_playground.md) | 과학 발견 도감 21종·업적 25개 · 회귀 72+8 통과, CI·실기 확인 필요 |
 | `hell_departure` | 지옥출발 | [개선 이력](./hell_departure.md) | 운영 카탈로그 및 실제 조작 확인 |
 | `picture_slide` | 그림 조각 탐험 | [개선 이력](./picture_slide.md) | PR CI와 교실 태블릿 터치 검증 |
-| `tod_mot_chatgetda_kkwaekkori` | 못 찾겠다 꾀꼬리 | [개선 이력](./tod_mot_chatgetda_kkwaekkori.md) | [#889](https://github.com/revernus-dev/kidscade/pull/889) 직업 거리 병원·도장·버스와 주민 선택 개선 · 모바일 가림과 성능 및 기존 7차 보상 실플레이 확인 예정 |
+| `tod_mot_chatgetda_kkwaekkori` | 못 찾겠다 꾀꼬리 | [개선 이력](./tod_mot_chatgetda_kkwaekkori.md) | [#889](https://github.com/revernus-dev/kidscade/pull/889) 직업 거리 5개 건물·36명·생활 동작 · 모바일 가림과 성능 및 기존 7차 보상 실플레이 확인 예정 |
 | `high_seed_fc_manager` | 풋살 히스토리그 | [개선 이력](./high_seed_fc_manager.md) | PR #766 팀별 전력·12시즌 검증 및 실기기 갤럭시탭 조작·FPS 점검 |
 | `high_ota_typographic_horror` | 오타 — 이름을 잃어버린 밤 | [개선 이력](./high_ota_typographic_horror.md) | PR CI와 실제 Chrome 플레이, 창문 렌더링 검증 |
 | `squid_survival` | 꼴뚜기 게임 | [squid_survival.md](./squid_survival.md) | PR CI 확인, 6관문 모바일 플레이 검증 |
