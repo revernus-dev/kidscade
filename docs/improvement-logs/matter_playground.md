@@ -183,3 +183,10 @@
 - 1차 기존 엔진에서 새 철 용융·돌 냉각 검사 2개 실패. 적용 후 59/60 통과. 수증기가 냉각판에 도달하기 전에 응결함.
 - 2차 수증기 열손실을 낮춰 60/60 통과. 3차 온도계 입력 전후 저장 상태와 변경 표시 검사 추가. node --check games/matter-playground/app.mjs 및 node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 61/61 통과.
 - Chromium 본체 부재로 실제 화면 미확인. 다음은 모바일 온도계와 긴 이름의 줄바꿈 확인. 열손실 계수는 놀이용 근사값. 병합·배포 없음.
+
+## 2026-12-29 원소 주기율표 연동 · [PR #890](https://github.com/revernus-dev/kidscade/pull/890)
+
+- elements.mjs, index.html, style.css, app.mjs에 118종 원소표와 원자번호·기호·한국어 이름 검색, 온도 참고값 및 기존 6개 도구 연결. 그리기는 사용자가 위치를 정하며 관찰 전용 물질과 엔진 제한은 유지. 데이터 출처 및 CC BY-SA 3.0 표시.
+- 1차 모의 DOM에서 선택 유지 검사가 마지막 도구를 은으로 잘못 고정해 실패함. 실제 마지막 선택값을 비교하도록 수정하고 비활성 버튼의 직접 호출도 차단함.
+- 2차 node --check games/matter-playground/app.mjs 및 node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 62/62 통과. 이름·기호·좌표 중복, 6종 실제 그리기와 금속 5종 녹는점 일치 확인.
+- Chromium 실행 파일이 없어 실제 모바일 화면 미검증. 다음은 가로 스크롤, 선택 후 포커스, 검색 키보드 확인. 병합·배포 없음.
