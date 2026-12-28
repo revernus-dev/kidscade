@@ -1,7 +1,8 @@
 const test=require('node:test'), assert=require('node:assert/strict')
 const html=require('fs').readFileSync('games/ink-bloom/index.html','utf8')
 test('ink bloom gesture and replay',()=>{
- const ctx=new Proxy({},{get:(o,k)=>o[k]||(()=>{})})
+ let washes=0
+ const ctx=new Proxy({getTransform(){return {a:1,e:0}},createLinearGradient(){washes++;return {addColorStop(){}}}},{get:(o,k)=>o[k]||(()=>{})})
  const canvas={clientWidth:390,clientHeight:660,getContext:()=>ctx,getBoundingClientRect:()=>({left:0,top:0}),setPointerCapture(){}}
  const ui={canvas,'#size':{value:32},'#water':{value:45}}
  const run=code=>require('vm').runInContext(code,box)
@@ -17,6 +18,9 @@ test('ink bloom gesture and replay',()=>{
  }
  const slow=line(40),fast=line(2)
  console.log({slow,fast})
+ assert.ok(run('drying.stroke.fibres.length')>0)
+ run('settle()')
+ assert.equal(run('drying'),null)
  assert.ok(slow>fast*2)
  assert.ok(line(10,.9)>line(10,.2))
  ui['#undo'].onclick()
@@ -25,4 +29,13 @@ test('ink bloom gesture and replay',()=>{
  ui['#paper'].onchange()
  assert.equal(run('strokes[0].r*2'),slow)
  assert.equal(run('strokes[0].color'),'#ffdf93')
+ ui['#water'].value=0
+ line(10)
+ assert.equal(run('drying'),null)
+ ui['#brush'].selectedIndex=3
+ line(10)
+ assert.equal(washes,150)
+ assert.equal(run('drying'),null)
+ ui['#undo'].onclick()
+ assert.equal(run('strokes.length'),4)
 })
