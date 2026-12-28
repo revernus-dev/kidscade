@@ -255,13 +255,35 @@ function blossom(c,x,y){
  dot(c,x,y,6,'#ce4263')
 }
 function shirt(c,id,p={},front=false){
- if(id<16)return dyed(c,id,k=>upperGarment(c,k,p,front));
+ if(id<16)return dyed(c,id,k=>upperGarment(c,k,p,front,id));
  const n=id-16,color=['#fff6df','#a83443','#fef5c6','#fffbf4','#65caba','#263961','#158865','#ff98a2'][n];
  const trim=['#20355a','#fff4da','#376599','#24182c','#fff8dd','#ecbe60','#ffefb2','#802552'][n];
  const short=[0,2,4,6].includes(n),raise=p.raise||0;
  if(!front){
   shape(c,'M-30 -12 H32 V73 H-30Z','#ffd4bc');
-  panel(c,'M-31 48 Q-103 55 -103 108 L-83 173 Q-114 211 -96 221 L-99 239 Q-3 264 99 239 L96 221 Q114 211 83 173 L103 108 Q103 55 32 48Z',color,45,208);
+  const cut=n===1?'L-89 153 Q-125 197 -91 218 L-86 244 Q0 258 86 244 L91 218 Q125 197 89 153':
+   n===5?'L-82 161 L-103 244 Q-39 262 0 234 Q39 262 103 244 L82 161':
+   n===3||n===7?'L-81 177 L-108 244 Q-19 269 108 244 L81 177':
+   'L-83 173 Q-114 211 -96 221 L-99 239 Q-3 264 99 239 L96 221 Q114 211 83 173';
+  panel(c,'M-31 48 Q-103 55 -103 108 '+cut+' L103 108 Q103 55 32 48Z',color,45,208);
+  if(n===1){
+   panel(c,'M-92 215 Q0 234 92 215 L87 244 Q0 262 -87 244Z','#972338',215,39);
+   for(let x=-77;x<=77;x+=14){
+    const y=231-x*x*.001;
+    detail(c,'M'+x+' '+y+' v13','#5e14276b',5)
+   }
+  }
+  if(n===5){
+   shape(c,'M-69 75 L-81 111 L-57 116 L-69 131 L0 178Z','#45577c','#261a36',5);
+   detail(c,'M-60 131 L-12 165','#8da4bc',4)
+  }
+  if(n===3||n===7){
+   for(const side of [-1,1]){
+    c.save();c.scale(side,1);
+    shape(c,'M33 197 L75 239 L45 226 L29 244Z','#52205142',null);
+    detail(c,'M33 217 L40 233','#fff6dc92',5);c.restore()
+   }
+  }
   // Collar shadow and side folds sit under the fasteners and lapels.
   shape(c,'M-38 53 Q0 68 39 53 Q4 106 -38 53Z','#7c304050',null);
   for(const side of [-1,1]){
@@ -349,8 +371,10 @@ function shirt(c,id,p={},front=false){
    detail(c,'M48 81 Q68 90 68 118 M45 190 L64 199','#fff0cb61',7);
    c.restore()
   }
-  detail(c,'M-91 225 Q0 247 91 225','#31133177',7);
-  detail(c,'M-79 234 Q0 251 79 234','#ffeabf66',4)
+  if(n!==5){
+   detail(c,'M-91 225 Q0 247 91 225','#31133177',7);
+   detail(c,'M-79 234 Q0 251 79 234','#ffeabf66',4)
+  }
  }
  for(const side of [-1,1]){
   if(front!==(side===1&&!!(raise||p.reach)))continue;
@@ -689,48 +713,107 @@ function baseBody(c,flight,p){
  }
 }
 // Keep the original fabric shading and add cuts in local garment coordinates.
+// Draw on the torso before the moving sleeves. IDs follow the saved wardrobe.
+function chestEmbroidery(c,id){
+ const light='#fff4d5',ink='#452037';
+ c.save();c.translate(0,159);
+ if(id===0||id===1){
+  detail(c,id?'M-53 43 Q0 52 53 43':'M-32 35 H32','#ffffff58',4)
+ }else if(id===2||id===13){
+  for(const x of [-37,0,37]){
+   c.save();c.translate(x,x?10:-4);
+   shape(c,'M0 -30 L20 1 H11 L26 22 H-26 L-11 1 H-20Z',x?'#a5cf78':light,ink,4);
+   detail(c,'M0 20 V29','#ffc976',6);c.restore()
+  }
+  if(id===13)detail(c,'M-64 -27 H64 M-64 47 H64',light,5)
+ }else if(id===3||id===14){
+  for(const x of (id===3?[-30,24]:[0])){
+   c.save();c.translate(x,x?7:0);
+   shape(c,'M0 16 Q-37 24 -32 -4 Q-8 -7 0 16 M0 16 Q38 23 32 -6 Q9 -7 0 16','#8fc067',ink,4);
+   if(id===3){c.translate(0,-9);c.scale(1.6,1.6);blossom(c,0,0)}
+   else{
+    dot(c,0,-6,25,'#fa5574',5);
+    detail(c,'M-15 -13 Q-2 -28 12 -15 Q22 3 0 8 Q-14 2 -5 -7 L4 -6','#982245',6)
+   }
+   c.restore()
+  }
+ }else if(id===4||id===9){
+  if(id===9){c.scale(1.2,.85);c.rotate(-.45)}
+  dot(c,0,0,30,id===4?'#ff9937':'#ffdb40',5);dot(c,0,0,24,light);
+  for(let j=0;j<6;j++){
+   c.rotate(Math.PI/3);shape(c,'M0 -4 L-9 -19 Q0 -24 9 -19Z',id===4?'#f38a2b':'#f6c329',null)
+  }
+  shape(c,'M0 -29 Q8 -53 35 -46 Q29 -27 0 -29Z','#80c855','#34362b',4)
+ }else if(id===5){
+  for(let y=-23;y<=23;y+=23)detail(c,'M-59 '+y+' l19 13 20 -13 20 13 20 -13 20 13 19 -13',light,7)
+ }else if(id===6||id===8){
+  c.translate(-9,6);
+  detail(c,'M-23 6 Q0 -15 0 -30 L22 3','#aed664',6);
+  const fruit=id===6?[[-23,9],[21,13]]:[[-20,-4],[18,-4],[0,12],[0,31]];
+  for(const [x,y] of fruit){
+   dot(c,x,y,17,id===6?'#f53959':'#ae77df',4);dot(c,x-5,y-6,5,'#ffdbdf')
+  }
+ }else if(id===7){
+  for(let j=0;j<6;j++){
+   c.rotate(Math.PI/3);detail(c,'M0 0 V-38 M-10 -29 L0 -18 L10 -29','#f7ffff',6)
+  }
+  dot(c,0,0,8,'#90dfff',3)
+ }else if(id===10){
+  shape(c,'M-52 8 Q-48 -17 -21 -9 Q-1 -54 27 -10 Q63 -18 55 17 H-52Z','#f0ffff','#644467',5)
+ }else if(id===11){
+  detail(c,'M0 31 V-23 M0 12 L-29 -4 V-21 M0 -4 L20 -18 V-33 M0 21 L31 4 V-10',light,9);
+  for(const x of [-44,41])dot(c,x,-27,6,light)
+ }else if(id===12){
+  shape(c,'M-37 -33 Q0 -21 37 -33 L32 6 Q24 24 0 34 Q-24 24 -32 6Z','#30375a','#ffd363',6);
+  gem(c,0,-1,20,'#ffe284')
+ }else if(id===15){
+  panel(c,'M-17 -32 H17 V-16 L27 -4 V32 H-27 V-4 L-17 -16Z','#fff9df',-32,64);
+  detail(c,'M-17 -28 H17 M-21 5 H21 M-21 22 H21','#5993c9',8)
+ }
+ c.restore()
+}
 function hem(c,id){
  const cream='#fff3cd',ink='#391c38';
- if(id===2){
-  for(const x of [-110,6]){
-   shape(c,`M${x} 309 h104 v32 h-104Z`,'#89bcdf',ink,6);
-   detail(c,`M${x+8} 317 h86`,cream,4)
+ if(id%2){
+  if([5,9,11,15].includes(id)){
+   const color={5:'#387ccd',9:'#f6c541',11:'#ffad84',15:'#c4cfec'}[id];
+   const path='M-95 240 Q0 264 95 240 L140 330 Q0 373 -140 330Z';
+   panel(c,path,color,238,120);
+   mask(c,path,()=>{
+    for(let j=-2;j<=2;j++){
+     c.save();c.translate(j*39,250);c.rotate(-j*.13);
+     shape(c,'M0 0 L-14 107 H7Z','#47173945',null);
+     detail(c,'M7 17 L13 82','#fffad084',5);c.restore()
+    }
+    detail(c,'M-136 313 Q0 357 136 313',cream,8);
+    if(id===5)detail(c,'M-136 300 Q0 344 136 300',cream,4)
+   });
+   if(id===11)blossom(c,73,287);
+   if(id===15)for(const x of [-81,0,81])gem(c,x,x?288:301,13,'#ffffff',4)
+  }else{
+   detail(c,'M-115 314 Q0 343 115 314',id===1?'#fba6ab':cream,5);
+   if(id===7)blossom(c,77,286);
+   if(id===3||id===13)for(const y of [267,292])dot(c,73,y,7,'#ffdc78',3)
   }
- }else if(id===4||id===6){
-  for(const side of [-1,1]){
-   c.save();c.scale(side,1);
-   panel(c,id===4?'M53 268 H124 V330 H53Z':'M48 277 H118 V345 L81 356 L48 345Z',id===4?'#619659':'#a97049',270,75);
-   detail(c,'M56 284 L84 298 L119 284',ink,5);dot(c,85,300,6,cream);
-   c.restore()
+  return
+ }
+ for(const side of [-1,1]){
+  c.save();c.scale(side,1);
+  detail(c,'M19 278 L46 288 M95 278 L74 291','#46163155',6);
+  if(id===2||id===14){
+   panel(c,'M6 302 Q54 311 111 300 V332 Q60 342 6 333Z',id===2?'#89bcdf':'#d64a65',301,36);
+   detail(c,'M15 312 Q61 320 102 310',cream,4)
+  }else if(id===4||id===6){
+   c.translate(-10,-8);
+   panel(c,'M43 269 H103 V311 L74 322 L43 311Z',id===4?'#619659':'#a97049',269,55);
+   detail(c,'M47 278 L74 289 L99 278',ink,5);dot(c,74,290,5,cream)
+  }else if(id===8||id===12){
+   detail(c,id===8?'M76 262 L92 320 M59 268 L74 320':'M97 269 L71 309 H20',id===8?'#ffbbdc':'#a8daff',7)
+  }else{
+   detail(c,'M12 315 Q59 321 101 313',id===10?cream:'#995838',id===10?9:4);
+   if(id===10&&side===-1)gem(c,62,287,16,'#ffd05d')
   }
- }else if(id===8||id===12){
-  for(const side of [-1,1]){
-   c.save();c.scale(side,1);
-   detail(c,id===8?'M80 257 L98 328 M61 268 L76 328':'M100 265 L71 309 H16',id===8?'#ffbbdc':'#a8daff',9);
-   c.restore()
-  }
- }else if(id===10){
-  detail(c,'M-106 318 H-6 M6 318 H106',cream,10);
-  gem(c,-62,290,22,'#ffd05d')
- }else if(id===14){
-  for(const x of [-59,59])panel(c,`M${x-55} 278 q-14 63 55 69 q69 -6 55 -69 q-55 32 -110 0Z`,'#eb4967',277,72)
- }else if(id===3||id===13){
-  detail(c,id===3?'M-130 323 H130':'M-93 273 L-50 324 M-64 273 L-21 324',cream,8);
-  dot(c,85,279,10,'#ffd269',4)
- }else if(id===5){
-  panel(c,'M-107 271 Q0 321 107 271 L153 354 Q0 381 -153 354Z','#387ccd',274,87);
-  detail(c,'M-137 341 Q0 363 137 341',cream,10)
- }else if(id===7||id===11){
-  for(let j=-3;j<=3;j++){
-   const y=(id===7?316:335)-j*j;
-   panel(c,`M${j*39-21} ${y} h42 q4 36 -21 36 q-25 0 -21 -36Z`,id===7?'#ff98b2':'#ffc497',y,36)
-  }
- }else if(id===9||id===15){
-  for(let j=-2;j<=2;j++){
-   c.save();c.translate(j*54,310-Math.abs(j)*6);c.rotate(-j*.17);
-   panel(c,id===9?'M-31 -29 H31 V18 Q0 61 -31 18Z':'M-32 -28 H32 L0 58Z',id===9?'#ffdb53':'#c3cce6',-30,85);
-   detail(c,'M-17 -12 L-12 10',cream,6);c.restore()
-  }
+  c.restore()
  }
 }
 function shoeTrim(c,n,x,formal){
@@ -803,7 +886,7 @@ function hand(c,anchor,side,angle,gear,props){
   c.strokeStyle='#db7466';c.lineWidth=4;c.lineCap='round';c.stroke(new Path2D('M-24 41 Q-16 37 -17 29'))
  c.restore()
 }
-function upperGarment(c,i,p={},front=false){
+function upperGarment(c,i,p={},front=false,id=i){
  const {left,right,shoulder:[x,y],torso,arm}=sleeves[i];
  const fabric=()=>c.drawImage(atlas,(i?742:268)-191,720,382,265,-191,0,382,265);
  const raise=p.raise||0, swing=p.swing||0, flight=(p.lift||0)/110, bow=p.bow||0;
@@ -817,37 +900,7 @@ function upperGarment(c,i,p={},front=false){
    c.restore();
    mask(c,'M-92 0 H150 V270 H-90 L-71 200 L-78 143Z',()=>mask(c,torso,fabric))
   }else mask(c,torso,fabric);
-  if(atlas!==baseSheet){
-   const motif=sheets.indexOf(atlas);
-   const trim=['#fff3c5','#ffdb87','#fff3e1','#fff0ae','#e6fcff','#ffd363','#ffe7f0'][motif];
-   if(motif===0)detail(c,'M-69 122 L0 164 L69 122 M-68 149 L0 191 L68 149',trim,11);
-   if(motif===1){
-    // Embroidered citrus cross-section with a folded leaf.
-    dot(c,0,159,34,'#ffc047',5);dot(c,0,159,28,'#fff7cc',2);
-    for(let j=0;j<6;j++){
-     c.save();c.translate(0,159);c.rotate(j*Math.PI/3);
-     shape(c,'M0 -4 L-10 -21 Q0 -27 10 -21Z','#f38a2b',null);c.restore()
-    }
-    shape(c,'M0 126 Q8 98 35 107 Q29 130 0 126Z','#80c855','#34362b',4);
-    detail(c,'M6 122 L24 112','#d8ee9e',3)
-   }
-   if(motif===2)for(const x of [-48,48])gem(c,x,160,22,trim,4);
-   if(motif===3){
-    detail(c,'M-64 139 Q0 153 64 139 M-64 172 Q0 186 64 172',trim,10);
-    detail(c,'M-60 151 Q0 164 60 151','#fff5e5a0',4)
-   }
-   if(motif===4)shape(c,'M-52 148 Q-48 125 -21 134 Q-1 88 27 133 Q63 125 55 161 H-52Z',trim,'#644467',5);
-   if(motif===5){
-    shape(c,'M-41 120 Q0 134 41 120 L36 165 Q27 186 0 197 Q-27 186 -36 165Z',trim,'#431e3d',6);
-    shape(c,'M-31 132 Q0 142 31 132 L26 163 Q18 177 0 186 Q-18 177 -26 163Z','#30375a',null);
-    if(!i)gem(c,0,157,20,'#ffe284')
-   }
-   if(motif===6)shape(c,'M0 180 C-122 122 -21 88 0 135 C22 88 118 122 0 180Z',trim,'#75344f',5)
-  }
-  if(i&&atlas!==baseSheet&&[2,3,5].includes(sheets.indexOf(atlas))){
-   const n=sheets.indexOf(atlas);
-   gem(c,0,147,28,['#ffe067','#faf4ed','#bdefff'][n%3],n%2?5:6)
-  }
+  chestEmbroidery(c,id);
   if(!p.gaitBend&&!p.jumpArms)hand(c,left,-1,.19*bow+.25*flight,p.glove,p.props);
   else{
    // Rotate the complete cuff and its hand around the same shoulder.
