@@ -6,8 +6,8 @@ const fs=require('node:fs');
 const path=require('node:path');
 const base=path.resolve(__dirname,'../games/matter-playground');
 const source=fs.readFileSync(path.join(base,'vendor/aether.js'),'utf8');
-function makeGrid(){
-  const c2d={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}};
+function makeGrid(capture){
+  const c2d={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(image){capture?.(image.data);}};
   const canvas={getContext:()=>c2d,style:{}};
   let seed=41;
   const math=Object.create(Math);
@@ -536,12 +536,12 @@ test('thermometer samples a cell without painting or marking the scene dirty',()
   assert.equal(dirty.matter,false);
 });
 
-test('periodic table links ten classroom brushes, preserves restricted palette and finds elements',async()=>{
+test('periodic table links fourteen classroom brushes, preserves restricted palette and finds elements',async()=>{
   const {elements,tools:elementTools,describe}=await import('../games/matter-playground/elements.mjs');
   assert.equal(elements.length,118);
   for(const field of [0,1])assert.equal(new Set(elements.map(row=>row[field])).size,118);
   assert.equal(new Set(elements.map(row=>row.slice(2,4).join(','))).size,118);
-  assert.deepEqual(elementTools,{He:'helium',C:'graphite',Ni:'nickel',Pt:'platinum',O:'oxygen',Fe:'metal',Cu:'copper',Sn:'tin',Ag:'silver',Au:'gold'});
+  assert.deepEqual(elementTools,{N:'nitrogen',Ne:'neon',Ar:'argon',Si:'silicon',He:'helium',C:'graphite',Ni:'nickel',Pt:'platinum',O:'oxygen',Fe:'metal',Cu:'copper',Sn:'tin',Ag:'silver',Au:'gold'});
   const app=fs.readFileSync(path.join(base,'app.mjs'),'utf8');
   const el=()=>({style:{},children:[],append(...kids){this.children.push(...kids);},
     setAttribute(){},showModal(){},close(){},focus(){},click(){this.onclick();}});
@@ -552,7 +552,7 @@ test('periodic table links ten classroom brushes, preserves restricted palette a
   vm.runInNewContext(app.slice(app.indexOf('const data='),app.indexOf('const parts='))+
     app.slice(app.indexOf('const table=')),ctx);
   $('periodic').click();
-  assert.equal($('element-shortcuts').children.length,10);
+  assert.equal($('element-shortcuts').children.length,14);
   const find=q=>{$('element-search').value=q;$('element-search').oninput();};
   for(const q of ['철','fe','Fe','26']){
     find(q);assert.equal($('element-title').textContent,'26번 · Fe 철');
@@ -561,9 +561,9 @@ test('periodic table links ten classroom brushes, preserves restricted palette a
   for(const [symbol,key] of Object.entries(elementTools)){
     find(symbol);assert.equal($('element-use').disabled,false);
     $('element-use').click();assert.equal(selected.matter,key);
-    assert.equal(group.matter,['oxygen','helium'].includes(key)?'액체·기체':'도구·전기');
+    assert.equal(group.matter,['neon','argon','nitrogen','oxygen','helium'].includes(key)?'액체·기체':'도구·전기');
     g.clear();g.paint(key,5,50,50);assert.ok(g.count(key)>0);
-    if(!['oxygen','helium','graphite'].includes(key))assert.equal(g.read(50,50).meltPoint,elements.find(row=>row[0]===symbol)[4]);
+    if(!['neon','argon','nitrogen','oxygen','helium','graphite'].includes(key))assert.equal(g.read(50,50).meltPoint,elements.find(row=>row[0]===symbol)[4]);
   }
   const previousTool=selected.matter;
   for(const q of ['U','Na','Al','119']){
@@ -602,7 +602,7 @@ test('graphite needs both heat and oxygen, with one product per participating pa
   assert.equal(g.count('graphite')+g.count('oxygen'),0);
 });
 
-for(const metal of ['nickel','platinum'])test(metal+' retains its identity through melting, save, load and cooling',()=>{
+for(const metal of ['nickel','platinum','silicon'])test(metal+' retains its identity through melting, save, load and cooling',()=>{
   const g=makeGrid();
   g.seedRect('wall',60,60,21,21);
   g.seedRect(metal,61,61,19,19);
@@ -629,4 +629,62 @@ test('element examples place three separate metal blocks and retain only covered
   assert.equal(g.count('helium'),1680);
   ticks(g,500);
   assert.equal(g.count('helium'),840);
+});
+
+test('three discharge tubes light independently, render distinct colors, reload and fade',()=>{
+  const app=fs.readFileSync(path.join(base,'app.mjs'),'utf8');
+  const seed=vm.runInNewContext('('+app.slice(app.indexOf('function seedElements('),app.indexOf('const exampleSets='))+')');
+  const images=[],g=makeGrid(data=>images.push(data));
+  seed('gas-lights',g.seedRect);
+  const gases=['neon','nitrogen','argon'];
+  for(let i=0;i<3;i++){
+    const y=38+i*52;
+    assert.equal(g.read(60,y).glowing,false);
+    g.paint('spark',3,60,y);
+    assert.equal(g.read(240,y).glowing,true);
+    assert.equal(g.read(240,y).charge,0);
+  }
+  g.draw(100);
+  const pixel=y=>Array.from(images[0].slice((y*g.width+200)*4,(y*g.width+200)*4+4));
+  // Check the final lit pixels, including the engine's bloom pass.
+  const [orange,pink,violet]=[38,90,142].map(pixel);
+  for(const color of [orange,pink,violet])assert.equal(color[3],255);
+  assert.ok(orange[0]>orange[1]+80&&orange[1]>orange[2]+30);
+  assert.ok(pink[0]>pink[1]+60&&pink[2]>pink[1]+50);
+  assert.ok(violet[2]>violet[0]+50&&violet[0]>violet[1]+30);
+  const snapshot=g.snapshot();g.clear();g.restore(snapshot);
+  assert.ok(g.read(60,38).glowing);
+  ticks(g,100);
+  gases.forEach((key,i)=>{
+    assert.equal(g.count(key),4080);
+    assert.equal(g.read(60,38+i*52).glowing,false);
+  });
+});
+
+test('discharge stops at walls and boundaries between gases',()=>{
+  const g=makeGrid();
+  g.seedRect('neon',20,60,40,10);
+  g.seedRect('wall',40,60,1,10);
+  g.seedRect('argon',20,70,40,10);
+  g.paint('spark',2,24,62);
+  assert.ok(g.read(39,68).glowing);
+  assert.ok(!g.read(41,68).glowing);
+  assert.ok(!g.read(24,70).glowing);
+});
+
+test('neon rises and argon sinks in separate chambers',()=>{
+  const g=makeGrid();
+  for(const [key,x] of [['neon',50],['argon',75]]){
+    g.seedRect('wall',x,30,14,70);
+    g.seedRect('eraser',x+1,31,12,68);
+    g.seedRect(key,x+2,62,10,4);
+  }
+  ticks(g,90);
+  const cells=g.validateAndRead(g.snapshot())[0];
+  for(const [x,top] of [[50,true],[75,false]]){
+    let sum=0,n=0;
+    for(let y=31;y<99;y++)for(let j=x+1;j<x+13;j++)if(cells[y*g.width+j]){sum+=y;n++;}
+    assert.equal(n,40);
+    assert.ok(top?sum/n<45:sum/n>85);
+  }
 });
