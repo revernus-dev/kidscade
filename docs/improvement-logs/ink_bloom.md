@@ -13,3 +13,9 @@
 2. 번짐 간격 축소 및 끝 농도 감쇠. 달밤 겹산에 세로줄이 보여 실제 픽셀 경계에 맞춰 채움.
 3. node --test tests/ink-bloom.test.cjs 1건 통과. 임시 node render.cjs로 로컬 @napi-rs/canvas에 동일 곡선 입력 후 번짐 완료 시 적색 채널이 변한 픽셀 0→13355(520×300, 물기 80), 재생 PNG 동일. node sample.cjs 달밤 겹산 시각 확인. 추가 런타임 의존성 없음.
 기기 브라우저와 전체 빌드 미확인. 물리 유체 대신 절차적 묘사. 다음은 실기 성능과 대나무 잎 형태 검토.
+
+## 3차 · 흰 한지 자유 서화 · [PR #888](https://github.com/revernus-dev/kidscade/pull/888)
+- 요청에 따라 달밤, 자동 산수화, 낙관과 색상 선택을 제거. 흰 한지와 먹붓, 농도, 물기, 잔량 및 재충전, 되돌리기, 새 한지, PNG 저장으로 구성. 목록 및 표지 수정.
+- 1차 검증: 모의 입력으로 山 세 획 및 농도 98/55/24를 렌더링하고 끝이 뭉툭한 문제 확인. 2차에서 빠른 수필의 감쇠와 점 농도 조정. 느린 끝은 그대로 유지.
+- node --test tests/ink-bloom.test.cjs 통과. node scripts/chat-quality-report.cjs --game ink_bloom 단일 항목 사본 누락 0. 임시 node white.cjs의 로컬 Canvas 최초 렌더와 재생 PNG 일치. 외부 의존성 추가 없음.
+- 실제 모바일 브라우저 필압, 다운로드, 전체 빌드 및 CI 미확인. 다음은 기기별 획 반응과 장시간 사용 점검. 자동 소재 생성은 제외.
