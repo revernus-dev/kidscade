@@ -499,3 +499,39 @@ test('natural clouds hold one drop per cell, painted clouds retain their rain su
   cells.forEach((m,i)=>{if(m===cloud)assert.equal(life[i],1);});
   assert.ok(painted.validateAndRead(painted.snapshot())[2][20*g.width+50]>=6);
 });
+
+test('probe follows iron from solid to melt and back without exposing a molten brush',()=>{
+  const g=makeGrid();
+  g.seedRect('wall',70,70,15,15);
+  g.seedRect('metal',71,71,13,13);
+  assert.equal(g.read(77,77).meltPoint,1538);
+  for(let i=0;i<60;i++)g.paint('heat',12,77,77);
+  assert.equal(g.read(77,77).temp,1800);
+  for(let i=0;i<160&&!g.read(77,77).molten;i++){
+    g.paint('heat',12,77,77);
+    ticks(g,1);
+  }
+  const melt=g.read(77,77);
+  assert.equal(melt.molten,true);
+  assert.equal(melt.metalKey,'metal');
+  assert.equal(melt.phase,'액체');
+  assert.equal(melt.key,undefined);
+  for(let i=0;i<40;i++)g.paint('cool',10,77,77);
+  ticks(g,1);
+  assert.equal(g.read(77,77).key,'metal');
+});
+
+test('thermometer samples a cell without painting or marking the scene dirty',()=>{
+  const grid=makeGrid(),probe={value:''},dirty={matter:false};
+  const app=fs.readFileSync(path.join(base,'app.mjs'),'utf8');
+  const ctx={grid,dirty,tool:['inspect'],settings:{view:'normal'},label:()=> '철',$:()=>probe};
+  const observe=app.slice(app.indexOf('function observe('),app.indexOf('function mark('));
+  const mix=app.slice(app.indexOf('function mix('),app.indexOf('const meters='));
+  vm.runInNewContext(observe+'\nconst mark=observe;\n'+mix,ctx);
+  grid.seedRect('metal',50,50,1,1);
+  const before=grid.snapshot();
+  ctx.mix({x:50,y:50});
+  assert.match(probe.value,/철 · 고체 · .*녹는점 1538°C/);
+  assert.deepEqual(grid.snapshot(),before);
+  assert.equal(dirty.matter,false);
+});
