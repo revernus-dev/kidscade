@@ -688,3 +688,72 @@ test('neon rises and argon sinks in separate chambers',()=>{
     assert.ok(top?sum/n<45:sum/n>85);
   }
 });
+
+test('at the same initial -8°C, pure water and weaker brine freeze first',()=>{
+  const app=fs.readFileSync(path.join(base,'app.mjs'),'utf8');
+  const seed=vm.runInNewContext('('+app.slice(app.indexOf('function seedElements('),app.indexOf('const exampleSets='))+')');
+  const g=makeGrid();
+  seed('salinity',g.seedRect);
+  const samples=()=>[52,144,236].map(x=>g.read(x,110));
+  assert.deepEqual(samples().map(c=>c.temp),[-8,-8,-8]);
+  assert.deepEqual(samples().map(c=>c.freezeAt),[0,-6,-13]);
+  assert.deepEqual(samples().map(c=>c.boilAt),[100,102,104]);
+  ticks(g,12);
+  const frozen=[0,0,0];
+  for(let k=0;k<3;k++)for(let x=30;x<70;x++)for(let y=100;y<130;y++){
+    const c=g.read(x+92*k,y);
+    if(c.phase==='고체')frozen[k]++;
+  }
+  assert.ok(frozen[0]>800&&frozen[1]>300);
+  assert.equal(frozen[2],0);
+});
+
+test('one grain dissolves once and the salt balance survives mixing, freezing, reload and thaw',()=>{
+  const g=makeGrid();
+  g.seedRect('wall',60,60,7,7);
+  g.seedRect('water',61,61,5,5);
+  g.seedRect('salt',63,63,1,1);
+  function check(){
+    let salt=0,water=0;
+    for(let y=61;y<=65;y++)for(let x=61;x<=65;x++){
+      const c=g.read(x,y);
+      salt+=c.saltUnits;
+      if(c.key==='steam'||c.key==='ice'||c.freezeAt!=null)water++;
+    }
+    assert.equal(salt,4);
+    assert.equal(water,24);
+  }
+  ticks(g,200);check();
+  assert.equal(g.count('salt'),0);
+  assert.ok(g.count('brine')>1);
+  for(let i=0;i<30;i++){g.paint('cool',10,63,63);ticks(g,1);}
+  check();assert.equal(g.count('brine'),0);
+  const snapshot=g.snapshot();
+  g.clear();g.restore(snapshot);check();
+  g.paint('heat',15,63,63);
+  ticks(g,15);check();assert.equal(g.count('steam'),0);
+  assert.ok(g.count('brine')>0);
+});
+
+test('evaporation of a dilute cell leaves only its dissolved salt portion',()=>{
+  const g=makeGrid();
+  g.seedRect('wall',40,40,3,4);
+  g.seedRect('brine',41,42,1,1,1,102);
+  g.seedRect('eraser',41,41,1,1);
+  for(let i=0;i<200&&!g.count('salt');i++){g.paint('heat',2,41,42);ticks(g,1);}
+  assert.equal(g.count('salt'),1);
+  assert.equal(g.read(41,42).saltUnits,1);
+  assert.equal(g.count('steam'),1);
+});
+
+test('growing ice excludes salt into the remaining liquid at -8°C',()=>{
+  const g=makeGrid();
+  g.seedRect('wall',70,70,4,3);
+  g.seedRect('brine',71,71,2,1,2,-8);
+  for(let i=0;i<25&&!g.count('ice');i++)ticks(g,1);
+  assert.equal(g.count('ice'),1);
+  assert.equal(g.count('brine'),1);
+  const liquid=[g.read(71,71),g.read(72,71)].find(c=>c.key==='brine');
+  assert.equal(liquid.saltUnits,4);
+  assert.equal(liquid.freezeAt,-13);
+});
