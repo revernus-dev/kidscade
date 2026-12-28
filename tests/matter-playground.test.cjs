@@ -757,3 +757,71 @@ test('growing ice excludes salt into the remaining liquid at -8°C',()=>{
   assert.equal(liquid.saltUnits,4);
   assert.equal(liquid.freezeAt,-13);
 });
+
+test('pressure example compares the same three water samples at four absolute pressures',()=>{
+  const app=fs.readFileSync(path.join(base,'app.mjs'),'utf8');
+  const seed=vm.runInNewContext('('+app.slice(app.indexOf('function seedElements('),app.indexOf('const exampleSets='))+')');
+  for(const [pressure,boil,left,middle,right] of [[70,90,'steam','steam','steam'],[101.325,100,'water','steam','steam'],[150,111,'water','water','steam'],[200,120,'water','water','water']]){
+    const g=makeGrid();
+    seed('air-boil',g.seedRect);
+    g.setAtmosphere(pressure);
+    assert.equal(g.read(52,120).boilAt,boil);
+    assert.equal(g.read(52,120).temp,95);
+    assert.equal(g.read(144,120).temp,105);
+    assert.equal(g.read(236,120).temp,115);
+    ticks(g,1);
+    assert.equal(g.read(52,120).key,left);
+    assert.equal(g.read(144,120).key,middle);
+    assert.equal(g.read(236,120).key,right);
+    assert.equal(g.count('water')+g.count('steam'),3*68*43);
+  }
+});
+
+test('salinity offset and condensation respond to ambient pressure, not local pressure waves',()=>{
+  const g=makeGrid();
+  g.seedRect('brine',40,40,2,2,3);
+  for(const [kPa,expected] of [[70,93],[101.325,103],[150,114],[200,123]]){
+    g.setAtmosphere(kPa);
+    assert.equal(g.read(40,40).boilAt,expected);
+  }
+  // Thick walls keep ambient cooling from changing the independent variable.
+  g.seedRect('wall',50,50,43,43);
+  g.seedRect('steam',71,71,1,1);
+  const s=Array.from(g.snapshot());
+  const t=Buffer.from(s[5],'base64');
+  for(let i=0;i<t.length;i+=4)t.writeFloatLE(105,i);
+  s[5]=t.toString('base64');
+  g.restore(s);g.setAtmosphere(70);ticks(g,120);
+  assert.equal(g.read(71,71).temp,105);
+  assert.equal(g.read(71,71).key,'steam');
+  g.setAtmosphere(200);ticks(g,120);
+  assert.equal(g.read(71,71).temp,105);
+  assert.equal(g.read(71,71).key,'water');
+});
+test('legacy and invalid atmosphere settings restore standard pressure',()=>{
+  const grid=makeGrid(),app=fs.readFileSync(path.join(base,'app.mjs'),'utf8');
+  const ctx={grid,settings:{},applySettings(){}};
+  vm.runInNewContext(app.slice(app.indexOf('function restoreSettings('),app.indexOf('const titleOf=')),ctx);
+  for(const value of [70,150,200,undefined,null,0,{},999,'70']){
+    ctx.restoreSettings(JSON.parse(JSON.stringify({ambientKPa:value})));
+    const expected=[70,150,200].includes(value)?value:101.325;
+    assert.equal(ctx.settings.ambientKPa,expected);
+    assert.equal(grid.read(10,10).ambientKPa,expected);
+  }
+});
+
+test('a 92°C sample boils at 70 kPa while concentrated brine stays liquid',()=>{
+  const g=makeGrid();
+  g.setAtmosphere(70);
+  g.seedRect('wall',35,35,70,70);
+  g.seedRect('brine',70,70,1,1,4,92);
+  g.seedRect('water',65,70,1,1,0,92);
+  g.seedRect('eraser',70,69,1,1);
+  const s=Array.from(g.snapshot()),t=Buffer.from(s[5],'base64');
+  for(let i=0;i<t.length;i+=4)t.writeFloatLE(92,i);
+  s[5]=t.toString('base64');g.restore(s);
+  ticks(g,10);
+  assert.equal(g.count('brine'),1);
+  assert.equal(g.count('steam'),1);
+  assert.equal(g.count('salt'),0);
+});
