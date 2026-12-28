@@ -6,7 +6,7 @@
 <title>물질 놀이터 | 키즈케이드</title>
 <link rel="stylesheet" href="./style.css?v=elements1">
 <script defer src="../../kidscade-game-sdk.js" data-game-id="matter_playground" data-title="물질 놀이터" data-shell="false"></script>
-<script defer src="./vendor/aether.js?v=ambient1"></script><script type="module" src="./app.mjs?v=ambient1"></script>
+<script defer src="./vendor/aether.js?v=heatlab1"></script><script type="module" src="./app.mjs?v=heatlab1"></script>
 </head>
 <body data-game-id="matter_playground"><main class="lab">
 <header class="mast"><div><p>키즈케이드 · 자유 실험실</p><h1>물질 놀이터<span>.</span></h1></div>
@@ -16,6 +16,10 @@
 <div class="board-head"><span><i></i> <b id="scene-title">빈 실험판</b></span><div id="scene-bar"><button id="play" aria-pressed="false">⏸ 멈추기</button><button id="step" disabled>한 단계</button></div></div>
 <div id="stage" tabindex="0" aria-label="실험판. 방향키로 커서를 움직이고 스페이스로 놓을 수 있어요.">
 <canvas id="sim"></canvas><canvas id="glow" aria-hidden="true"></canvas><canvas id="physics" width="864" height="540" hidden></canvas><span id="cursor" hidden></span><span id="water-marker" hidden aria-hidden="true"></span><span id="power-marker" hidden aria-hidden="true">발전</span><span id="pump-marker" hidden aria-hidden="true">펌프</span>
+</div>
+<div id="heat-compare" hidden>
+  <div class="actions"><strong id="heat-pair"></strong><button id="heat-both" type="button">같은 열 주기</button></div>
+  <small id="heat-instruction"></small>
 </div>
 <div class="readout"><p id="hint">물질을 골라 실험판에 손가락으로 그려 보세요.</p><output id="probe" aria-live="off"></output></div>
 <p id="discovery-status" role="status" aria-live="polite"></p>
