@@ -223,7 +223,7 @@
 
 ## 2026-12-29 비열과 열전도 비교 · [PR #890](https://github.com/revernus-dev/kidscade/pull/890)
 
-- vendor/aether.js에 18종의 대표 비열 또는 모형 추정치, 같은 질량의 칸에 가하는 가열·냉각량 및 두 재료 경계의 대칭 열 교환 적용. 나머지는 내부 기본값을 사용하며 온도계에 비열 수치는 생략. app.mjs, index.html에 비교 예제 두 개, 같은 열 주기 버튼 및 실시간 두 지점 온도 표시 추가.
+- vendor/aether.js에 19종의 대표 비열 또는 모형 추정치, 같은 질량의 칸에 가하는 가열·냉각량 및 두 재료 경계의 대칭 열 교환 적용. 나머지는 내부 기본값을 사용하며 온도계에 비열 수치는 생략. app.mjs, index.html에 비교 예제 두 개, 같은 열 주기 버튼 및 실시간 두 지점 온도 표시 추가.
 - 1차 77/79. 가열·냉각량 변화로 해동과 분해 관찰 실패. 2차 tests/matter-playground.test.cjs에서 해동 가열을 1회에서 2회, 분해 가열을 16회에서 2회로 조정하고 원래 위치와 판정 유지. 두 검사 통과.
 - 3차 두 예제와 단열된 구리·나무 경계의 열량 수지 검사 추가. 20°C에 같은 열을 준 직후 물 37°C, 모래 107°C. 경계 오른쪽 여섯 번째 칸에서 120틱 후 구리 41°C, 나무 20°C(정수 표시). node --check games/matter-playground/app.mjs 및 node --check games/matter-playground/vendor/aether.js 통과. node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 82/82 통과.
 - 참고 OpenStax University Physics II §1.5, College Physics §14.6, FAA Aviation Weather Handbook의 석영 모래 비열. 열전도 계수는 게임 시간에 맞춘 상대값. 동일 질량 가정, 잠열·상변화·외부 열원까지 포함한 전체 에너지 보존은 범위 밖. 브라우저 실행 파일 부재로 모바일 조작과 화면은 미검증. 다음은 모바일 비교창 확인. 병합·배포 없음.
