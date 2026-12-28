@@ -227,3 +227,10 @@
 - 1차 77/79. 가열·냉각량 변화로 해동과 분해 관찰 실패. 2차 tests/matter-playground.test.cjs에서 해동 가열을 1회에서 2회, 분해 가열을 16회에서 2회로 조정하고 원래 위치와 판정 유지. 두 검사 통과.
 - 3차 두 예제와 단열된 구리·나무 경계의 열량 수지 검사 추가. 20°C에 같은 열을 준 직후 물 37°C, 모래 107°C. 경계 오른쪽 여섯 번째 칸에서 120틱 후 구리 41°C, 나무 20°C(정수 표시). node --check games/matter-playground/app.mjs 및 node --check games/matter-playground/vendor/aether.js 통과. node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 82/82 통과.
 - 참고 OpenStax University Physics II §1.5, College Physics §14.6, FAA Aviation Weather Handbook의 석영 모래 비열. 열전도 계수는 게임 시간에 맞춘 상대값. 동일 질량 가정, 잠열·상변화·외부 열원까지 포함한 전체 에너지 보존은 범위 밖. 브라우저 실행 파일 부재로 모바일 조작과 화면은 미검증. 다음은 모바일 비교창 확인. 병합·배포 없음.
+
+## 2026-12-29 산소 소모와 촛불 비교 · [PR #890](https://github.com/revernus-dev/kidscade/pull/890)
+
+- 요청에 따라 구현 및 병합 진행. vendor/aether.js, app.mjs, index.html에 연결된 공기 영역별 산소 소모·환기와 촛불 3개 비교 예제 추가. 작은 컵을 열어 타는 동안과 소화 이후의 차이를 관찰. 저장 작품에 산소 필드 추가, 기존 8개 필드 작품은 21%로 시작.
+- 1차 실제 엔진 검사에서 120틱에 열린 곳 21%, 작은 컵 18%, 큰 컵 19.5%. 240틱에 작은 컵만 소화, 440틱에 열린 곳만 연소. 저장·복원 및 작은 컵을 일찍 열면 연소 유지 확인.
+- 2차 불활성 기체를 그렸을 때 공기 치환과 일반 불꽃의 열원·확산·소화 판정 보완. tests/matter-playground.test.cjs에 질소와 일반 화염 대조군 추가. node --check games/matter-playground/app.mjs 및 vendor/aether.js 통과. node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 86/86 통과.
+- 참고 https://www.acs.org/education/whatischemistry/adventures-in-chemistry/experiments/flame-out.html . 공기는 연결된 영역에서 균일 혼합된다고 가정하고 8틱마다 갱신. 촛불의 16% 기준을 일반 화염에도 단순 적용. 정확한 시간·연료별 한계·완전한 연소 생성물 모형은 아님. 모바일 실제 조작은 브라우저 본체 부재로 미검증. 다음은 모바일 가독성 및 성능 확인. 수동 배포 및 D1 변경 없음.
