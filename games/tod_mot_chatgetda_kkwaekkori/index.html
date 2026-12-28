@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#cdece6">
   <title>못 찾겠다 꾀꼬리 | 키즈케이드</title>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
   <script type="importmap">{"imports":{"three":"../../assets/vendor/three-r160/three.module.js","three/addons/":"../../assets/vendor/three-r160/addons/"}}</script>
 </head>
 <body>
@@ -36,6 +36,7 @@
       <p class="eyebrow">와글와글 숨은 친구 찾기</p>
       <h1 id="startTitle">못 찾겠다 꾀꼬리!</h1>
       <p class="intro">빵집에서 공원으로, 집에서 이웃집으로!<br>마을을 오가는 그림 속 친구를 찾아볼까요?</p>
+      <button id="streetStart" class="quickStart" type="button">직업 거리 · 20명 중 5명 찾기</button>
       <button id="quickStart" class="quickStart" type="button">🐤 천천히 찾기</button>
       <button id="challengeStart" class="challengeStart" type="button">⏱️ 20초 연속 찾기 도전</button>
       <p class="challengeExplanation">정답을 하나씩 찾아 다음 단계로! 다른 친구를 누르면 2초가 줄어요. 일반 마을 찾기에는 시간제한이 없어요.</p>
@@ -57,6 +58,21 @@
     <div class="finishCard"><div class="trophy">🎉</div><h2 id="finishTitle">모두 찾았다!</h2><p id="finishText">마을 친구들을 전부 찾았어요!</p><div class="finishActions"><button id="againBtn" type="button">🔄 새로운 하루</button><button id="otherStageBtn" type="button">🏡 다른 마을</button></div></div>
   </section>
 </main>
+<dialog id="jobStreet" aria-labelledby="streetClue">
+  <div class="streetBar">
+    <button id="streetExit" type="button">‹ 마을</button>
+    <strong id="streetClue" aria-live="polite">직업 거리</strong>
+    <button id="streetHint" type="button">힌트</button>
+  </div>
+  <canvas id="streetView" aria-label="두 손가락이나 마우스 휠로 확대하고 주민을 눌러 선택하세요"></canvas>
+  <div class="streetBar">
+    <span id="streetNote" role="status"></span>
+    <button id="streetOut" aria-label="거리 축소" type="button">−</button>
+    <button id="streetHome" type="button">전체</button>
+    <button id="streetIn" aria-label="거리 확대" type="button">＋</button>
+  </div>
+</dialog>
+<script type="module" src="street.mjs?v=1"></script>
 <script src="../../kidscade-storage.js"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="tod_mot_chatgetda_kkwaekkori" data-title="못 찾겠다 꾀꼬리" data-shell="true" data-pauseable="true" data-orientation="landscape"></script>
 <script type="module" src="game.js?v=14"></script>
