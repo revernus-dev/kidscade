@@ -41,3 +41,19 @@ dialog{background:#14263a;color:var(--ink);border:1px solid var(--edge);border-r
 .discovery-card p{margin:0;font-size:.78rem;line-height:1.45;overflow-wrap:anywhere}
 .discovery-card small{font-size:.71rem;color:var(--muted)}
 .discovery-card.found small{color:var(--jade)}
+
+#elements{width:min(96vw,1030px);max-height:92dvh;overflow:auto}
+#element-card,#element-shortcuts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#element-card{justify-content:space-between;background:#0d1c2b;padding:12px;border-radius:12px;line-height:1.55}
+#element-title{color:var(--gold);font-size:1.2rem}
+#elements small{color:var(--muted)}
+#elements a,#element-shortcuts button{color:var(--jade)}
+#element-search{width:9em;padding:8px;border:1px solid var(--edge);border-radius:8px;background:#0d1c2b;color:var(--ink)}
+#element-scroll{overflow:auto;margin-bottom:10px}
+#element-grid{display:grid;grid-template-columns:repeat(18,minmax(46px,1fr));grid-template-rows:repeat(7,50px) 10px repeat(2,50px);gap:4px}
+#element-grid button{padding:0;border-radius:7px;font-size:1rem;line-height:1.1;display:grid;place-content:center}
+#element-grid small{font-size:.68rem}
+#element-grid .usable{border-color:var(--jade);color:var(--jade)}
+#element-grid button[aria-pressed=true]{background:var(--gold);color:#162332}
+#element-grid button[aria-pressed=true] small{color:inherit}
+#element-grid span{font-size:.7rem;align-self:center;text-align:center;color:var(--muted)}
