@@ -535,3 +535,39 @@ test('thermometer samples a cell without painting or marking the scene dirty',()
   assert.deepEqual(grid.snapshot(),before);
   assert.equal(dirty.matter,false);
 });
+
+test('periodic table links six classroom brushes, preserves restricted palette and finds elements',async()=>{
+  const {elements,tools:elementTools,describe}=await import('../games/matter-playground/elements.mjs');
+  assert.equal(elements.length,118);
+  for(const field of [0,1])assert.equal(new Set(elements.map(row=>row[field])).size,118);
+  assert.equal(new Set(elements.map(row=>row.slice(2,4).join(','))).size,118);
+  assert.deepEqual(elementTools,{O:'oxygen',Fe:'metal',Cu:'copper',Sn:'tin',Ag:'silver',Au:'gold'});
+  const app=fs.readFileSync(path.join(base,'app.mjs'),'utf8');
+  const el=()=>({style:{},children:[],append(...kids){this.children.push(...kids);},
+    setAttribute(){},showModal(){},close(){},focus(){},click(){this.onclick();}});
+  const nodes={},$=id=>nodes[id]??=el(),noop=()=>{};
+  const selected={matter:'sand'},group={},g=makeGrid();
+  const ctx={elements,elementTools,describe,$,document:{createElement:el},selected,group,
+    mode:'matter',stage:el(),end:noop,syncTools:noop,syncRoute:noop,status:noop,label:k=>k};
+  vm.runInNewContext(app.slice(app.indexOf('const data='),app.indexOf('const parts='))+
+    app.slice(app.indexOf('const table=')),ctx);
+  $('periodic').click();
+  assert.equal($('element-shortcuts').children.length,6);
+  const find=q=>{$('element-search').value=q;$('element-search').oninput();};
+  for(const q of ['철','fe','Fe','26']){
+    find(q);assert.equal($('element-title').textContent,'26번 · Fe 철');
+    assert.match($('element-values').textContent,/1538°C/);
+  }
+  for(const [symbol,key] of Object.entries(elementTools)){
+    find(symbol);assert.equal($('element-use').disabled,false);
+    $('element-use').click();assert.equal(selected.matter,key);
+    assert.equal(group.matter,key==='oxygen'?'액체·기체':'도구·전기');
+    g.clear();g.paint(key,5,50,50);assert.ok(g.count(key)>0);
+    if(key!=='oxygen')assert.equal(g.read(50,50).meltPoint,elements.find(row=>row[0]===symbol)[4]);
+  }
+  const previousTool=selected.matter;
+  for(const q of ['U','Na','C','119']){
+    find(q);assert.equal($('element-use').disabled,true);
+    $('element-use').onclick();assert.equal(selected.matter,previousTool);
+  }
+});
