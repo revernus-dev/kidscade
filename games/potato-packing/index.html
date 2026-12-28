@@ -72,12 +72,27 @@ function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 function layer(){let a=document.createElement('canvas');a.width=900;a.height=500;return a.getContext('2d',{willReadFrequently:true})}
 const wood=layer(),skin=layer(),flesh=layer();
 function oval(g,x,y,w,h,col,r=0){g.fillStyle=col;g.beginPath();g.ellipse(x,y,w,h,r,0,7);g.fill()}
-for(let i=0;i<6;i++){
- wood.fillStyle=['#a65c35','#b4693e','#ae6034'][i%3];wood.fillRect(i*150,0,150,500);
- wood.fillStyle='#693820';wood.fillRect(i*150,0,4,500);
- for(let j=0;j<85;j++)oval(wood,i*150+rand()*150,rand()*500,rand()*2,rand()*130,'#51230d1a',rand()*.04);
+// One-time tabletop artwork. Its grain never consumes gameplay randomness.
+function finishTable(){
+ const saved=seed;
+ for(let i=0;i<6;i++){
+  const x=i*150;
+  const plank=wood.createLinearGradient(x,0,x+150,0);
+  for(const [k,v] of [[0,'#582f1c'],[.025,'#dc9560'],[.13,'#bc7445'],[.84,i%2?'#ae623a':'#b56d40'],[1,'#7c4226']])plank.addColorStop(k,v);
+  wood.fillStyle=plank;wood.fillRect(x,0,150,500);
+  wood.save();wood.beginPath();wood.rect(x+3,0,147,500);wood.clip();
+  for(let j=0;j<68;j++){
+   const u=x+rand()*150,v=rand()*620-120;
+   wood.strokeStyle=j%3?'#56210929':'#ffe5ac33';wood.lineWidth=.5+rand()*2;
+   wood.beginPath();wood.moveTo(u,v);
+   wood.bezierCurveTo(u+rand()*16,v+92,u-rand()*17,v+135,u+2,v+220);wood.stroke()
+  }
+  wood.restore()
+ }
+ for(let i=0;i<14500;i++)oval(wood,rand()*900,rand()*500,.9,.9,'#ffe1961c');
+ seed=saved
 }
-for(let i=0;i<24000;i++)oval(wood,rand()*900,rand()*500,1,1,'#ffe19614');
+finishTable();
 // Render paired skin and flesh sprites once per variety. Both use the same height field.
 const sprites=new Map();
 function sprite(index){
@@ -222,7 +237,14 @@ function drawHarvest(){
  const count=tubers.length-s.n%tubers.length;
  if(count!==drawn){
   drawn=count;const g=harvest;g.clearRect(0,0,900,500);
-  const oldSeed=seed;seed=987;
+
+ // Checked linen under the basket.
+ g.save();g.translate(801,235);g.rotate(-.12);
+ g.shadowColor='#34140599';g.shadowBlur=11;g.shadowOffsetY=6;
+ g.fillStyle='#f5e2b5';g.fillRect(-136,-148,279,296);
+ g.shadowColor='transparent';g.fillStyle='#b3473855';
+ for(let j=-144;j<144;j+=24){g.fillRect(-136,j,279,11);g.fillRect(j+12,-148,11,296)}
+ g.strokeStyle='#fff0ca';g.lineWidth=2;g.setLineDash([5,4]);g.strokeRect(-128,-141,260,282);g.restore();
   // Slatted crate under the pile, with a recessed floor and brass fasteners.
   g.fillStyle='#462713';g.fillRect(0,46,198,371);
   for(let j=0;j<6;j++){
@@ -245,14 +267,21 @@ function drawHarvest(){
   g.fillStyle='#e2a05a';g.fillRect(0,391,193,23);
   g.fillStyle='#ffce81';g.fillRect(0,391,193,4);
   for(let x of [12,178])oval(g,x,404,4,4,'#633921');
-  seed=oldSeed
+
  }
  c.drawImage(harvest.canvas,0,0)
 }
 function draw(){
  c.drawImage(wood.canvas,0,0);
  if(['ready','work'].includes(s.phase)){
- drawHarvest();oval(c,463,274,279,212,'#54291177');oval(c,450,245,277,214,'#ddd1ad');oval(c,450,245,268,204,'#315e59');oval(c,450,245,258,195,'#fff4d2');
+ drawHarvest();
+ oval(c,459,258,281,218,'#47200d77');
+ oval(c,450,249,277,214,'#ac9774');oval(c,450,245,277,214,'#fff6d9');
+ oval(c,450,245,271,208,'#214d49');oval(c,450,245,266,203,'#438778');
+ oval(c,450,245,263,200,'#fff5d8');
+ const glaze=c.createLinearGradient(450,55,450,435);
+ glaze.addColorStop(0,'#e1ca9f');glaze.addColorStop(.4,'#fff7dc');glaze.addColorStop(1,'#fffae8');
+ oval(c,450,245,245,184,glaze);
  c.save();c.translate(450,245);c.rotate(tilt);c.translate(-450,-245);c.shadowColor='#49230880';c.shadowBlur=13;c.shadowOffsetX=8;c.shadowOffsetY=13;
  c.drawImage(flesh.canvas,0,0);c.shadowColor='#60361077';c.shadowBlur=3;c.shadowOffsetX=1;c.shadowOffsetY=2;c.drawImage(skin.canvas,0,0);
  c.restore();ribbons();
@@ -277,16 +306,34 @@ function draw(){
    mini(450+(bx-450)*u,238+(by-238)*u-145*Math.sin(u*Math.PI)-Math.max(0,Math.sin((t-1)*8.53))*14*(t>1),100-76*u,s.n-1);
    label(s.n%10===0?'황금 +1':'+1',785,130-60*t,38,'#fff0ab')
  }
- label(s.n+'개',795,390,32);
- label(Math.round(100*(initial-remaining)/(.88*initial))+'%',450,483,28);
+ const pct=Math.min(100,Math.round(100*(initial-remaining)/(.88*initial)));
+ const tag=(x,y,w,h,col)=>{c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,h/2);c.fill()};
+ tag(737,365,120,45,'#40291e');label(s.n+'개',797,398,29);
+ tag(310,450,280,46,'#43291c');tag(327,467,176,12,'#876244');
+ if(pct)tag(327,467,176*pct/100,12,'#ffc453');
+ label(pct+'%',546,482,24);
  if(s.phase==='ready'||last||hover){
  let [px,py]=last||hover||[658,248];if(last){let dx=px-450,dy=py-245;px=450+dx*Math.cos(tilt)-dy*Math.sin(tilt);py=245+dx*Math.sin(tilt)+dy*Math.cos(tilt)}c.save();c.translate(px,py);c.rotate(last||hover?-.58:.22);c.scale(1+s.blade*.14,1);
  function part(x,y,w,h,r,color){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
  c.shadowColor='#40200877';c.shadowBlur=8;c.shadowOffsetY=7;
- part(-46,-13,92,29,7,'#354246');part(-37,-8,74,15,3,'#f4f6e8');
- c.shadowBlur=c.shadowOffsetY=0;part(-31,-2,62,5,2,'#75807c');
- for(let m of [-1,1]){c.beginPath();c.moveTo(41*m,0);c.quadraticCurveTo(40*m,44,0,51);c.lineWidth=10;c.strokeStyle='#cbd8cf';c.stroke()}
- part(-12,45,24,33,6,'#879b9c');part(-18,63,36,123,17,'#852d20');part(-16,62,30,119,15,['#e74f2c','#347a6e','#4981a7','#8554a8','#e9a21a'][s.blade]);part(-10,72,6,77,3,'#ff9461');oval(c,0,165,6,6,'#542416');c.restore()
+ const steel=c.createLinearGradient(-46,0,46,0);
+ for(const [at,col] of [[0,'#47575b'],[.18,'#fcffff'],[.42,'#9aadb1'],[.65,'#ffffff'],[1,'#647679']])steel.addColorStop(at,col);
+ for(const m of [-1,1]){
+  c.beginPath();c.moveTo(41*m,-6);c.bezierCurveTo(42*m,35,28*m,29,4*m,53);
+  c.lineWidth=13;c.strokeStyle='#415055';c.stroke();
+  c.lineWidth=9;c.strokeStyle=steel;c.stroke()
+ }
+ c.shadowBlur=c.shadowOffsetY=0;
+ part(-45,-12,90,25,4,'#38474d');part(-43,-10,86,20,3,steel);
+ part(-34,-3,68,7,3,'#253238');part(-33,4,66,2,1,'#fff');
+ for(const x of [-41,41]){oval(c,x,0,5,5,'#536467');oval(c,x-1,-1,3,3,'#dae6de')}
+ part(-11,44,22,31,4,steel);
+ c.save();c.scale(1/(1+s.blade*.14),1);
+ part(-19,60,38,126,17,'#572718');
+ part(-17,59,34,123,16,['#df4926','#347a6e','#4981a7','#8554a8','#e9a21a'][s.blade]);
+ part(-16,61,32,11,5,steel);part(-12,77,5,73,3,'#ffffff65');
+ for(let i=0;i<5;i++)part(-4,87+i*12,17,4,2,'#32131046');
+ oval(c,0,165,8,8,steel);oval(c,0,165,5,5,'#43281b');c.restore();c.restore()
  }
  if(s.phase==='ready')label('손질 전',106,468,28)
  }else{
@@ -518,11 +565,14 @@ function ribbons(){
    const x=(f-.5)*span*1.48+12*Math.sin(theta);
    const y=17*Math.cos(theta)+4*Math.sin(2*theta);
    const face=Math.sin(theta+.9);
-   const half=(2+8*Math.abs(face))*Math.pow(Math.sin(Math.PI*f),.38);
+   const half=(3+10*Math.abs(face))*Math.pow(Math.sin(Math.PI*f),.38);
    if(previous){
     const [px,py,w]=previous;
     c.beginPath();c.moveTo(px-.55,py-w);c.lineTo(x,y-half);c.lineTo(x,y+half);c.lineTo(px-.55,py+w);c.closePath();
-    c.fillStyle=face>0?'#ac632b':'#f6d58f';c.fill();
+    c.fillStyle=face>0?(face>.55?'#bc753a':'#945326'):'#ffe198';c.fill();
+    if(face>.4&&j%4===0)oval(c,x-1,y+Math.sin(j*7)*half*.6,1.2,.9,'#713412');
+    c.strokeStyle='#ffe3a69c';c.lineWidth=1;
+    c.beginPath();c.moveTo(px,py-w);c.lineTo(x,y-half);c.stroke();
     c.strokeStyle=face>0?'#75401b':'#c9944b';c.lineWidth=1.5;
     c.beginPath();c.moveTo(px,py+w);c.lineTo(x,y+half);c.stroke()
    }
