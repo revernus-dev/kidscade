@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>묵생 · 붓의 정원</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#192623;color:#f7edd5;font:15px system-ui;height:100dvh;display:flex;flex-direction:column}
+header,footer,label{display:flex;align-items:center;gap:6px}header,footer{padding:7px 2%;flex-wrap:wrap}
+strong{font: bold 21px serif;letter-spacing:3px;margin-right:auto}
+button,select,a{font:inherit;color:inherit;background:#293935;border:1px solid #46534b;border-radius:6px;padding:9px;text-decoration:none;min-height:40px}
+button:enabled,select{cursor:pointer}button:disabled{opacity:.45}button:active,#save{background:#a73e2e}
+main{position:relative;flex:1;min-height:120px;overflow:hidden}canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:crosshair}
+aside{position:absolute;inset:42% 0 auto;text-align:center;color:#675f50;font:17px/2 serif;pointer-events:none}
+footer{justify-content:center;gap:8px 16px}input{width:clamp(82px,14vw,180px);accent-color:#ddab68;height:32px}
+@media(max-width:560px){body{font-size:13px}button,select,a{padding:6px}footer{gap:4px 10px}strong{font-size:17px}}
+</style>
+<header><a href="../../" aria-label="게임 목록">←</a><strong>묵생</strong>
+<button id="undo">한 획 전</button><button id="clear">새 종이</button><button id="save">그림 저장</button></header>
+<main><canvas aria-label="손가락이나 펜으로 그리는 종이"></canvas>
+<aside>천천히 누르고, 빠르게 빼 보세요<br>대나무 잎 한 장이 돼요</aside></main>
+<footer>
+<select id="paper" aria-label="종이"><option>한지</option><option>달밤</option></select>
+<select id="brush" aria-label="붓"><option>먹붓</option><option>홍매색</option><option>낙관</option></select>
+<label>굵기<input id="size" type="range" min="3" max="64" value="32"></label>
+<label>물기<input id="water" type="range" value="45"></label>
+</footer>
+<script>
+'use strict'
+const $=s=>document.querySelector(s)
+const canvas=$('canvas'), ctx=canvas.getContext('2d'), sheet=$('#paper')
+const strokes=[]
+let active=null, scale, ox, oy, width, height, timer
+function fit(){
+  const {clientWidth:w,clientHeight:h}=canvas
+  if(!w||!h)return
+  if(!strokes.length){width=w;height=h}
+  const d=Math.min(devicePixelRatio,2,Math.sqrt(4000000/(w*h)))
+  canvas.width=w*d;canvas.height=h*d
+  scale=Math.min(w/width,h/height)
+  ox=(w-width*scale)/2;oy=(h-height*scale)/2
+  ctx.setTransform(d*scale,0,0,d*scale,d*ox,d*oy)
+  ctx.beginPath();ctx.rect(0,0,width,height);ctx.clip()
+  redraw()
+}
+function redraw(){
+  const night=sheet.selectedIndex
+  ctx.fillStyle=night?'#132438':'#f6eedb'
+  ctx.fillRect(0,0,width,height)
+  // Short paper fibres, stable across undo and export.
+  let seed=3
+  ctx.fillStyle=night?'#e5cb930d':'#7f521e10'
+  for(let i=0;i<width*height/22;i++){
+    seed=seed*16807%2147483647
+    ctx.fillRect(seed%width,(seed>>9)%height,1+seed%5,.65)
+  }
+  for(const s of strokes){
+    start(s)
+    for(let i=1;i<s.points.length;i++) advance(s,s.points[i])
+    if(s!==active) taper(s)
+  }
+  $('#undo').disabled=$('#clear').disabled=!strokes.length
+  $('aside').hidden=!!strokes.length
+  $('aside').style.color=night?'#ecd39a':'#675f50'
+}
+function start(s){
+  const p=s.points[0]
+  s.last=p;s.r=s.size*.17;s.length=0;s.seed=71
+  s.color=s.kind?'#bd3d31':sheet.selectedIndex?'#ffdf93':'#172222'
+  if(s.kind===2){
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-.06)
+    ctx.fillStyle=s.color;ctx.fillRect(-19,-19,38,38)
+    ctx.strokeStyle='#fff1ce';ctx.strokeRect(-16,-16,32,32)
+    ctx.fillStyle='#fff1ce';ctx.font='bold 24px serif';ctx.textAlign='center';ctx.fillText('墨',0,8)
+    ctx.restore()
+  }else dab(s,p.x,p.y,s.r,0)
+}
+function dab(s,x,y,r,angle){
+  const wet=s.wet, load=Math.max(.18,1-s.length/(500+s.size*30))
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle)
+  ctx.fillStyle=s.color
+  function oval(u,v,a,b,alpha){
+    ctx.globalAlpha=alpha
+    ctx.beginPath();ctx.ellipse(u,v,a,b,0,0,Math.PI*2);ctx.fill()
+  }
+  for(let j=1;j<=4;j++){
+    const edge=r*(1+j*wet*.17)
+    oval(0,0,edge*.86,edge,wet*.048*load)
+  }
+  oval(0,0,.78*r,r*(.53+.37*wet),load*(.54-.46*wet))
+  // Separate hairs leave dry channels as the ink runs out.
+  for(let i=-10;i<=10;i++){
+    s.seed=s.seed*16807%2147483647
+    if(s.seed/2147483647>load*.8+wet*.2)continue
+    oval(0,i*r*.1,Math.max(.55,r*.41),.24+r*.034,load*(.57-.44*wet))
+  }
+  ctx.restore()
+}
+function advance(s,p){
+  const q=s.last,dx=p.x-q.x,dy=p.y-q.y,len=Math.hypot(dx,dy)
+  const speed=len/Math.max(1,p.t-q.t)
+  const pressure=p.pen?Math.sqrt(p.force):.14+.86/(1+speed*2)
+  const radius=s.r+(s.size*.5*pressure-s.r)*(1-Math.exp(-Math.max(len,2)/6))
+  const angle=len?Math.atan2(dy,dx):s.angle||0
+  const steps=Math.ceil(len/Math.max(.6,Math.min(radius,s.r)*.22))||1
+  for(let i=1;i<=steps;i++){
+    const f=i/steps
+    s.length+=len/steps
+    dab(s,q.x+dx*f,q.y+dy*f,s.r+(radius-s.r)*f,angle)
+  }
+  s.last=p;s.r=radius;s.angle=angle
+}
+function taper(s){
+  if(s.kind===2||s.length<4)return
+  for(let i=1;i<=12;i++){
+    const d=s.r*i/6
+    dab(s,s.last.x+d*Math.cos(s.angle),s.last.y+d*Math.sin(s.angle),s.r*(1-i/13),s.angle)
+  }
+}
+function point(e){
+  const b=canvas.getBoundingClientRect()
+  return {x:(e.clientX-b.left-ox)/scale,y:(e.clientY-b.top-oy)/scale,t:e.timeStamp,pen:e.pointerType==='pen',force:e.pressure}
+}
+function add(p){
+  active.points.push(p);advance(active,p)
+}
+canvas.onpointerdown=e=>{
+  if(active||e.button!==0)return
+  const p=point(e)
+  if(p.x<0||p.y<0||p.x>width||p.y>height)return
+  canvas.setPointerCapture(e.pointerId)
+  active={moved:e.timeStamp,id:e.pointerId,points:[p],kind:$('#brush').selectedIndex,size:+$('#size').value,wet:$('#water').value/100}
+  strokes.push(active);start(active)
+  $('aside').hidden=true
+  timer=setInterval(()=>{
+    const q=active.last
+    if(active.kind!==2&&performance.now()-q.t>65&&performance.now()-active.moved<1200)
+      add({...q,t:performance.now()})
+  },80)
+}
+canvas.onpointermove=e=>{
+  if(active?.id!==e.pointerId||active.kind===2)return
+  active.moved=e.timeStamp
+  const batch=e.getCoalescedEvents?.()
+  for(const ev of batch?.length?batch:[e])add(point(ev))
+}
+function finish(e){
+  if(!active||(e&&active.id!==e.pointerId))return
+  clearInterval(timer);taper(active);active=null
+  $('#undo').disabled=$('#clear').disabled=false
+}
+canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=finish
+sheet.onchange=()=>{finish();redraw()}
+$('#undo').onclick=()=>{finish();strokes.pop();fit()}
+$('#clear').onclick=()=>{finish();if(confirm('그림을 지우고 새 종이를 펼칠까요?')){strokes.length=0;fit()}}
+$('#save').onclick=()=>{
+  finish()
+  const out=document.createElement('canvas'),d=ctx.getTransform().a
+  out.width=Math.round(width*d);out.height=Math.round(height*d)
+  out.getContext('2d').drawImage(canvas,-ox*d/scale,-oy*d/scale)
+  const a=document.createElement('a')
+  a.download='묵생.png';a.href=out.toDataURL();a.click()
+}
+new ResizeObserver(fit).observe(canvas)
+</script>
+</html>
