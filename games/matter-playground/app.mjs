@@ -89,6 +89,7 @@ async function switchMode(wanted){
   for(const x of ['matter','mechanics'])$(x).setAttribute('aria-pressed',String(x===mode));
   const m=mode==='matter';
   for(const id of ['sim','glow','settings','brush-row','periodic'])$(id).hidden=!m;
+  $('heat-compare').hidden=!m||!thermalDemo;
   $('physics').hidden=m;$('probe').textContent='';probePoint=null;
   $('bench-label').textContent=m?'MATERIALS':'WORKSHOP';
   $('bench-title').textContent=m?'어떤 재료를 놓을까요?':'무엇을 만들어 볼까요?';
@@ -190,7 +191,7 @@ function observe(p){
   const point=v.meltPoint?'녹는점 '+v.meltPoint+'°C':v.freezeAt!=null?
     (v.saltUnits?'모형 농도 '+v.saltUnits+'/4 · ':'')+'어는점 '+v.freezeAt+'°C · 끓는점 '+v.boilAt+'°C':
     v.key==='steam'?'물의 끓는점 '+v.boilAt+'°C':v.key==='ice'?'녹는점 0°C':v.key==='salt'?'소금 '+v.saltUnits+'/4':'';
-  const text=[v.id===0?'빈 칸':name,v.phase,v.glowing?'방전 중':'',v.temp+'°C',point,v.boilAt!=null?Number(v.ambientKPa.toFixed(1))+' kPa':'',settings.view==='pressure'?'상대 압력 '+v.pressure:''].filter(Boolean).join(' · ');
+  const text=[v.id===0?'빈 칸':name,v.phase,v.glowing?'방전 중':'',v.temp+'°C',point,v.specificHeat?'비열 약 '+v.specificHeat+' J/(g·K)':'',v.boilAt!=null?Number(v.ambientKPa.toFixed(1))+' kPa':'',settings.view==='pressure'?'상대 압력 '+v.pressure:''].filter(Boolean).join(' · ');
   if($('probe').value!==text)$('probe').value=text;
 }
 function mark(p) {
@@ -208,6 +209,7 @@ function at(e){
 }
 function mix(p,q=p,erase=false){
   if(tool[0]==='inspect'){mark(p);return;}
+  if(thermalDemo)resetPair();
   grid.paint(erase?'eraser':tool[0],+$('brush').value,q.x,q.y,p.x,p.y);dirty.matter=true;
 }
 const meters=p=>[p.x/18,p.y/18];
@@ -270,6 +272,27 @@ function advanceScene(engine,n){
     workshop.advance();
   }
 }
+let thermalDemo=null,thermalTime=0;
+function refreshPair(){
+  if(!thermalDemo)return;
+  const values=thermalDemo.points.map(([x,y,key,name])=>{
+    const v=grid.read(x,y);
+    return name+' '+(v.key===key?v.temp+'°C':'—');
+  });
+  const line=values.join('  ·  ');
+  if($('heat-pair').textContent!==line)$('heat-pair').textContent=line;
+}
+function resetPair(){
+  thermalDemo=null;
+  $('heat-compare').hidden=true;
+}
+$('heat-both').onclick=()=>{
+  if(mode!=='matter'||!thermalDemo?.pulse)return;
+  thermalDemo.pulse();
+  $('heat-both').disabled=true;
+  $('heat-instruction').textContent='같은 질량에 같은 열을 줬어요. 비열이 큰 쪽은 온도가 덜 올라요. 다시 시작을 누르면 열이 퍼져요.';
+  dirty.matter=true;refreshPair();
+};
 let last=performance.now(),acc=0,slow=0;
 function frame(now){
   const dt=Math.min(50,now-last);last=now;
@@ -287,6 +310,7 @@ function frame(now){
     if(m&&probePoint&&now-probeTime>=150){
       observe(probePoint);probeTime=now;
     }
+    if(m&&thermalDemo&&now-thermalTime>=150){refreshPair();thermalTime=now;}
     if(m)grid.draw(now);else workshop.draw(ghost);
   }
   discoveries.poll(now);
@@ -294,6 +318,24 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 
+function prepareThermalDemo(key,grid){
+  const put=grid.seedRect;
+  if(key==='capacity'){
+    const points=[[77,112,'water','왼쪽 물'],[203,112,'sand','오른쪽 모래']];
+    for(const [x,y,material] of points){
+      put('wall',x-47,66,94,82);
+      put('eraser',x-43,66,86,78);
+      put(material,x-43,80,86,64);
+    }
+    return {points,pulse(){for(const [x,y] of points)grid.paint('heat',15,x,y);}};
+  }
+  const points=[[149,58,'copper','위 구리'],[149,122,'wood','아래 나무']];
+  for(const [,y,material] of points){
+    put(material,40,y-14,104,28,4,120);
+    put(material,144,y-14,104,28,4,20);
+  }
+  return {points};
+}
 function seedElements(key,put){
   if(key==='air-boil'){
     [95,105,115].forEach((temp,i)=>{
@@ -331,6 +373,8 @@ function seedElements(key,put){
 }
 const exampleSets={
   matter:[
+    ['capacity','물과 모래에 같은 열을 주면?','같은 질량으로 가정한 물과 모래가 20°C에서 시작해요. 두 곳의 온도 변화를 비교해 보세요.'],
+    ['conduction','구리와 나무의 열전도','두 막대의 왼쪽 절반만 120°C로 데웠어요. 열이 어느 쪽에서 더 빨리 퍼질까요?'],
     ['air-boil','95°C 물도 끓을까?','왼쪽부터 95°C, 105°C, 115°C예요. 기압을 고른 뒤 한 단계를 눌러 보세요. 예제를 다시 열면 처음 온도로 돌아와요.'],
     ['salinity','같은 −8°C, 어느 쪽이 얼까?','왼쪽부터 물, 묽은 소금물, 진한 소금물이에요. 온도계로 어는점을 확인하고 한 단계씩 진행해 보세요.'],
     ['gas-lights','빛나는 기체관','위부터 네온, 질소, 아르곤이에요. 전기 도구로 관 안을 눌러 빛깔을 비교해 보세요. 색은 모형으로 표현했어요.'],
@@ -353,7 +397,7 @@ function replaceConfirm(target=mode){
 function disconnect(which){
   route[which==='matter'?'intake':'outlet']=null;route.power=null;route.pump=null;route.pumpOn=false;route.open=false;placing=null;flowState='closed';powerState='off';syncRoute();
 }
-function fresh(){end();disconnect(mode);if(mode==='matter'){grid.clear();settings={...defaults};applySettings();}else workshop.reset();dirty[mode]=false;}
+function fresh(){end();disconnect(mode);if(mode==='matter'){resetPair();grid.clear();settings={...defaults};applySettings();}else workshop.reset();dirty[mode]=false;}
 $('examples').onclick=()=>{
   const list=$('example-list');list.replaceChildren();
   for(const [key,name,desc] of [...exampleSets[mode],['rain-route','빗물로 물레방아 돌리기','빗물을 수로에 모아 다른 실험판의 물레방아로 보내요. 두 실험판이 바뀌어요.'],['hydro-route','빗물로 전구 켜기','물레방아 회전으로 구리선에 전기를 보내요.'],['pump-route','전기 펌프 실험','스위치를 켜고 구리선에 전기를 보내면 물길이 움직여요.']]){
@@ -364,7 +408,7 @@ $('examples').onclick=()=>{
       if(key==='rain-route'||key==='hydro-route'||key==='pump-route'){
         if(!await replaceConfirm('waterway'))return;
         try{await initWorkshop();}catch{status('기계 실험을 열지 못했어요.');return;}
-        await switchMode('matter');end();grid.clear();settings={...defaults};applySettings();seedRainBasin(grid);
+        await switchMode('matter');end();resetPair();grid.clear();settings={...defaults};applySettings();seedRainBasin(grid);
         workshop.example('bridge-wheel');route=rainRoute();placing=null;routeFrame=0;flowState='closed';powerState='off';
         if(key==='hydro-route'||key==='pump-route'){
           grid.seedRect('copper',20,16,76,1);grid.seedRect('bulb',96,14,6,5);
@@ -385,7 +429,19 @@ $('examples').onclick=()=>{
       if(mode==='mechanics'){workshop.example(key);}
       else{
         const put=grid.seedRect;
-        if(key==='air-boil'){
+        if(key==='capacity'||key==='conduction'){
+          thermalDemo=prepareThermalDemo(key,grid);
+          paused.matter=true;nextStep=false;syncPlay();
+          selected.matter='inspect';group.matter='도구·전기';syncTools();
+          settings.view='heat';applySettings();
+          $('heat-compare').hidden=false;
+          $('heat-both').hidden=!thermalDemo.pulse;
+          $('heat-both').disabled=false;
+          $('heat-instruction').textContent=thermalDemo.pulse?
+            '두 컵의 가운데 온도예요. 같은 열 주기를 누르고 온도 차이를 확인해 보세요.':
+            '다시 시작을 누르세요. 120°C와 20°C가 맞닿은 경계에서 오른쪽으로 6칸 떨어진 곳의 온도예요.';
+          refreshPair();
+        }else if(key==='air-boil'){
           seedElements(key,put);
           paused.matter=true;nextStep=false;syncPlay();
           selected.matter='inspect';group.matter='도구·전기';syncTools();
@@ -469,7 +525,7 @@ async function restore(text){
       grid.validateAndRead(o.grid);w.validate(o.workshop);
       if(!await replaceConfirm('waterway'))return;
       await switchMode(o.active);end();
-      grid.restore(o.grid);w.restore(o.workshop);restoreSettings(o.settings);
+      grid.restore(o.grid);resetPair();w.restore(o.workshop);restoreSettings(o.settings);
       route={intake:o.route.intake,outlet:o.route.outlet,open:o.route.open,direction:o.route.direction??'forward',power:o.route.power??null,pump:o.route.pump??null,pumpOn:o.route.pumpOn===true};
       routeFrame=0;flowState='closed';powerState='off';placing=null;
       for(const key of ['matter','mechanics']){titles[key]=titleOf(o.titles?.[key]);dirty[key]=false;paused[key]=true;}
@@ -482,7 +538,7 @@ async function restore(text){
     if(w)w.validate(o.state);
     else grid.validateAndRead(o.state);
     if(!await replaceConfirm(o.mode))return;
-    if(o.mode==='matter'){grid.restore(o.state);restoreSettings(o.settings);}
+    if(o.mode==='matter'){grid.restore(o.state);resetPair();restoreSettings(o.settings);}
     else w.restore(o.state);
     disconnect(o.mode);
     await switchMode(o.mode);titles[mode]=titleOf(o.title);
