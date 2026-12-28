@@ -198,3 +198,10 @@
 - 2차 산소 업데이트에서 흑연 접촉을 우선 판정해 66/66 통과. 니켈·백금 용융 상태 저장 및 재응고, 밀폐 헬륨, 흑연과 산소 반응 검증.
 - 3차 비교 예제 2개 추가. node --check games/matter-playground/app.mjs 및 node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 67/67 통과. 헬륨 1680칸 중 500틱 후 840칸 유지.
 - 브라우저 본체 부재로 모바일 예제 조작과 주기율표 줄바꿈 미검증. 다음은 실제 화면 확인과 신규 관찰 도감 검토. 병합·배포 없음.
+
+## 2026-12-29 실험 원소 14종과 빛나는 기체관 · [PR #890](https://github.com/revernus-dev/kidscade/pull/890)
+
+- 원소 확대 요청. vendor/aether.js, elements.mjs, app.mjs, index.html에 질소·네온·아르곤의 이동과 방전 표시, 규소 용융·응고, 주기율표 및 온도계 연동과 기체관 예제를 추가. 기존 차단 목록 유지.
+- 1차 규소 복원과 14개 도구 포함 68/68 통과. 2차 기체 검사 3개 중 2개 통과. 조명 합성 후 색과 원색이 달랐고 질소가 흰색에 가까워짐.
+- 3차 빛의 강도와 색 조정. tests/matter-playground.test.cjs에서 조명 합성 후 색상 차이, 관 분리, 방전 상태 복원·소등과 기체 이동 확인. node --check games/matter-playground/app.mjs 및 node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 71/71 통과.
+- 방전은 전기 도구로 연결된 같은 기체를 밝히는 놀이용 모형. 전압·압력별 실제 스펙트럼이나 반도체 회로는 구현하지 않음. 다음은 모바일 기체관 터치 및 성능 실측. 브라우저 본체 부재로 실제 화면 미검증. 병합·배포 없음.
