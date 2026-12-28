@@ -114,3 +114,36 @@
 - avatar-v4.html, app/features/avatar/avatar-v4-runtime.js에서 헤어별 장식 보정, 동작 미리보기 및 걷기·달리기·점프·피격·공격·앉기·줍기·쓰러짐·승리 분리. avatar-integration.js와 games/cube3d/cube-architect-avatar.js에서 장비 플래그와 경과 시간 전달. tests/avatar-v4.test.cjs 프레임 구분 검사 추가.
 - 교차 보폭 및 회전 축소 보정. node mock.cjs 임시 모의 캔버스 184칸 × 9동작 × 8시점 호출. node --test tests/accounts.test.mjs tests/chibi-account.test.mjs 19건 통과. 브라우저 및 게임 실플레이 미검증. 장비는 공통 표시만 지원. 다음은 게임별 외형 및 실기기 클리핑 검수.
 - 별도 node motion.cjs와 python audit.py로 도형 8시점 근사 확인 후 만두머리 귀 위치와 줍기 팔 방향 보완. PNG 레이어 생략, 전체 화면 검증과 구분.
+
+## 2026-12-28 · 착용 상태와 동작 개선 [#887](https://github.com/revernus-dev/kidscade/pull/887)
+
+- 공용 V4 아바타에서 의상과 아이템이 어색하게 움직이는 문제를 우선 수정. 8방향 시안은 별도 유지.
+- 1차. 임시 node audit.cjs old 및 node audit.cjs rev1 비교에서 양다리가 함께 기울고 한쪽 팔만 올라가는 문제를 확인. avatar-v4-runtime.js에서 양팔과 소매에 공통 관절 계산 적용. 발이 바닥에 닿는 느낌은 추가 보완 필요.
+- 2차. 지지하는 발의 회전을 고정하고 반대쪽 발을 들어 올림. 점프 준비와 착지, 손인사, 상의와 장갑 및 신발 세부 표현 개선. 임시 node film.cjs로 원본 시트와 @napi-rs/canvas를 사용해 184개 선택지를 하나씩 적용하고 걷기·달리기·점프·손인사 각 2번 프레임 총 736회 렌더링 완료. 대표 착장 4개의 8프레임 수정 전후 비교. 전체 조합 검사는 아님.
+- node --test tests/avatar-v4.test.cjs 4건 중 신규 보행 검사 포함 3건 통과. 브라우저 1건은 google-chrome ENOENT로 실행 실패. 다음은 브라우저에서 손목 경계, 저장 복원, 실제 게임 축소 표시 확인. 병합 및 배포 미실시.
+
+### 2026-12-28 · 후기 상의 8벌 [#887](https://github.com/revernus-dev/kidscade/pull/887)
+
+- V4 기본 의상과의 표현 차이를 줄이기 위해 avatar-v4-runtime.js의 상의 16~23번 수정. 1차로 옷깃·주름·밑단과 소매 장식 추가. 임시 node tops.cjs로 기본 및 손인사 자세 비교. 별 장식 반복과 양쪽 소매의 유사성 확인.
+- 2차로 멜빵 주머니 봉제선과 저고리 꽃 자수 적용. 점퍼와 도복 패치를 한쪽으로 조정. 임시 node wardrobe.cjs로 변경 전후 비교 및 8벌 × 2개 기본형 × 5동작 × 8프레임 640회 렌더링 완료. 프레임마다 장갑 선택 변경. 전체 조합 육안 검증은 아님.
+- node --test tests/avatar-v4.test.cjs 3개 통과. 브라우저 검사는 google-chrome ENOENT로 실행 불가. 다음은 모바일 축소 화면에서 장식 식별 및 겹침 확인.
+
+### 2026-12-28 · 상하의 전체 검토 [#887](https://github.com/revernus-dev/kidscade/pull/887)
+
+- 상의 24벌·하의 16벌. 1차 임시 node coord.cjs로 같은 염색 시트의 후드·니트 무늬 중복, 주머니와 치마 밑단 돌출 확인. avatar-v4-runtime.js에서 저장 ID별 자수와 주름, 밑단 추가. 기본 후드·니트 원화 유지.
+- 2차 밤색 및 초록 바지 주머니 안쪽 이동, 포도·체리 위치 보정, 점퍼·정장·도복·저고리 재단 조정. 임시 node see.cjs로 24착장 정지 및 6착장 전후 8프레임 비교용 렌더링.
+- 임시 node fitcheck.cjs 일괄 실행은 종료 코드 137로 중단. node batch.cjs 상의 두 벌씩 12회 분할 완료. 384조합 × 서기·걷기·달리기·점프·손인사 각 한 프레임씩 1,920회 호출 완료. 전 프레임 육안 판정은 아님.
+- node --test tests/avatar-v4.test.cjs 3건 통과, 브라우저 1건 google-chrome ENOENT. 다음은 모바일에서 장식 가독성 및 소매 겹침 확인. 미병합·미배포.
+
+### 2026-12-28 · 헤어와 장식 동시 착용 [#887](https://github.com/revernus-dev/kidscade/pull/887)
+
+- app/features/avatar/avatar-v4-runtime.js에서 머리 장식 위치 및 머릿결, 신발과 장갑 장식, 날개와 망토 재조정. 1차 임시 node acc.cjs로 32착장 비교. 낮은 날개와 망토 무늬 중복 수정. 임시 node edges.cjs 144표본에서 줍기 왼쪽 21건·아래 3건, 피격 오른쪽 10건 경계 접촉 확인.
+- 2차 별빛 궤도의 그리기 순서 조정, 숙일 때 망토 길이 보정, 피격 및 줍기 기울기 완화. 줍기 왼쪽 10건 잔존. 3차 등 장식 중심 이동 폭과 숏컷의 옆 쏠림을 줄임.
+- 임시 node edges.cjs 및 node alt.cjs에서 24착장씩 점프·손인사·달리기·피격·줍기·공격 각 1프레임, 총 288건 네 가장자리 알파 10 초과 0건. node showacc.cjs 12착장 전후 비교. 모든 조합과 프레임을 확인한 결과는 아님.
+- tests/avatar-v4.test.cjs에 경계 회귀 검사 추가. node --test tests/avatar-v4.test.cjs 3건 통과, 브라우저 1건은 google-chrome ENOENT로 신규 경계 검사 포함 미실행. 다음은 브라우저와 모바일 실게임에서 긴 머리의 장식 가림 확인. 미병합·미배포.
+
+### 2026-12-28 · 얼굴 표정과 장식 [#887](https://github.com/revernus-dev/kidscade/pull/887)
+
+- 1차 임시 node faces.cjs로 눈 24종과 입·얼굴 장식 조합을 검토. app/features/avatar/avatar-v4-runtime.js에서 윙크 시 선택한 눈 유지, 안경 반사광과 볼 장식 조정. 미소·승리·피격 표정 구분 및 깜짝·시무룩 추가. 임시 node mood.cjs 4가지 코디로 비교.
+- 2차 avatar-v4.html 동작 미리보기에 미소·깜짝·시무룩 연결. node expressions.cjs 0, 8, 16 세 묶음 192회 렌더링. 24개 착장의 표정 전후 얼굴 영역과 저장 코드 일치, 기본형 7종 프레임 PNG 구분 확인. node finalm.cjs 비교 이미지 검토.
+- node --test tests/avatar-v4.test.cjs 4건 통과. 브라우저 1건 google-chrome ENOENT. 다음은 실제 옷장과 게임별 결과 화면 검증. 개별 게임의 표정 호출 변경 및 병합·배포 미실시.

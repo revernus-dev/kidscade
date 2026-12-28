@@ -207,6 +207,21 @@ function check() {
     }
     expect(frames.size===5,'motion frames');
     const api=window.KidscadeAvatarV4;
+    const sampleAvatar=document.createElement('canvas');
+    sampleAvatar.width=688;sampleAvatar.height=1080;
+    const sampleCtx=sampleAvatar.getContext('2d');
+    for(const j of [1,5,6,10,12,14,15,19,23]){
+      const outfit=api.blank();
+      outfit[0]=outfit[3]=outfit[5]=j;
+      outfit[6]=(j*5)%16;outfit[8]=j%16;outfit[9]=j%8;
+      for(const [mode,step] of [['pickup',4],['hurt',4],['jump',4],['wave',3]]){
+        api.render(sampleCtx,outfit,api.motionPose(mode,step));
+        for(const edge of [[0,0,1,1080],[687,0,1,1080],[0,0,688,1],[0,1079,688,1]]){
+          const pixels=sampleCtx.getImageData(...edge).data;
+          expect(!pixels.some((v,i)=>i%4===3&&v>10),'accessory clipped '+j+' '+mode+' '+edge);
+        }
+      }
+    }
     const seasonIcon=document.createElement('canvas');seasonIcon.width=seasonIcon.height=96;
     const seasonContext=seasonIcon.getContext('2d'),seasonLooks=new Set();
     for(const id of ['cape','crown','orbit']){
@@ -227,7 +242,7 @@ function check() {
     expect(stand===api.frame('000000000','stand',1),'static cache');
     expect(stand!==api.frame('111111111','stand',0),'public outfit frame');
     expect(stand!==api.frame('000000000','jump',.5),'public jump frame');
-    for(const mode of ['walk','run','attack','hurt','pickup','sit','dead','victory']){
+    for(const mode of ['walk','run','attack','hurt','pickup','sit','dead','victory','smile','surprise','sad']){
       expect(stand!==api.frame('000000000',mode,.25),'dedicated '+mode);
       expect(api.frame(outfit,mode,.25).startsWith('data:image/png'),'extended '+mode);
     }
@@ -299,4 +314,43 @@ test('V4 atlas loader: fallback, timeout, late callback and retry', async () => 
   p=h.api.init();const broken=assert.rejects(p,/prepare failed/);
   assert.match(h.images[0].url,/\.png$/);h.fail();h.images[0].onload();await broken;
   assert.equal(h.api.ready,false);
+});
+
+
+test('V4 gait alternates support legs and sleeves independently of waving', () => {
+  const window = {};
+  const document = {baseURI:'https://example.invalid/', createElement:()=>({})};
+  const source = runtimeSource.replace('root.KidscadeAvatarV4=', 'root.joints={armSwing,knee};root.KidscadeAvatarV4=');
+  require('node:vm').runInNewContext(source, {window,document,URL});
+  const {motionPose} = window.KidscadeAvatarV4;
+  const {armSwing,knee} = window.joints;
+  for (const mode of ['walk','run']) {
+    for (const side of [1,-1]) {
+      const pose = motionPose(mode,side === 1 ? 2 : 6);
+      assert.ok(!pose.raise);
+      assert.ok(Math.abs(knee(side*52,0,pose)) < 1e-6);
+      assert.ok(Math.abs(knee(-side*52,0,pose)) > .1);
+      assert.ok(armSwing(pose,side).shoulder > 0);
+      assert.ok(armSwing(pose,-side).shoulder < 0);
+    }
+  }
+  assert.ok(motionPose('wave',3).raise > .8);
+  assert.ok(motionPose('jump',1).drop > 0);
+  assert.ok(motionPose('jump',4).lift > 0);
+  assert.ok(motionPose('jump',7).drop > 0);
+});
+
+test('V4 expressions are transient and distinct from the selected wink', () => {
+  const window = {};
+  const document = {baseURI:'https://example.invalid/', createElement:()=>({})};
+  require('node:vm').runInNewContext(runtimeSource, {window,document,URL});
+  const {motionPose} = window.KidscadeAvatarV4;
+  for (const mode of ['smile','sad','surprise','victory','hurt']) {
+    assert.equal(motionPose(mode,3).mood,mode);
+    assert.equal(motionPose('stand',0).mood,undefined);
+  }
+  assert.equal(motionPose('wink',3).wink,true);
+  assert.equal(motionPose('smile',3).wink,false);
+  assert.equal(motionPose('victory',3).wink,true);
+  for (const mode of ['smile','sad','surprise']) assert.ok(html.includes('value="'+mode+'"'));
 });

@@ -117,7 +117,7 @@ footer small{flex:1}#save{background:#6544c7;border-color:#6544c7}#save:hover:no
 <div class="equipment-grid"><div id="tabs" role="group" aria-label="착용 부위"></div><div class="doll"><canvas id="hero" width="688" height="1080" role="img"></canvas></div></div>
 
 <details class="motion"><summary>동작 미리보기</summary><div class="poses"><button id="wave">손 흔들기</button><button id="bow">인사</button><button id="jump">폴짝!</button><button id="wink">윙크</button></div>
-<div class="try"><select id="mode" aria-label="게임 동작"><option value="walk">걷기</option><option value="run">달리기</option><option value="attack">공격</option><option value="hurt">피격</option><option value="sit">앉기</option><option value="pickup">줍기</option><option value="dead">쓰러지기</option><option value="victory">승리</option></select><label><input id="gear" type="checkbox">장비</label><button id="play">동작 보기</button></div></details></div></section>
+<div class="try"><select id="mode" aria-label="게임 동작"><option value="walk">걷기</option><option value="run">달리기</option><option value="attack">공격</option><option value="hurt">피격</option><option value="sit">앉기</option><option value="pickup">줍기</option><option value="dead">쓰러지기</option><option value="victory">승리</option><option value="smile">미소</option><option value="surprise">깜짝</option><option value="sad">시무룩</option></select><label><input id="gear" type="checkbox">장비</label><button id="play">동작 보기</button></div></details></div></section>
 <section class="wardrobe" id="inventoryPanel" aria-label="인벤토리 및 도감">
 <div class="panel-title"><h2>인벤토리</h2><button id="backEquipment" type="button">장비창 ↑</button></div>
 <div class="inventory-body">
@@ -437,3 +437,4 @@ $('retry').onclick=()=>{bootTask=boot()};
 bootTask=boot();
 </script>
 <script src="app/features/avatar/season-gear.js"></script></html>
+
