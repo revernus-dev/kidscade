@@ -4,9 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101b2b"><meta name="description" content="물질을 섞고 자연과 기계를 만드는 키즈케이드 자유 실험실">
 <title>물질 놀이터 | 키즈케이드</title>
-<link rel="stylesheet" href="./style.css?v=elements1">
+<link rel="stylesheet" href="./style.css?v=recipes100">
 <script defer src="../../kidscade-game-sdk.js" data-game-id="matter_playground" data-title="물질 놀이터" data-shell="false"></script>
-<script defer src="./vendor/aether.js?v=candles1"></script><script type="module" src="./app.mjs?v=candles1"></script>
+<script defer src="./vendor/aether.js?v=recipes100"></script><script type="module" src="./app.mjs?v=recipes100"></script>
 </head>
 <body data-game-id="matter_playground"><main class="lab">
 <header class="mast"><div><p>키즈케이드 · 자유 실험실</p><h1>물질 놀이터<span>.</span></h1></div>
@@ -33,7 +33,7 @@
 <p id="pump-state">펌프를 연결하지 않으면 기존 물길처럼 움직여요.</p>
 </details>
 <nav class="actions" aria-label="작품 관리">
-<button id="periodic" aria-haspopup="dialog">주기율표</button><button id="discoveries" class="discovery-open">과학 도감 0/21</button><button id="examples">예제 열기</button><button id="save">작품 저장</button><button id="load">불러오기</button><button id="file-save">파일 내보내기</button><button id="file-open">파일 열기</button><input type="file" id="file" accept=".json,application/json" hidden><button id="clear" class="subtle">새 실험판</button>
+<button id="periodic" aria-haspopup="dialog">주기율표</button><button id="discoveries" class="discovery-open">과학 도감 0/21</button><button id="open-book">조합 도감</button><button id="examples">예제 열기</button><button id="save">작품 저장</button><button id="load">불러오기</button><button id="file-save">파일 내보내기</button><button id="file-open">파일 열기</button><input type="file" id="file" accept=".json,application/json" hidden><button id="clear" class="subtle">새 실험판</button>
 </nav>
 </section>
 <aside class="bench" aria-label="재료와 설정">
@@ -52,6 +52,14 @@
 <p id="status" role="status"></p>
 <footer>실제 실험과는 다른 놀이용 모형이에요. <a href="./credits.html">엔진 출처와 라이선스</a></footer>
 </main>
+<div id="discovery" role="status" hidden></div>
+<dialog id="book" aria-labelledby="book-title">
+<form method="dialog"><header><h2 id="book-title">조합 도감</h2><button>닫기</button></header></form>
+<progress id="completion" aria-label="발견 진행률"></progress>
+<p id="badges"></p><p>게임에서 단순화한 반응이에요. 판타지에는 상상 속 물질이 등장해요.</p>
+<div class="book-search"><input id="recipe-query" type="search" placeholder="전체 도감에서 재료 검색" aria-label="전체 도감에서 재료 검색"><label><input id="missing-only" type="checkbox"> 미발견만</label></div>
+<div id="chapters" class="categories"></div><div id="recipes"></div>
+</dialog>
 <dialog id="example-dialog" aria-labelledby="examples-title"><form method="dialog"><header><h2 id="examples-title">어디서 시작할까요?</h2><button aria-label="닫기">닫기</button></header></form><div id="example-list"></div></dialog>
 <dialog id="confirm-dialog" aria-labelledby="confirm-title"><form method="dialog"><h2 id="confirm-title">지금 실험을 바꿀까요?</h2><p>저장하지 않은 변경은 사라져요.</p><div class="actions"><button value="cancel" autofocus>계속 만들기</button><button value="replace">바꾸기</button></div></form></dialog>
 <dialog id="discovery-dialog" aria-labelledby="discovery-title">

@@ -37,7 +37,7 @@ test('grain settles, water flows and the hot-and-cold display draws',()=>{
   g.seedRect('sand',35,35,6,4);
   g.seedRect('water',135,70,40,24);
   ticks(g,145);
-  assert.equal(g.count('sand'),24);
+  assert.equal(g.count('sand')+g.count('wet'),24);
   assert.ok(Array.from({length:35},(_,i)=>g.read(i+23,153).key).includes('sand'));
   assert.ok(g.count('water')>800);
   for(const v of ['heat','pressure','normal']){g.view(v);g.draw(2500);}
@@ -917,4 +917,79 @@ test('ordinary fire uses chamber oxygen and does not treat nitrogen as air',()=>
   g.seedRect('fire',73,75,12,10);
   ticks(g,10);
   assert.ok(g.count('fire')>0);
+});
+
+test('contact reactions produce a discoverable, serializable material',()=>{
+  const g=makeGrid();
+  for(const [a,b,out,id] of [
+    ['lava','sand','glass','lava_glass'],['lava','soil','brick','brick'],
+    ['lava','rainbow','prism','prism'],['lava','metal','molten','lava_iron'],
+    ['lava','ice','stone','lava_ice'],['water','soil','mud','mud'],
+    ['water','sand','wet','wet'],['water','flour','dough','dough'],
+    ['water','sugar','syrup','syrup'],['water','rainbow','magic','magic'],
+    ['magic','seed','bloom','bloom']
+  ]){
+    g.clear();g.seedRect(b,50,175,30,5);g.seedRect(a,50,171,30,4);g.advance();
+    const product=()=>out==='molten'?Array.from({length:30},(_,x)=>g.read(50+x,175)).some(c=>c.molten):g.count(out)>0;
+    assert.ok(product(),out);
+    assert.ok(g.drainDiscoveries()?.includes(id),id);
+    assert.equal(g.drainDiscoveries().length,0);
+    g.draw(100);const saved=g.snapshot();g.clear();g.restore(saved);
+    assert.ok(product(),out);
+  }
+});
+test('heat dries soil and sand and cooks ingredients',()=>{
+  const g=makeGrid();
+  for(const [a,b] of [['mud','soil'],['wet','sand'],['corn','pop'],['sugar','caramel'],['dough','bread'],['bread','ash'],['syrup','sugar']]){
+    g.clear();g.seedRect(a,50,170,10,10);
+    for(let i=0;i<24;i++)g.paint('heat',10,55,175);
+    g.advance();assert.ok(g.count(b)>0,b);
+  }
+});
+test('every notebook entry has a unique engine event and a usable brush',async()=>{
+  const {chapters}=await import('../games/matter-playground/book.mjs');
+  const ids=new Set(),g=makeGrid();
+  for(const [id,,,brush] of Object.values(chapters).flat()){
+    assert.ok(!ids.has(id)&&new RegExp("['\"]"+id+"['\"]").test(source),id);ids.add(id);
+    if(brush){g.seedRect(brush,1,1,1,1);assert.equal(g.read(1,1).key,brush);}
+  }
+});
+
+test('kitchen, ceramics and magic consume ingredients and unlock their products',()=>{
+  const g=makeGrid();
+  for(const [a,b,out,id,heat] of [
+    ['berry','water','juice','juice'],['flour','egg','batter','batter'],
+    ['flour','milk','dough','milk_dough'],['bread','jam','toast','toast'],
+    ['sugar','berry','jam','jam',3],['clay','water','softclay','wet_clay'],
+    ['pottery','rainbow','glaze','glaze',20]
+  ]){
+    g.clear();g.seedRect(a,50,179,11,1);g.seedRect(b,50,178,11,1);
+    for(let n=0;n<heat;n++)g.paint('heat',10,55,179);
+    g.advance();assert.ok(g.count(out)>0,out);assert.ok(g.drainDiscoveries()?.includes(id),id);
+  }
+});
+test('temperature thresholds and cloud precipitation',()=>{
+  const g=makeGrid();
+  for(const [key,times,out,event] of [
+    ['juice',-3,'icepop','icepop'],['icepop',2,'juice','juice_thaw'],
+    ['milk',-3,'creamice','milk_ice'],['creamice',2,'milk','milk_thaw'],
+    ['egg',3,'cooked','egg_cook'],['batter',6,'cake','cake'],
+    ['magic',-3,'starice','star_freeze'],['starice',3,'magic','star_thaw'],
+    ['magic',4,'starmist','star_mist'],['berry',4,'juice','berry_heat'],
+    ['softclay',4,'clay','dry_clay'],['clay',25,'pottery','fire_clay'],
+    ['cloud',-5,'snow','snowfall'],['starmist',0,'magic','star_rain']
+  ]){
+    g.clear();g.seedRect(key,40,40,25,6);
+    for(let n=0;n<Math.abs(times);n++)g.paint(times<0?'cool':'heat',15,52,43);
+    ticks(g,key==='cloud'||key==='starmist'?35:1);
+    assert.ok(g.count(out)>0,out);assert.ok(g.drainDiscoveries()?.includes(event),event);
+  }
+});
+test('melting records the source rock',()=>{
+  const g=makeGrid();
+  for(const key of ['glass','stone','slate','sandstone','obsidian']){
+    g.clear();g.seedRect(key,40,40,25,25);
+    for(let n=0;n<90;n++)g.paint('heat',15,52,52);
+    ticks(g,4);assert.ok(g.drainDiscoveries()?.includes(key+'_lava'),key);
+  }
 });

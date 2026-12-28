@@ -1,4 +1,5 @@
 import {elements,tools as elementTools,describe} from './elements.mjs?v=fourteen1';
+import {createBook} from './book.mjs';
 import {validRoute,tickWaterway,rainRoute,seedRainBasin} from './waterway.mjs';
 import {tickGenerator} from './generator.mjs';
 import {mountDiscoveries} from './discoveries.mjs?v=discovery1';
@@ -8,9 +9,10 @@ const discoveries=mountDiscoveries({grid});
 const stage=$('stage'),cursor=$('cursor');
 const storeKey='kidscade:matter-playground:v1:';
 const data={
-  '자연':[['sand','모래','물속에서는 아래로 가라앉아요.'],['soil','흙','흙 위에 씨앗과 물을 놓아 보세요.'],['stone','돌'],['wood','나무'],['plant','풀'],['seed','씨앗','물기 있는 흙에서 싹이 나요.'],['vine','덩굴'],['rainbow','무지개 모래'],['snow','눈'],['ash','재'],['limestone','석회암'],['sandstone','사암'],['slate','점판암'],['marble','대리석']],
+  '자연':[['clay','점토','물을 섞거나 700℃까지 구워 보세요.'],['malachite','공작석'],['cassiterite','주석석'],['sand','모래','뜨거운 용암을 부어 유리를 만들어 보세요.'],['soil','흙','흙 위에 씨앗과 물을 놓아 보세요.'],['stone','돌'],['wood','나무'],['plant','풀'],['seed','씨앗','물기 있는 흙에서 싹이 나요.'],['vine','덩굴'],['rainbow','무지개 모래'],['snow','눈'],['ash','재'],['limestone','석회암'],['sandstone','사암'],['slate','점판암'],['marble','대리석']],
   '액체·기체':[['water','물','낮은 곳으로 흐르고 온도에 따라 모습이 바뀌어요.'],['oil','기름','물 위에 떠요.'],['ice','얼음'],['steam','수증기'],['lava','용암','물과 만나면 흑요석, 모래와 만나면 유리가 될 수 있어요.'],['honey','꿀'],['brine','소금물','물과 섞어 농도를 낮춰 보세요. 온도계로 어는점과 끓는점을 비교할 수 있어요.'],['smoke','연기'],['cloud','비구름','시간이 지나면 빗방울이 떨어져요.'],['oxygen','산소'],['nitrogen','질소','전기 도구로 누르면 분홍빛이 나요.'],['neon','네온','전기 도구로 누르면 주황빛이 나요.'],['argon','아르곤','전기 도구로 누르면 보랏빛이 나요.'],['helium','헬륨','천장을 그려 헬륨이 위로 빠져나가는 것을 막아 보세요.'],['co2','이산화탄소'],['salt','소금']],
   '도구·전기':[['eraser','지우개'],['wall','벽','흐르는 물을 막는 벽을 그려 보세요.'],['inspect','온도계','재료를 바꾸지 않고 한 곳의 온도와 상태를 관찰해요.','#59e1dd'],['heat','데우기','누르고 있으면 최대 1,800°C까지 가열해요. 철의 녹는점은 1,538°C예요.'],['cool','식히기'],['fire','불'],['glass','유리'],['metal','철'],['silicon','규소','녹는점이 1,414°C예요. 니켈과 비교해 보세요.'],['nickel','니켈','철보다 낮은 1,455°C에서 녹아요.'],['platinum','백금','멈춘 상태에서 1,800°C까지 데운 뒤 다시 시작해 보세요.'],['graphite','흑연','탄소로 된 흑연이에요. 실험판에서 700°C 이상으로 데우고 산소를 놓아 보세요.'],['copper','구리선','선을 그려 전구를 연결하고, 선 끝에 전기를 찍어 보세요.'],['bulb','전구'],['spark','전기','구리선 위에 잠깐 찍으면 전기가 흘러요.'],['tin','주석'],['bronze','청동'],['steel','강철'],['gold','금'],['silver','은'],['coal','석탄'],['ironOre','철광석'],['obsidian','흑요석'],['rust','녹']],
+  '요리':[['berry','딸기','물에 섞어 주스를 만들거나 설탕과 함께 데워 보세요.'],['milk','우유','밀가루에 섞거나 식혀 보세요.'],['egg','달걀','밀가루와 섞어 반죽을 만든 뒤 데워 보세요.'],['flour','밀가루','물을 조금 부어 반죽해 보세요.'],['sugar','설탕','물을 섞거나 데워 보세요.'],['corn','옥수수','데우기로 팝콘을 만들어 보세요.']],
   '생태계':[['algae','조류','물과 빛이 있는 곳에서 자라요.'],['krill','크릴','물속에 놓으면 조류를 먹어요.'],['ciliate','섬모충','크릴을 먹는 작은 생물이에요.'],['bacillus','분해균','죽은 생물을 분해해요.'],['nutrient','영양분','조류가 자라는 데 쓰여요.']]
 };
 const parts={
@@ -34,7 +36,7 @@ const reverse=()=>route.direction==='reverse';
 const portName=k=>k==='pump'?'펌프 단자':k==='power'?'발전 단자':(k==='intake')!==reverse()?'물 받는 곳':'물 나오는 곳';
 let tool=null, pointer=null, keyboard={x:144,y:90}, heldAt=0, nextStep=false, ghost=null;
 const list=()=>mode==='matter'?data:parts;
-const label=key=>Object.values(data).flat().find(x=>x[0]===key)?.[1]||({sapling:'새싹'})[key]||'변화한 물질';
+const label=key=>Object.values(data).flat().find(x=>x[0]===key)?.[1]||({sapling:'새싹',molten:'녹은 금속',starmist:'별빛 구름'})[key]||'변화한 물질';
 const status=t=>{$('status').textContent=t;};
 
 function syncTools(){
@@ -313,12 +315,14 @@ function frame(now){
   const m=mode==='matter',engine=m?grid:workshop;
   if(engine){
     const period=1000/(slow>10?30:60),n=Math.floor(acc/period);
-    if(!paused[mode]&&n){advanceScene(engine,Math.min(n,2));acc-=n*period;}
+    if($('book').open)acc=0;
+    else if(!paused[mode]&&n){advanceScene(engine,Math.min(n,2));acc-=n*period;}
     else if(nextStep){advanceScene(engine,1);nextStep=false;acc=0;}
     if(m&&probePoint&&now-probeTime>=150){
       observe(probePoint);probeTime=now;
     }
     if(m&&thermalDemo&&now-thermalTime>=150){refreshPair();thermalTime=now;}
+    book.collect(grid.peekDiscoveries());
     if(m)grid.draw(now);else workshop.draw(ghost);
   }
   discoveries.poll(now);
@@ -400,6 +404,11 @@ const exampleSets={
     ['gas-lights','빛나는 기체관','위부터 네온, 질소, 아르곤이에요. 전기 도구로 관 안을 눌러 빛깔을 비교해 보세요. 색은 모형으로 표현했어요.'],
     ['helium-lids','헬륨과 두 개의 통','왼쪽 통만 뚜껑을 닫았어요. 다시 시작하면 헬륨은 어디로 갈까요?'],
     ['metals','어느 금속이 먼저 녹을까?','왼쪽부터 니켈, 철, 백금이에요. 멈춘 채로 같은 곳을 같은 시간만큼 데워 보세요.'],
+    ['dessert','딸기와 케이크','딸기 주스를 얼리고, 달걀과 밀가루로 케이크를 구워 보세요.'],
+    ['starfall','무지개 비 정원','별빛 구름에서 내린 비가 씨앗과 만나면 어떻게 될까요?'],
+    ['kiln','용암 유리 공방','같은 용암을 모래, 흙, 무지개 모래에 부어 보세요.'],
+    ['bakery','작은 빵집','밀가루와 물로 만든 반죽을 데워 보세요. 옆에는 옥수수와 설탕도 있어요.'],
+    ['garden','두 가지 나무','진흙과 무지개 물에서 자라는 나무를 비교해 보세요.'],
     ['pond','빗방울 연못','비가 내려 물이 차고 작은 생물이 물가에 모여요.'],
     ['volcano','작은 화산','뜨거운 용암이 차가운 물을 만나 어떻게 바뀌는지 보세요.'],
     ['lamp','전구가 켜지는 길','구리선을 따라 전기가 흐르면 전구가 켜져요.'],
@@ -484,6 +493,32 @@ $('examples').onclick=()=>{
           paused.matter=true;nextStep=false;syncPlay();
           selected.matter=key==='metals'?'heat':'inspect';group.matter='도구·전기';syncTools();
           status(key==='metals'?'왼쪽부터 니켈 · 철 · 백금. 가운데를 데우고 다시 시작해 보세요.':'다시 시작을 눌러 두 통을 비교해 보세요.');
+        }else if(key==='dessert'){
+          for(const [x,lower,upper] of [[35,'berry','water'],[163,'flour','egg']]){
+            put('wall',x,142,90,4);put('wall',x,85,4,57);put('wall',x+86,85,4,57);
+            put(lower,x+4,131,82,11);put(upper,x+4,95,82,11);
+          }
+          selected.matter='cool';group.matter='도구·전기';syncTools();
+          status('왼쪽 주스를 꾹 눌러 얼려 보세요. 오른쪽 반죽은 데우기로 구워요.');
+        }else if(key==='starfall'){
+          put('wall',20,154,248,4);put('wall',20,123,4,31);put('wall',264,123,4,31);
+          for(let x=40;x<255;x+=36)put('seed',x,153,3,1);
+          put('starmist',36,30,216,8);
+          selected.matter='seed';group.matter='자연';syncTools();
+          status('무지개 비가 내리는 곳에 씨앗을 더 뿌려 보세요.');
+        }else if(key==='kiln'||key==='bakery'||key==='garden'){
+          const beds=key==='kiln'?['sand','soil','rainbow']:key==='bakery'?['flour','corn','sugar']:['mud','magic'];
+          beds.forEach((mat,n)=>{
+            const x=beds.length===3?18+n*88:55+n*108;
+            put('wall',x,140,76,4);put('wall',x,90,4,50);put('wall',x+72,90,4,50);
+            put(mat,x+4,126,68,14);
+            if(key==='kiln')put('lava',x+22,42,32,18);
+            if(mat==='flour')put('water',x+4,98,68,14);
+            if(key==='garden')put('seed',x+30,100,16,1);
+          });
+          selected.matter=key==='kiln'?'lava':key==='bakery'?'heat':'seed';
+          group.matter=key==='kiln'?'액체·기체':key==='bakery'?'도구·전기':'자연';
+          syncTools();status(key==='kiln'?'왼쪽부터 모래, 흙, 무지개 모래예요.':key==='bakery'?'왼쪽 반죽을 꾹 눌러 보세요. 너무 오래 데우면 타요.':'왼쪽은 진흙, 오른쪽은 무지개 물이에요.');
         }else if(key==='pond'){
           put('wall',32,90,4,81);put('wall',252,90,4,81);put('wall',32,169,224,4);
           put('water',36,121,216,48);put('soil',36,158,216,11);put('cloud',90,29,112,8);
@@ -590,6 +625,11 @@ $('file').onchange=async()=>{
   if(f.size>1500000){status('파일이 너무 커서 열 수 없어요.');return;}
   try{await restore(await f.text());}catch{status('작품 파일을 읽지 못했어요.');}
 };
+const book=createBook(data,()=>{if(mode==='matter')syncTools();},async key=>{
+  if(mode!=='matter')await switchMode('matter');
+  group.matter=Object.keys(data).find(k=>data[k].some(a=>a[0]===key));
+  selected.matter=key;syncTools();
+});
 syncTools();applySettings();syncPlay();syncRoute();requestAnimationFrame(frame);
 
 // One selection drives the table, the information card and the existing palette.
