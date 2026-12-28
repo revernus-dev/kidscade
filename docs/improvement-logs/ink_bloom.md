@@ -1,4 +1,4 @@
-# 묵생 · 붓의 정원 (ink_bloom)
+# 문방사우 (ink_bloom)
 2026-12-28 · [PR #888](https://github.com/revernus-dev/kidscade/pull/888)
 
 기존 로그 없음. 터치 수묵화 요청의 첫 단계로 games/ink-bloom/index.html, 표지와 목록을 추가했다.
@@ -19,3 +19,9 @@
 - 1차 검증: 모의 입력으로 山 세 획 및 농도 98/55/24를 렌더링하고 끝이 뭉툭한 문제 확인. 2차에서 빠른 수필의 감쇠와 점 농도 조정. 느린 끝은 그대로 유지.
 - node --test tests/ink-bloom.test.cjs 통과. node scripts/chat-quality-report.cjs --game ink_bloom 단일 항목 사본 누락 0. 임시 node white.cjs의 로컬 Canvas 최초 렌더와 재생 PNG 일치. 외부 의존성 추가 없음.
 - 실제 모바일 브라우저 필압, 다운로드, 전체 빌드 및 CI 미확인. 다음은 기기별 획 반응과 장시간 사용 점검. 자동 소재 생성은 제외.
+
+## 4차 · [PR #888](https://github.com/revernus-dev/kidscade/pull/888)
+- 문방사우로 목록·제목·저장명 변경. ink_bloom 유지. 농도와 물기 슬라이더 대신 연적 한 방울, 벼루 문지르기 및 클릭, 붓에 묻히기 구현. 처음에는 바로 쓸 수 있는 먹을 준비한다.
+- 모의 Canvas에서 옅은 먹까지 12회 필요해 용량을 줄임. 4방울 뒤 비슷한 농도 도달. 임시 node white.cjs로 동일 경로의 기본/희석/재분쇄 획 렌더 및 PNG 재생 일치 확인.
+- node --test tests/ink-bloom.test.cjs 통과. 붓에 묻히기 전후, 문지르기 뒤 중복 클릭 억제, 이전 획 농도 및 취소 확인. node scripts/chat-quality-report.cjs --game ink_bloom 단일 사본 누락 0.
+- 실기 브라우저 대화창 및 터치, 전체 CI·빌드 미확인. 다음은 태블릿 조작감과 작은 화면 점검.
