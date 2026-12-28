@@ -207,6 +207,21 @@ function check() {
     }
     expect(frames.size===5,'motion frames');
     const api=window.KidscadeAvatarV4;
+    const sampleAvatar=document.createElement('canvas');
+    sampleAvatar.width=688;sampleAvatar.height=1080;
+    const sampleCtx=sampleAvatar.getContext('2d');
+    for(const j of [1,5,6,10,12,14,15,19,23]){
+      const outfit=api.blank();
+      outfit[0]=outfit[3]=outfit[5]=j;
+      outfit[6]=(j*5)%16;outfit[8]=j%16;outfit[9]=j%8;
+      for(const [mode,step] of [['pickup',4],['hurt',4],['jump',4],['wave',3]]){
+        api.render(sampleCtx,outfit,api.motionPose(mode,step));
+        for(const edge of [[0,0,1,1080],[687,0,1,1080],[0,0,688,1],[0,1079,688,1]]){
+          const pixels=sampleCtx.getImageData(...edge).data;
+          expect(!pixels.some((v,i)=>i%4===3&&v>10),'accessory clipped '+j+' '+mode+' '+edge);
+        }
+      }
+    }
     const seasonIcon=document.createElement('canvas');seasonIcon.width=seasonIcon.height=96;
     const seasonContext=seasonIcon.getContext('2d'),seasonLooks=new Set();
     for(const id of ['cape','crown','orbit']){

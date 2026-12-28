@@ -137,7 +137,7 @@
 - [플랫폼 안정화 — 자동 업데이트](./PLATFORM_STABILITY.md) — 예약 경쟁/중복 초기화 검증; PR CI 및 배포 순서·추천 홈 복구 검증 대기
 
 - [V4 모바일 로딩 개선](./avatar-v4.md) — RPG 장비창·시즌 상점·업적 연결, 모바일 이동 및 권한 조회 개선, 전체 CI/실기기 검증 예정
-- [새싹 옷장 V4](./PLATFORM_AVATAR_V4.md) — [#803](https://github.com/binyoun-cberi/kidscade/pull/803) 후기 의상과 헤어 개선 · [#887](https://github.com/revernus-dev/kidscade/pull/887) 보행과 착용 아이템 및 상의 24벌·하의 16벌 개선 · 게임 축소 화면 검증 예정
+- [새싹 옷장 V4](./PLATFORM_AVATAR_V4.md) — [#803](https://github.com/binyoun-cberi/kidscade/pull/803) 후기 의상과 헤어 개선 · [#887](https://github.com/revernus-dev/kidscade/pull/887) 보행·의상·등 장식 및 줍기·피격 시 잘림 개선 · 게임 축소 화면 검증 예정
 
 - [V4 게임 성취 보상](./PLATFORM_AVATAR_REWARDS.md) — 학생 성취 잠금 #805 · 획득 조건 팝업 #806 · 태블릿 검증 필요
 
