@@ -19,7 +19,11 @@ const parts={
   '회전 장치':[['motor','모터','고정된 축이 계속 돌아요.','#78d6a9'],['gearSmall','작은 기어','다른 기어와 연결하면 빠르게 돌아요.','#b1c5d8'],['gearLarge','큰 기어','다른 기어와 연결하면 느리게 돌아요.','#b1c5d8'],['gear','기어 연결','회전 장치 두 개를 차례로 누르면 반대 방향으로 회전해요.','#b1c5d8']]
 };
 const titles={matter:'빈 실험판',mechanics:'빈 실험판'};
-const defaults={wind:0,sun:54,gravity:'down',view:'normal'};
+for(const [kPa,boil] of Object.entries(grid.atmospheres).sort(([a],[b])=>Number(a)-Number(b))){
+  const label=Number(kPa)===101.325?'표준 101.3':kPa;
+  $('ambientKPa').add(new Option(label+' kPa · '+boil+'°C',kPa));
+}
+const defaults={ambientKPa:101.325,wind:0,sun:54,gravity:'down',view:'normal'};
 let settings={...defaults},workshop=null,workshopPromise=null,mode='matter',modeRequest=0;
 const selected={matter:'sand',mechanics:'water'},group={matter:'자연',mechanics:'재료'};
 const dirty={matter:false,mechanics:false},paused={matter:false,mechanics:false};
@@ -65,6 +69,7 @@ function syncPlay(){
 }
 function applySettings(){
   for(const [k,v] of Object.entries(settings))$(k).value=v;
+  grid.setAtmosphere(settings.ambientKPa);
   grid.wind(settings.wind/100);grid.sun(settings.sun/100);grid.gravity(settings.gravity);grid.view(settings.view);
 }
 async function initWorkshop(){
@@ -184,8 +189,8 @@ function observe(p){
   const name=v.molten?'녹은 '+(v.metalKey?label(v.metalKey):'금속'):v.name||label(v.key);
   const point=v.meltPoint?'녹는점 '+v.meltPoint+'°C':v.freezeAt!=null?
     (v.saltUnits?'모형 농도 '+v.saltUnits+'/4 · ':'')+'어는점 '+v.freezeAt+'°C · 끓는점 '+v.boilAt+'°C':
-    v.key==='ice'?'녹는점 0°C':v.key==='salt'?'소금 '+v.saltUnits+'/4':'';
-  const text=[v.id===0?'빈 칸':name,v.phase,v.glowing?'방전 중':'',v.temp+'°C',point,settings.view==='pressure'?'기압 '+v.pressure:''].filter(Boolean).join(' · ');
+    v.key==='steam'?'물의 끓는점 '+v.boilAt+'°C':v.key==='ice'?'녹는점 0°C':v.key==='salt'?'소금 '+v.saltUnits+'/4':'';
+  const text=[v.id===0?'빈 칸':name,v.phase,v.glowing?'방전 중':'',v.temp+'°C',point,v.boilAt!=null?Number(v.ambientKPa.toFixed(1))+' kPa':'',settings.view==='pressure'?'상대 압력 '+v.pressure:''].filter(Boolean).join(' · ');
   if($('probe').value!==text)$('probe').value=text;
 }
 function mark(p) {
@@ -290,7 +295,14 @@ function frame(now){
 }
 
 function seedElements(key,put){
-  if(key==='salinity'){
+  if(key==='air-boil'){
+    [95,105,115].forEach((temp,i)=>{
+      const x=14+i*92;
+      put('wall',x,76,76,72);
+      put('eraser',x+4,76,68,68);
+      put('water',x+4,101,68,43,0,temp);
+    });
+  }else if(key==='salinity'){
     [0,2,4].forEach((level,i)=>{
       const x=14+92*i;
       put('wall',x,76,76,68);
@@ -319,6 +331,7 @@ function seedElements(key,put){
 }
 const exampleSets={
   matter:[
+    ['air-boil','95°C 물도 끓을까?','왼쪽부터 95°C, 105°C, 115°C예요. 기압을 고른 뒤 한 단계를 눌러 보세요. 예제를 다시 열면 처음 온도로 돌아와요.'],
     ['salinity','같은 −8°C, 어느 쪽이 얼까?','왼쪽부터 물, 묽은 소금물, 진한 소금물이에요. 온도계로 어는점을 확인하고 한 단계씩 진행해 보세요.'],
     ['gas-lights','빛나는 기체관','위부터 네온, 질소, 아르곤이에요. 전기 도구로 관 안을 눌러 빛깔을 비교해 보세요. 색은 모형으로 표현했어요.'],
     ['helium-lids','헬륨과 두 개의 통','왼쪽 통만 뚜껑을 닫았어요. 다시 시작하면 헬륨은 어디로 갈까요?'],
@@ -372,7 +385,13 @@ $('examples').onclick=()=>{
       if(mode==='mechanics'){workshop.example(key);}
       else{
         const put=grid.seedRect;
-        if(key==='salinity'){
+        if(key==='air-boil'){
+          seedElements(key,put);
+          paused.matter=true;nextStep=false;syncPlay();
+          selected.matter='inspect';group.matter='도구·전기';syncTools();
+          $('settings').open=true;
+          status('왼쪽부터 95°C · 105°C · 115°C. 실험 설정에서 주변 기압을 고르고 한 단계를 눌러 보세요.');
+        }else if(key==='salinity'){
           seedElements(key,put);
           paused.matter=true;nextStep=false;syncPlay();
           selected.matter='inspect';group.matter='도구·전기';syncTools();
@@ -429,6 +448,7 @@ $('save').onclick=()=>persist(snapshot());
 function restoreSettings(s={}){
   s=s||{};
   settings={
+    ambientKPa:grid.setAtmosphere(s.ambientKPa),
     wind:Number.isFinite(s.wind)?Math.min(100,Math.max(-100,s.wind)):0,
     sun:Number.isFinite(s.sun)?Math.min(100,Math.max(0,s.sun)):54,
     gravity:['down','up','left','right','none'].includes(s.gravity)?s.gravity:'down',
