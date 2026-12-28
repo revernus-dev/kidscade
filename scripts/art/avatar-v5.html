@@ -1,0 +1,56 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>키즈케이드 · V5 동작실</title>
+<style>
+body{background:#fff5dc;color:#382a38;max-width:750px;margin:4vh auto;padding:12px;font:16px system-ui;text-align:center}
+button,input,select{font:inherit;padding:9px;border:2px solid #473548;background:white;color:inherit;border-radius:9px;margin:3px}
+button{cursor:pointer}button:focus-visible{outline:3px solid teal}canvas{image-rendering:pixelated;max-width:100%;height:auto}
+#hero{width:240px}#row{width:100%}section{background:#ffebbd;border-radius:16px;padding:12px}
+</style>
+<h1>V5 동작실</h1>
+<button id="a">새싹 숏컷</button><button id="b">리본 웨이브</button>
+<form><label>V4 코디 코드 <input maxlength="11" size="12" autocomplete="off"></label><button>미리보기</button></form>
+<p role="status"></p>
+<section><canvas width="48" height="48" id="hero"></canvas><br>
+<select aria-label="바라보는 방향"></select>
+<select id="mode" aria-label="동작"><option value="idle">대기</option><option selected value="walk">걷기</option><option value="run">달리기</option></select>
+<button id="pause"></button><button id="step">한 장씩</button>
+<p>남 · 남동 · 동 · 북동 · 북 · 북서 · 서 · 남서</p>
+<canvas width="384" height="48" id="row"></canvas></section>
+<p>지원하지 않는 부위는 기본형으로 보여 줘요. 저장한 코디는 바뀌지 않아요.</p>
+<script src="../../app/features/avatar/avatar-v4-runtime.js"></script>
+<script type="module">
+import {directions,draw,outfit,outfits} from './avatar-v5.mjs';
+const el=q=>document.querySelector(q),direction=el('select'),input=el('input');
+directions.forEach(d=>direction.add(new Option(d)));
+let ids,step=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function paint(){
+ for(const q of ['#hero','#row']){
+  const c=el(q).getContext('2d');c.clearRect(0,0,c.canvas.width,48);
+  for(let i=0;i<c.canvas.width/48;i++){
+   c.save();c.translate(i*48,0);draw(c,ids,q==='#hero'?direction.selectedIndex:i,el('#mode').value,step);c.restore()
+  }
+ }
+ el('#pause').textContent=playing?'정지':'재생'
+}
+function choose(code){
+ input.value=code;
+ try{
+  const result=outfit(code,window.KidscadeAvatarV4);
+  ids=result.ids;
+  el('[role=status]').textContent=result.missing.length?'미지원 · '+result.missing.join(', '):'기본 코디 적용';
+  paint()
+ }catch(e){el('[role=status]').textContent=e.message}
+}
+el('#a').onclick=()=>choose(outfits[0]);el('#b').onclick=()=>choose(outfits[1]);
+el('form').onsubmit=e=>{e.preventDefault();choose(input.value.trim())};
+el('#pause').onclick=()=>{playing=!playing;paint()};
+el('#step').onclick=()=>{playing=false;step=(step+1)%8;paint()};
+direction.onchange=el('#mode').onchange=paint;
+choose(outfits[0]);
+function tick(){
+ const m=el('#mode').value;
+ if(playing&&!document.hidden){step=(step+1)%8;paint()}
+ setTimeout(tick,m==='run'?85:m==='walk'?130:250)
+}
+tick()
+</script></html>
