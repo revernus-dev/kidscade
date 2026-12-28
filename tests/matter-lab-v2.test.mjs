@@ -355,3 +355,15 @@ experiment('lava cools into rock while transferring heat to water',lab=>{
   assert.ok(lab.stats().evaporated>0);
   assert.equal(lab.count(),78);
 });
+
+experiment('isolated lava solidifies and its rock keeps cooling below 110°C',lab=>{
+  lab.pour(8,'lava');
+  for(let i=0;i<1800;i++)lab.step();
+  let rocks=0;
+  lab.particles((x,y,s,k,t)=>{
+    assert.equal(k,'rock');
+    assert.ok(t>=22&&t<60);
+    rocks++;
+  });
+  assert.equal(rocks,3);
+});
