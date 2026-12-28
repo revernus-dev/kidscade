@@ -191,7 +191,7 @@ function observe(p){
   const point=v.meltPoint?'녹는점 '+v.meltPoint+'°C':v.freezeAt!=null?
     (v.saltUnits?'모형 농도 '+v.saltUnits+'/4 · ':'')+'어는점 '+v.freezeAt+'°C · 끓는점 '+v.boilAt+'°C':
     v.key==='steam'?'물의 끓는점 '+v.boilAt+'°C':v.key==='ice'?'녹는점 0°C':v.key==='salt'?'소금 '+v.saltUnits+'/4':'';
-  const text=[v.id===0?'빈 칸':name,v.phase,v.glowing?'방전 중':'',v.temp+'°C',point,v.specificHeat?'비열 약 '+v.specificHeat+' J/(g·K)':'',v.boilAt!=null?Number(v.ambientKPa.toFixed(1))+' kPa':'',settings.view==='pressure'?'상대 압력 '+v.pressure:''].filter(Boolean).join(' · ');
+  const text=[v.id===0?'빈 칸':name,v.phase,v.glowing?'방전 중':'',v.temp+'°C',point,v.airPercent!=null?'공기 중 산소 약 '+v.airPercent.toFixed(1)+'%':'',v.specificHeat?'비열 약 '+v.specificHeat+' J/(g·K)':'',v.boilAt!=null?Number(v.ambientKPa.toFixed(1))+' kPa':'',settings.view==='pressure'?'상대 압력 '+v.pressure:''].filter(Boolean).join(' · ');
   if($('probe').value!==text)$('probe').value=text;
 }
 function mark(p) {
@@ -277,6 +277,7 @@ function refreshPair(){
   if(!thermalDemo)return;
   const values=thermalDemo.points.map(([x,y,key,name])=>{
     const v=grid.read(x,y);
+    if(thermalDemo.candles)return name+' '+(v.airPercent==null?'—':v.airPercent.toFixed(1)+'%')+(v.candleLit?' 타는 중':' 꺼짐');
     return name+' '+(v.key===key?v.temp+'°C':'—');
   });
   const line=values.join('  ·  ');
@@ -287,7 +288,14 @@ function resetPair(){
   $('heat-compare').hidden=true;
 }
 $('heat-both').onclick=()=>{
-  if(mode!=='matter'||!thermalDemo?.pulse)return;
+  if(mode!=='matter')return;
+  if(thermalDemo?.candles){
+    thermalDemo.uncover();
+    $('heat-both').disabled=true;
+    $('heat-instruction').textContent='작은 컵을 열었어요. 공기가 다시 들어와도 꺼진 촛불은 저절로 켜지지 않아요.';
+    dirty.matter=true;refreshPair();return;
+  }
+  if(!thermalDemo?.pulse)return;
   thermalDemo.pulse();
   $('heat-both').disabled=true;
   $('heat-instruction').textContent='같은 질량에 같은 열을 줬어요. 비열이 큰 쪽은 온도가 덜 올라요. 다시 시작을 누르면 열이 퍼져요.';
@@ -320,6 +328,17 @@ function frame(now){
 
 function prepareThermalDemo(key,grid){
   const put=grid.seedRect;
+  if(key==='candles'){
+    const points=[[43,106,null,'열린 곳'],[128,106,null,'작은 컵'],[228,106,null,'큰 컵']];
+    put('wall',6,151,276,6);
+    for(const [x] of points)grid.seedCandle(x,150);
+    for(const [x,top,r] of [[128,72,28],[228,26,48]]){
+      put('glass',x-r,top,4,151-top);
+      put('glass',x+r-3,top,4,151-top);
+      put('glass',x-r,top,2*r+1,4);
+    }
+    return {points,candles:true,uncover(){put('eraser',100,72,57,4);}};
+  }
   if(key==='capacity'){
     const points=[[77,112,'water','왼쪽 물'],[203,112,'sand','오른쪽 모래']];
     for(const [x,y,material] of points){
@@ -373,6 +392,7 @@ function seedElements(key,put){
 }
 const exampleSets={
   matter:[
+    ['candles','어느 촛불이 먼저 꺼질까?','같은 촛불 세 개를 열린 곳과 크기가 다른 두 컵에 놓았어요. 불이 꺼졌을 때도 산소가 남아 있을까요?'],
     ['capacity','물과 모래에 같은 열을 주면?','같은 질량으로 가정한 물과 모래가 20°C에서 시작해요. 두 곳의 온도 변화를 비교해 보세요.'],
     ['conduction','구리와 나무의 열전도','두 막대의 왼쪽 절반만 120°C로 데웠어요. 열이 어느 쪽에서 더 빨리 퍼질까요?'],
     ['air-boil','95°C 물도 끓을까?','왼쪽부터 95°C, 105°C, 115°C예요. 기압을 고른 뒤 한 단계를 눌러 보세요. 예제를 다시 열면 처음 온도로 돌아와요.'],
@@ -429,15 +449,17 @@ $('examples').onclick=()=>{
       if(mode==='mechanics'){workshop.example(key);}
       else{
         const put=grid.seedRect;
-        if(key==='capacity'||key==='conduction'){
+        if(key==='capacity'||key==='conduction'||key==='candles'){
           thermalDemo=prepareThermalDemo(key,grid);
           paused.matter=true;nextStep=false;syncPlay();
           selected.matter='inspect';group.matter='도구·전기';syncTools();
-          settings.view='heat';applySettings();
+          settings.view=thermalDemo.candles?'normal':'heat';applySettings();
           $('heat-compare').hidden=false;
-          $('heat-both').hidden=!thermalDemo.pulse;
+          $('heat-both').hidden=!thermalDemo.pulse&&!thermalDemo.candles;
+          $('heat-both').textContent=thermalDemo.candles?'작은 컵 열기':'같은 열 주기';
           $('heat-both').disabled=false;
-          $('heat-instruction').textContent=thermalDemo.pulse?
+          $('heat-instruction').textContent=thermalDemo.candles?
+            '다시 시작을 누르고 산소 비율을 비교해 보세요. 이 모형에서는 약 16%에서 촛불이 꺼져요.':thermalDemo.pulse?
             '두 컵의 가운데 온도예요. 같은 열 주기를 누르고 온도 차이를 확인해 보세요.':
             '다시 시작을 누르세요. 120°C와 20°C가 맞닿은 경계에서 오른쪽으로 6칸 떨어진 곳의 온도예요.';
           refreshPair();
