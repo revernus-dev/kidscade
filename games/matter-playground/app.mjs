@@ -1,4 +1,4 @@
-import {elements,tools as elementTools,describe} from './elements.mjs';
+import {elements,tools as elementTools,describe} from './elements.mjs?v=ten1';
 import {validRoute,tickWaterway,rainRoute,seedRainBasin} from './waterway.mjs';
 import {tickGenerator} from './generator.mjs';
 import {mountDiscoveries} from './discoveries.mjs?v=discovery1';
@@ -9,8 +9,8 @@ const stage=$('stage'),cursor=$('cursor');
 const storeKey='kidscade:matter-playground:v1:';
 const data={
   '자연':[['sand','모래','물속에서는 아래로 가라앉아요.'],['soil','흙','흙 위에 씨앗과 물을 놓아 보세요.'],['stone','돌'],['wood','나무'],['plant','풀'],['seed','씨앗','물기 있는 흙에서 싹이 나요.'],['vine','덩굴'],['rainbow','무지개 모래'],['snow','눈'],['ash','재'],['limestone','석회암'],['sandstone','사암'],['slate','점판암'],['marble','대리석']],
-  '액체·기체':[['water','물','낮은 곳으로 흐르고 온도에 따라 모습이 바뀌어요.'],['oil','기름','물 위에 떠요.'],['ice','얼음'],['steam','수증기'],['lava','용암','물과 만나면 흑요석, 모래와 만나면 유리가 될 수 있어요.'],['honey','꿀'],['brine','소금물'],['smoke','연기'],['cloud','비구름','시간이 지나면 빗방울이 떨어져요.'],['oxygen','산소'],['co2','이산화탄소'],['salt','소금']],
-  '도구·전기':[['eraser','지우개'],['wall','벽','흐르는 물을 막는 벽을 그려 보세요.'],['inspect','온도계','재료를 바꾸지 않고 한 곳의 온도와 상태를 관찰해요.','#59e1dd'],['heat','데우기','누르고 있으면 최대 1,800°C까지 가열해요. 철의 녹는점은 1,538°C예요.'],['cool','식히기'],['fire','불'],['glass','유리'],['metal','철'],['copper','구리선','선을 그려 전구를 연결하고, 선 끝에 전기를 찍어 보세요.'],['bulb','전구'],['spark','전기','구리선 위에 잠깐 찍으면 전기가 흘러요.'],['tin','주석'],['bronze','청동'],['steel','강철'],['gold','금'],['silver','은'],['coal','석탄'],['ironOre','철광석'],['obsidian','흑요석'],['rust','녹']],
+  '액체·기체':[['water','물','낮은 곳으로 흐르고 온도에 따라 모습이 바뀌어요.'],['oil','기름','물 위에 떠요.'],['ice','얼음'],['steam','수증기'],['lava','용암','물과 만나면 흑요석, 모래와 만나면 유리가 될 수 있어요.'],['honey','꿀'],['brine','소금물'],['smoke','연기'],['cloud','비구름','시간이 지나면 빗방울이 떨어져요.'],['oxygen','산소'],['helium','헬륨','천장을 그려 헬륨이 위로 빠져나가는 것을 막아 보세요.'],['co2','이산화탄소'],['salt','소금']],
+  '도구·전기':[['eraser','지우개'],['wall','벽','흐르는 물을 막는 벽을 그려 보세요.'],['inspect','온도계','재료를 바꾸지 않고 한 곳의 온도와 상태를 관찰해요.','#59e1dd'],['heat','데우기','누르고 있으면 최대 1,800°C까지 가열해요. 철의 녹는점은 1,538°C예요.'],['cool','식히기'],['fire','불'],['glass','유리'],['metal','철'],['nickel','니켈','철보다 낮은 1,455°C에서 녹아요.'],['platinum','백금','멈춘 상태에서 1,800°C까지 데운 뒤 다시 시작해 보세요.'],['graphite','흑연','탄소로 된 흑연이에요. 실험판에서 700°C 이상으로 데우고 산소를 놓아 보세요.'],['copper','구리선','선을 그려 전구를 연결하고, 선 끝에 전기를 찍어 보세요.'],['bulb','전구'],['spark','전기','구리선 위에 잠깐 찍으면 전기가 흘러요.'],['tin','주석'],['bronze','청동'],['steel','강철'],['gold','금'],['silver','은'],['coal','석탄'],['ironOre','철광석'],['obsidian','흑요석'],['rust','녹']],
   '생태계':[['algae','조류','물과 빛이 있는 곳에서 자라요.'],['krill','크릴','물속에 놓으면 조류를 먹어요.'],['ciliate','섬모충','크릴을 먹는 작은 생물이에요.'],['bacillus','분해균','죽은 생물을 분해해요.'],['nutrient','영양분','조류가 자라는 데 쓰여요.']]
 };
 const parts={
@@ -287,8 +287,25 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 
+function seedElements(key,put){
+  if(key==='helium-lids'){
+    for(const x of [30,166]){
+      put('wall',x,35,4,120);put('wall',x+88,35,4,120);
+      put('wall',x,155,92,4);put('helium',x+18,124,56,15);
+    }
+    put('wall',30,32,92,4);
+  }else if(key==='metals'){
+    ['nickel','metal','platinum'].forEach((metal,i)=>{
+      const x=14+i*92;
+      put('wall',x,138,76,4);put('wall',x,100,4,38);put('wall',x+72,100,4,38);
+      put(metal,x+24,64,28,28);
+    });
+  }
+}
 const exampleSets={
   matter:[
+    ['helium-lids','헬륨과 두 개의 통','왼쪽 통만 뚜껑을 닫았어요. 다시 시작하면 헬륨은 어디로 갈까요?'],
+    ['metals','어느 금속이 먼저 녹을까?','왼쪽부터 니켈, 철, 백금이에요. 멈춘 채로 같은 곳을 같은 시간만큼 데워 보세요.'],
     ['pond','빗방울 연못','비가 내려 물이 차고 작은 생물이 물가에 모여요.'],
     ['volcano','작은 화산','뜨거운 용암이 차가운 물을 만나 어떻게 바뀌는지 보세요.'],
     ['lamp','전구가 켜지는 길','구리선을 따라 전기가 흐르면 전구가 켜져요.'],
@@ -338,7 +355,12 @@ $('examples').onclick=()=>{
       if(mode==='mechanics'){workshop.example(key);}
       else{
         const put=grid.seedRect;
-        if(key==='pond'){
+        if(key==='helium-lids'||key==='metals'){
+          seedElements(key,put);
+          paused.matter=true;nextStep=false;syncPlay();
+          selected.matter=key==='metals'?'heat':'inspect';group.matter='도구·전기';syncTools();
+          status(key==='metals'?'왼쪽부터 니켈 · 철 · 백금. 가운데를 데우고 다시 시작해 보세요.':'다시 시작을 눌러 두 통을 비교해 보세요.');
+        }else if(key==='pond'){
           put('wall',32,90,4,81);put('wall',252,90,4,81);put('wall',32,169,224,4);
           put('water',36,121,216,48);put('soil',36,158,216,11);put('cloud',90,29,112,8);
           put('nutrient',90,153,100,5);put('algae',83,120,42,2);put('krill',104,129,7,2);
