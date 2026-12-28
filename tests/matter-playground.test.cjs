@@ -536,12 +536,12 @@ test('thermometer samples a cell without painting or marking the scene dirty',()
   assert.equal(dirty.matter,false);
 });
 
-test('periodic table links six classroom brushes, preserves restricted palette and finds elements',async()=>{
+test('periodic table links ten classroom brushes, preserves restricted palette and finds elements',async()=>{
   const {elements,tools:elementTools,describe}=await import('../games/matter-playground/elements.mjs');
   assert.equal(elements.length,118);
   for(const field of [0,1])assert.equal(new Set(elements.map(row=>row[field])).size,118);
   assert.equal(new Set(elements.map(row=>row.slice(2,4).join(','))).size,118);
-  assert.deepEqual(elementTools,{O:'oxygen',Fe:'metal',Cu:'copper',Sn:'tin',Ag:'silver',Au:'gold'});
+  assert.deepEqual(elementTools,{He:'helium',C:'graphite',Ni:'nickel',Pt:'platinum',O:'oxygen',Fe:'metal',Cu:'copper',Sn:'tin',Ag:'silver',Au:'gold'});
   const app=fs.readFileSync(path.join(base,'app.mjs'),'utf8');
   const el=()=>({style:{},children:[],append(...kids){this.children.push(...kids);},
     setAttribute(){},showModal(){},close(){},focus(){},click(){this.onclick();}});
@@ -552,7 +552,7 @@ test('periodic table links six classroom brushes, preserves restricted palette a
   vm.runInNewContext(app.slice(app.indexOf('const data='),app.indexOf('const parts='))+
     app.slice(app.indexOf('const table=')),ctx);
   $('periodic').click();
-  assert.equal($('element-shortcuts').children.length,6);
+  assert.equal($('element-shortcuts').children.length,10);
   const find=q=>{$('element-search').value=q;$('element-search').oninput();};
   for(const q of ['철','fe','Fe','26']){
     find(q);assert.equal($('element-title').textContent,'26번 · Fe 철');
@@ -561,13 +561,72 @@ test('periodic table links six classroom brushes, preserves restricted palette a
   for(const [symbol,key] of Object.entries(elementTools)){
     find(symbol);assert.equal($('element-use').disabled,false);
     $('element-use').click();assert.equal(selected.matter,key);
-    assert.equal(group.matter,key==='oxygen'?'액체·기체':'도구·전기');
+    assert.equal(group.matter,['oxygen','helium'].includes(key)?'액체·기체':'도구·전기');
     g.clear();g.paint(key,5,50,50);assert.ok(g.count(key)>0);
-    if(key!=='oxygen')assert.equal(g.read(50,50).meltPoint,elements.find(row=>row[0]===symbol)[4]);
+    if(!['oxygen','helium','graphite'].includes(key))assert.equal(g.read(50,50).meltPoint,elements.find(row=>row[0]===symbol)[4]);
   }
   const previousTool=selected.matter;
-  for(const q of ['U','Na','C','119']){
+  for(const q of ['U','Na','Al','119']){
     find(q);assert.equal($('element-use').disabled,true);
     $('element-use').onclick();assert.equal(selected.matter,previousTool);
   }
+});
+
+test('helium stays under a ceiling beyond its former lifetime and vents through open sky',()=>{
+  const g=makeGrid();
+  g.seedRect('wall',70,10,5,30);
+  g.seedRect('eraser',71,11,3,28);
+  g.seedRect('helium',72,35,1,1);
+  ticks(g,470);
+  assert.equal(g.count('helium'),1);
+  assert.ok([71,72,73].some(x=>g.read(x,11).key==='helium'));
+  g.seedRect('eraser',70,10,5,1);
+  ticks(g,160);
+  assert.equal(g.count('helium'),0);
+});
+
+test('graphite needs both heat and oxygen, with one product per participating pair',()=>{
+  const g=makeGrid();
+  g.seedRect('wall',40,40,4,3);
+  g.seedRect('graphite',41,41,1,1);
+  g.seedRect('oxygen',42,41,1,1);
+  ticks(g,5);
+  assert.equal(g.count('co2'),0);
+  g.seedRect('wall',42,41,1,1);
+  for(let i=0;i<35;i++)g.paint('heat',6,41,41);
+  ticks(g,1);
+  assert.equal(g.count('graphite'),1);
+  g.seedRect('oxygen',42,41,1,1);
+  ticks(g,1);
+  assert.equal(g.count('co2'),1);
+  assert.equal(g.count('graphite')+g.count('oxygen'),0);
+});
+
+for(const metal of ['nickel','platinum'])test(metal+' retains its identity through melting, save, load and cooling',()=>{
+  const g=makeGrid();
+  g.seedRect('wall',60,60,21,21);
+  g.seedRect(metal,61,61,19,19);
+  for(let i=0;i<60;i++)g.paint('heat',15,70,70);
+  ticks(g,1);
+  const molten=[];
+  for(let x=64;x<77;x++)for(let y=64;y<77;y++)if(g.read(x,y).molten)molten.push([x,y]);
+  assert.ok(molten.length>0);
+  const saved=g.snapshot();g.clear();g.restore(saved);
+  for(const [x,y] of molten)assert.equal(g.read(x,y).metalKey,metal);
+  for(let i=0;i<50;i++)g.paint('cool',15,70,70);
+  ticks(g,1);
+  assert.equal(g.count(metal),361);
+});
+
+test('element examples place three separate metal blocks and retain only covered helium',()=>{
+  const app=fs.readFileSync(path.join(base,'app.mjs'),'utf8');
+  const seed=vm.runInNewContext('('+app.slice(app.indexOf('function seedElements('),app.indexOf('const exampleSets='))+')');
+  const g=makeGrid();
+  seed('metals',g.seedRect);
+  for(const key of ['nickel','metal','platinum'])assert.equal(g.count(key),28*28);
+  g.clear();
+  seed('helium-lids',g.seedRect);
+  assert.equal(g.count('helium'),1680);
+  ticks(g,500);
+  assert.equal(g.count('helium'),840);
 });
