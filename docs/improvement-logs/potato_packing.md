@@ -2,10 +2,10 @@
 
 - 게임 ID: potato_packing
 - 주요 코드: games/potato-packing/index.html
-- 기준: 8db39090a170dcb6967a0d1a95daa71cc37f8636
-- 부분 검증 · 2026-12-27
+- 기준: 704dfd19250e9d5682da1cbf94cfa9daa2ae699c
+- 부분 검증 · 2026-12-28
 - 요구: 손질의 재미와 실제 생산량을 활용한 나눗셈, 직접 그린 그래픽
-- 다음 시작점: 실물 태블릿에서 첫 질감 생성 시간과 드래그 반응 확인
+- 다음 시작점: 실물 태블릿에서 첫 표시 및 2번째 감자로 전환 시 지연 확인
 
 ## 현재 남은 문제
 실기기 터치와 학급별 난이도 미확인. 브라우저 단위 저장으로 공용 기기에서 진행 공유. 작업 중 새로고침하면 완성분만 포장으로 이동.
@@ -74,3 +74,14 @@ feat/potato-packing-27 · [PR #882](https://github.com/revernus-dev/kidscade/pul
 - [PR #882](https://github.com/revernus-dev/kidscade/pull/882) feat/potato-packing-27. 병합 요청. CI 52080846532에서 #38 업적 제외 목록 및 #929 랭크 검토표 불일치.
 - tests/achievement-system.test.cjs의 명시적 미연동 목록과 docs/skill-rank-catalog.md에 신규 항목 추가. 동등성 검사 유지. JS로 활성 177개 ID 및 미연동 4개 일치 확인.
 - 기록 시점 재검사 및 병합 대기. 다음 확인은 main 반영 여부 및 실제 기기 조작감. 수동 배포와 DB 변경 없음.
+
+### 2026-12-28 — 수확·포장 그래픽
+- chat/potato-harvest-art · [PR #884](https://github.com/revernus-dev/kidscade/pull/884) 미병합·미배포. games/potato-packing/index.html, harvest.png 및 로그, 색인. 기존 게임의 sprite(0~6) raw/clean 순으로 128×100 축소, scripts/art/offline.py 128px로 조립 후 sharp 256px/128색 PNG(25438바이트). 외부 모델 없음.
+- 1차. 첫 그리기에서 큰 질감 6종을 만들고 작은 속살은 한 종류만 표시. 작은 그림 캐시와 수확 상자, 상자 접힘 표현 적용. 임시 캔버스에서 디코딩 전에 완료 상태를 강제하니 그림이 비어 검증 코드를 실제 디코딩 대기로 수정. 준비와 9칸 포장 화면 육안 확인.
+- 2차. 바구니 착지와 정지 좌표 공유. 임시 node check.cjs before 및 node check.cjs after 실행(@napi-rs/canvas 모의 DOM, 이미지 로드 콜백 직접 호출). 첫 fresh+draw 1회 2195→433ms, 큰 그림 캐시 6→1종. 로드 전 대체 표시 경로와 로드 후 그리기, 스페이스 6회 1개, 32개 기준 포장 크기 2~9 각각 5개 상태 렌더링 통과.
+- 브라우저·실기기·정산·저장·전체 CI 미검증. 나머지 품종 최초 손질 시 생성 지연 확인 필요. 게임 규칙 및 운영 DB 변경 없음.
+
+### 2026-12-28 — 손질 장면과 작업대
+- chat/potato-harvest-art · [PR #884](https://github.com/revernus-dev/kidscade/pull/884) 후속. games/potato-packing/index.html, 이력과 색인. 미병합·미배포.
+- 1차. 나뭇결, 접시 유약, 체크 천, 필러 금속과 손잡이, 껍질 단면, 손질 진행 막대 적용. 임시 node photo.cjs before / next로 동일한 손질 입력(70%)과 포장 상태 비교. 포장 상자와 천이 겹침.
+- 2차. 천을 손질 화면의 수확 캐시로 이동. node photo.cjs next 재검수. node check.cjs next 두 차례 모두 모의 DOM에서 6회 손질로 1개, 포장 40개 상태 그리기 통과. 렌더링은 @napi-rs/canvas에 상태와 시간 주입, 한글 폰트 지정. 브라우저와 태블릿 터치, 전체 CI 미검증. 다음은 실기기에서 필러 가림과 다음 감자 전환 확인.
