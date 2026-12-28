@@ -9,7 +9,7 @@ const stage=$('stage'),cursor=$('cursor');
 const storeKey='kidscade:matter-playground:v1:';
 const data={
   '자연':[['sand','모래','물속에서는 아래로 가라앉아요.'],['soil','흙','흙 위에 씨앗과 물을 놓아 보세요.'],['stone','돌'],['wood','나무'],['plant','풀'],['seed','씨앗','물기 있는 흙에서 싹이 나요.'],['vine','덩굴'],['rainbow','무지개 모래'],['snow','눈'],['ash','재'],['limestone','석회암'],['sandstone','사암'],['slate','점판암'],['marble','대리석']],
-  '액체·기체':[['water','물','낮은 곳으로 흐르고 온도에 따라 모습이 바뀌어요.'],['oil','기름','물 위에 떠요.'],['ice','얼음'],['steam','수증기'],['lava','용암','물과 만나면 흑요석, 모래와 만나면 유리가 될 수 있어요.'],['honey','꿀'],['brine','소금물'],['smoke','연기'],['cloud','비구름','시간이 지나면 빗방울이 떨어져요.'],['oxygen','산소'],['nitrogen','질소','전기 도구로 누르면 분홍빛이 나요.'],['neon','네온','전기 도구로 누르면 주황빛이 나요.'],['argon','아르곤','전기 도구로 누르면 보랏빛이 나요.'],['helium','헬륨','천장을 그려 헬륨이 위로 빠져나가는 것을 막아 보세요.'],['co2','이산화탄소'],['salt','소금']],
+  '액체·기체':[['water','물','낮은 곳으로 흐르고 온도에 따라 모습이 바뀌어요.'],['oil','기름','물 위에 떠요.'],['ice','얼음'],['steam','수증기'],['lava','용암','물과 만나면 흑요석, 모래와 만나면 유리가 될 수 있어요.'],['honey','꿀'],['brine','소금물','물과 섞어 농도를 낮춰 보세요. 온도계로 어는점과 끓는점을 비교할 수 있어요.'],['smoke','연기'],['cloud','비구름','시간이 지나면 빗방울이 떨어져요.'],['oxygen','산소'],['nitrogen','질소','전기 도구로 누르면 분홍빛이 나요.'],['neon','네온','전기 도구로 누르면 주황빛이 나요.'],['argon','아르곤','전기 도구로 누르면 보랏빛이 나요.'],['helium','헬륨','천장을 그려 헬륨이 위로 빠져나가는 것을 막아 보세요.'],['co2','이산화탄소'],['salt','소금']],
   '도구·전기':[['eraser','지우개'],['wall','벽','흐르는 물을 막는 벽을 그려 보세요.'],['inspect','온도계','재료를 바꾸지 않고 한 곳의 온도와 상태를 관찰해요.','#59e1dd'],['heat','데우기','누르고 있으면 최대 1,800°C까지 가열해요. 철의 녹는점은 1,538°C예요.'],['cool','식히기'],['fire','불'],['glass','유리'],['metal','철'],['silicon','규소','녹는점이 1,414°C예요. 니켈과 비교해 보세요.'],['nickel','니켈','철보다 낮은 1,455°C에서 녹아요.'],['platinum','백금','멈춘 상태에서 1,800°C까지 데운 뒤 다시 시작해 보세요.'],['graphite','흑연','탄소로 된 흑연이에요. 실험판에서 700°C 이상으로 데우고 산소를 놓아 보세요.'],['copper','구리선','선을 그려 전구를 연결하고, 선 끝에 전기를 찍어 보세요.'],['bulb','전구'],['spark','전기','구리선 위에 잠깐 찍으면 전기가 흘러요.'],['tin','주석'],['bronze','청동'],['steel','강철'],['gold','금'],['silver','은'],['coal','석탄'],['ironOre','철광석'],['obsidian','흑요석'],['rust','녹']],
   '생태계':[['algae','조류','물과 빛이 있는 곳에서 자라요.'],['krill','크릴','물속에 놓으면 조류를 먹어요.'],['ciliate','섬모충','크릴을 먹는 작은 생물이에요.'],['bacillus','분해균','죽은 생물을 분해해요.'],['nutrient','영양분','조류가 자라는 데 쓰여요.']]
 };
@@ -182,7 +182,9 @@ function observe(p){
   const v=grid.read(p.x,p.y);
   if(!v)return;
   const name=v.molten?'녹은 '+(v.metalKey?label(v.metalKey):'금속'):v.name||label(v.key);
-  const point=v.meltPoint?'녹는점 '+v.meltPoint+'°C':({water:'끓는점 100°C',ice:'녹는점 0°C',brine:'모형 끓는점 104°C'})[v.key];
+  const point=v.meltPoint?'녹는점 '+v.meltPoint+'°C':v.freezeAt!=null?
+    (v.saltUnits?'모형 농도 '+v.saltUnits+'/4 · ':'')+'어는점 '+v.freezeAt+'°C · 끓는점 '+v.boilAt+'°C':
+    v.key==='ice'?'녹는점 0°C':v.key==='salt'?'소금 '+v.saltUnits+'/4':'';
   const text=[v.id===0?'빈 칸':name,v.phase,v.glowing?'방전 중':'',v.temp+'°C',point,settings.view==='pressure'?'기압 '+v.pressure:''].filter(Boolean).join(' · ');
   if($('probe').value!==text)$('probe').value=text;
 }
@@ -288,7 +290,14 @@ function frame(now){
 }
 
 function seedElements(key,put){
-  if(key==='gas-lights'){
+  if(key==='salinity'){
+    [0,2,4].forEach((level,i)=>{
+      const x=14+92*i;
+      put('wall',x,76,76,68);
+      put('eraser',x+4,76,68,64);
+      put(level?'brine':'water',x+4,90,68,50,level,-8);
+    });
+  }else if(key==='gas-lights'){
     ['neon','nitrogen','argon'].forEach((gas,i)=>{
       const y=24+52*i;
       put('wall',38,y,212,28);
@@ -310,6 +319,7 @@ function seedElements(key,put){
 }
 const exampleSets={
   matter:[
+    ['salinity','같은 −8°C, 어느 쪽이 얼까?','왼쪽부터 물, 묽은 소금물, 진한 소금물이에요. 온도계로 어는점을 확인하고 한 단계씩 진행해 보세요.'],
     ['gas-lights','빛나는 기체관','위부터 네온, 질소, 아르곤이에요. 전기 도구로 관 안을 눌러 빛깔을 비교해 보세요. 색은 모형으로 표현했어요.'],
     ['helium-lids','헬륨과 두 개의 통','왼쪽 통만 뚜껑을 닫았어요. 다시 시작하면 헬륨은 어디로 갈까요?'],
     ['metals','어느 금속이 먼저 녹을까?','왼쪽부터 니켈, 철, 백금이에요. 멈춘 채로 같은 곳을 같은 시간만큼 데워 보세요.'],
@@ -362,7 +372,12 @@ $('examples').onclick=()=>{
       if(mode==='mechanics'){workshop.example(key);}
       else{
         const put=grid.seedRect;
-        if(key==='gas-lights'){
+        if(key==='salinity'){
+          seedElements(key,put);
+          paused.matter=true;nextStep=false;syncPlay();
+          selected.matter='inspect';group.matter='도구·전기';syncTools();
+          status('처음 온도는 모두 −8°C예요. 물 · 농도 2 · 농도 4 순서로 비교하세요.');
+        }else if(key==='gas-lights'){
           seedElements(key,put);
           paused.matter=false;nextStep=false;syncPlay();
           selected.matter='spark';group.matter='도구·전기';syncTools();
