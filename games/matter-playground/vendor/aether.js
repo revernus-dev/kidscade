@@ -51,6 +51,7 @@
         NUTRIENT=98, ALGAE=99, KRILL=100, CILIATE=101,   // the food web: substrate, producer, grazer, predator
         CORPSE=102, BACILLUS=103, GLOW_KRILL=104, GLOW_CILIATE=105,   // carrion, decomposer, and the two radiation mutants
         ALGAE_SPORE=106, KRILL_CYST=107, CILIATE_CYST=108, SOIL=109;   // refuges: submerged producer seed bank + dormant resting eggs that bridge the bust → sustained oscillation
+  const GRAPHITE=110, NICKEL=111, PLATINUM=112;
   // (ids 50–57 retired with the old "Circuits" engineering kit — electricity is
   //  kept as a physical phenomenon only: sparks, lightning, charge, glowing bulbs)
 
@@ -189,6 +190,9 @@
     [GLOW_CILIATE]:{ name:"Glow Ciliate",type:POWDER, d:104, a:230, c1:[255,120,200], c2:[190,70,150], k:0.05, emit:0.3 },
     [ALGAE_SPORE]: { name:"Algae Spore", type:STATIC, d:1e4, c1:[120,170,110], c2:[72,120,80], k:0.04, flam:1, emit:0, trans:[{c:1,t:160,to:FIRE,p:0.35}] },   // submerged grazer-proof producer seed bank
     [KRILL_CYST]:  { name:"Krill Cyst",  type:POWDER, d:94,  c1:[150,140,96], c2:[110,100,64], k:0.05 },     // dormant resting egg (drifts, d just under krill)
+    [GRAPHITE]: { name:"Graphite",type:STATIC,d:1e4,c1:[94,98,112],c2:[47,51,66],k:0.26 },
+    [NICKEL]:   { name:"Nickel",type:STATIC,d:1e4,c1:[203,215,189],c2:[125,145,119],k:0.43 },
+    [PLATINUM]: { name:"Platinum",type:STATIC,d:1e4,c1:[239,229,255],c2:[177,166,199],k:0.39 },
     [CILIATE_CYST]:{ name:"Ciliate Cyst",type:POWDER, d:102, c1:[150,110,104], c2:[112,72,68], k:0.05 },     // dormant predator cyst
   };
 
@@ -228,13 +232,14 @@
   CHCOND[PLASMA]=1;   // an ionised arc conducts current
   BASET[PLASMA]=1100;   // a freshly-PAINTED plasma is white-hot but below IGNITE_T so it can't seed ionisation (the gate also excludes plasma outright)
   WINDF[PLASMA]=1; WINDF[HELIUM]=1.4;   // both drift on wind; helium (lightest gas) most of all
+  CHCOND[GRAPHITE]=CHCOND[NICKEL]=CHCOND[PLATINUM]=1;
   CHCOND[MOLTEN_METAL]=1; CHCOND[COPPER]=1; CHCOND[TIN]=1; CHCOND[BRONZE]=1; CHCOND[STEEL]=1; CHCOND[SILVER]=1; CHCOND[TINPEST]=1; CHCOND[ALUMINUM]=1;
   WINDF[TINPEST]=0.06; WINDF[ALUMINUM]=0.045;
   // Forge & foundry lookups: each solid metal's melting point, the temperature a fresh melt is seeded at,
   // and the recipe ids fired when it melts / casts. Casting back is keyed by life[] (the remembered metal).
-  const MELT_PT   = {[METAL]:1538,[GOLD]:1064,[COPPER]:1085,[TIN]:232,[BRONZE]:950,[STEEL]:1390,[SILVER]:962,[ALUMINUM]:660};
-  const MELT_SEED = {[METAL]:1600,[GOLD]:1200,[COPPER]:1200,[TIN]:300,[BRONZE]:1100,[STEEL]:1450,[SILVER]:1100,[ALUMINUM]:760};
-  const MELT_RECIPE = {[METAL]:"iron_melt",[GOLD]:"gold_melt",[COPPER]:"copper_melt",[TIN]:"tin_melt",[BRONZE]:"bronze_melt",[STEEL]:"steel_melt",[SILVER]:"silver_melt",[ALUMINUM]:"aluminum_melt"};
+  const MELT_PT   = {[NICKEL]:1455,[PLATINUM]:1768,[METAL]:1538,[GOLD]:1064,[COPPER]:1085,[TIN]:232,[BRONZE]:950,[STEEL]:1390,[SILVER]:962,[ALUMINUM]:660};
+  const MELT_SEED = {[NICKEL]:1500,[PLATINUM]:1800,[METAL]:1600,[GOLD]:1200,[COPPER]:1200,[TIN]:300,[BRONZE]:1100,[STEEL]:1450,[SILVER]:1100,[ALUMINUM]:760};
+  const MELT_RECIPE = {[NICKEL]:"nickel_melt",[PLATINUM]:"platinum_melt",[METAL]:"iron_melt",[GOLD]:"gold_melt",[COPPER]:"copper_melt",[TIN]:"tin_melt",[BRONZE]:"bronze_melt",[STEEL]:"steel_melt",[SILVER]:"silver_melt",[ALUMINUM]:"aluminum_melt"};
   const CAST_RECIPE = {[METAL]:"cast_iron",[GOLD]:"cast_gold"};   // only iron/gold showcase a cast-back recipe; the rest just resolidify
   WINDF[FALLOUT]=0.06;   // contaminated dust settles slowly (neutrons/fuel/rods ignore wind)
   // Fission tuning. Boundedness rests on the invariants (each fission consumes one fuel cell), NOT these numbers —
@@ -373,7 +378,6 @@
       case NEUTRON: return 6+(rnd()*7|0);         // ballistic budget — a neutron travels ~6-12 cells then expires (the keystone life bound)
       case FALLOUT: return 600+(rnd()*400|0);     // fission rubble decays to plain ash after a while
       case PLASMA: return 40+(rnd()*40|0);        // a plasma cell recombines within ~40-80 ticks — the hard upper bound on its life
-      case HELIUM: return 240+(rnd()*200|0);      // inert helium drifts a while then vents to nothing
       case ALGAE: return ALGAE_BUDGET_MIN+(rnd()*ALGAE_BUDGET_RND|0);   // spread budget (~11 spreads), strictly decreasing
       case KRILL: case GLOW_KRILL: return KRILL_START;       // starting energy reserve
       case CILIATE: case GLOW_CILIATE: return CIL_START;
@@ -994,7 +998,6 @@
   }
   // Helium is a pure inert SINK — it reacts with nothing, spawns nothing, just drifts up and vents away.
   function upHelium(x,y,i){
-    if(--life[i]<=0){ grid[i]=EMPTY; return; }
     if(y===0 && rnd()<0.25){ grid[i]=EMPTY; return; }   // the lightest gas escapes off the top of the world
     if(applyPressure(x,y,i,HELIUM)) return;
     moveGas(x,y,i,HELIUM); applyWind(x,i,HELIUM);
@@ -1609,6 +1612,15 @@
     moveGas(x,y,i,HYDROGEN); applyWind(x,i,HYDROGEN);
   }
   function upOxygen(x,y,i){
+    // Resolve contact before ionisation, independent of which cell updates first.
+    // Simplified model: one hot carbon cell + one oxygen cell -> one CO2 cell.
+    if(forN8(x,i,(ni,nm)=>{
+      if(nm!==GRAPHITE||temp[ni]<700)return false;
+      convert(i,CO2);
+      temp[i]=temp[ni];
+      convert(ni,EMPTY);
+      return true;
+    }))return;
     if(--life[i]<=0){ grid[i]=EMPTY; return; }
     if(tryIonise(x,y,i)) return;
     forN8(x,i,(ni,nm)=>{
@@ -2073,7 +2085,7 @@
   reg(upSlakedlime, SLAKEDLIME); reg(upCO2, CO2); reg(upSeed, SEED); reg(upSapling, SAPLING);
   reg(upNigredo, NIGREDO); reg(upAlbedo, ALBEDO); reg(upCitrinitas, CITRINITAS);
   reg(upSodium, SODIUM); reg(upChlorine, CHLORINE); reg(upMagnesium, MAGNESIUM);
-  reg(upMolten, MOLTEN_METAL); reg(upMetalMelt, METAL); reg(upGold, GOLD);
+  reg(upMolten, MOLTEN_METAL); reg(upMetalMelt, METAL, NICKEL, PLATINUM); reg(upGold, GOLD);
   reg(upCopper, COPPER); reg(upTin, TIN); reg(upTinPest, TINPEST); reg(upBronze, BRONZE);
   reg(upSteel, STEEL); reg(upSilver, SILVER); reg(upAluminum, ALUMINUM);
   reg(upFuel, URANIUM, PLUTONIUM); reg(upNeutron, NEUTRON); reg(upFallout, FALLOUT); reg(upControlRod, CONTROL_ROD);
@@ -2479,7 +2491,8 @@
     bacillus:BACILLUS,brine:BRINE,obsidian:OBSIDIAN,rust:RUST,ash:ASH,
     vine:VINE,sapling:SAPLING,limestone:LIMESTONE,slate:SLATE,marble:MARBLE,
     tin:TIN,bronze:BRONZE,steel:STEEL,coal:COAL,gold:GOLD,silver:SILVER,
-    ironOre:IRON_ORE,sandstone:SANDSTONE,co2:CO2,oxygen:OXYGEN};
+    ironOre:IRON_ORE,sandstone:SANDSTONE,co2:CO2,oxygen:OXYGEN,
+    graphite:GRAPHITE,nickel:NICKEL,platinum:PLATINUM,helium:HELIUM};
   // Probe-only names never expand the classroom painting allowlist.
   const probeKeys=new Map(Object.entries(keys).map(([key,id])=>[id,key]));
   const byproductNames=new Map([[HYDROGEN,'수소'],[HELIUM,'헬륨'],[PLASMA,'플라스마'],
