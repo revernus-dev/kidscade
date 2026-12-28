@@ -2,7 +2,7 @@
 <html lang="ko">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>묵생 · 한지에 그리기</title>
+<title>문방사우</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#e8e7e2;color:#292925;font:14px system-ui}
@@ -17,20 +17,62 @@ button:disabled{opacity:.45;cursor:default}
 #save{background:#282923;color:white}
 #level{width:15px;height:18px;border:1px solid #555;border-radius:3px;background:linear-gradient(to top,#222 var(--ink,100%),white 0)}
 @media(max-width:520px){body{font-size:13px}section{gap:5px}button,a{padding:0 6px}input{width:17vw}}
+dialog{background:#faf8f1;color:#2b2a26;border:1px solid #dad5c7;border-radius:14px;padding:16px;width:min(400px,95vw);text-align:center}
+dialog::backdrop{background:#201e1959}
+h1{font:600 22px serif;letter-spacing:5px;margin:0 auto 0 0}
+p{margin:10px 0;font-size:13px}
+#stone{position:relative;background:transparent;padding:0;border:0;width:100%;touch-action:none;user-select:none;cursor:grab;overflow:hidden}
+#stone svg{width:100%;pointer-events:none}
+#stone:active{cursor:grabbing}
+#pool{transition:fill .18s}
+#pour{color:#365a56;background:#edf4ed}
+#dip{color:white;background:#282923}
+#sample{width:80px;height:15px;border-radius:80% 12% 70% 26%;transform:rotate(-3deg)}
+dialog section{flex-wrap:wrap}
+@keyframes drop{from{transform:translateY(-60px);opacity:1}to{transform:translateY(8px);opacity:0}}
+#drop{opacity:0}
+.falling{animation:drop .38s ease-in}
+@media(max-height:480px){#stone{width:210px;margin:auto}dialog{padding:8px}p{margin:4px 0}}
 </style>
 <main><canvas aria-label="손가락이나 펜으로 그리는 흰 한지"></canvas></main>
 <footer>
 <section>
 <label>굵기<input id="size" type="range" min="3" max="80" value="32"></label>
-<label>먹 농도<input id="ink" type="range" min="5" max="100" value="95"></label>
-<label>물기<input id="water" type="range" value="35"></label>
+<button id="openStone"><span id="level" aria-hidden="true"></span>벼루 열기</button>
 </section>
 <section>
 <a href="../../" aria-label="게임 목록">←</a>
-<button id="dip"><span id="level" aria-hidden="true"></span>먹 묻히기</button>
 <button id="undo">되돌리기</button><button id="clear">새 한지</button><button id="save">저장</button>
 </section>
 </footer>
+<dialog id="studio" aria-labelledby="title">
+<section><h1 id="title">문방사우</h1><button id="closeStone">닫기</button></section>
+<p>벼루 위에서 먹을 문지르면 진해져요.<br>연적을 눌러 물을 한 방울씩 더해 보세요.</p>
+<button id="stone" aria-label="벼루에 먹 갈기. 문지르거나 한 번씩 누르세요">
+<svg viewBox="0 0 340 164" aria-hidden="true">
+<defs>
+<linearGradient id="slate" x2="0" y2="1"><stop stop-color="#55544e"/><stop offset="1" stop-color="#272724"/></linearGradient>
+<linearGradient id="stick" x2="1" y2="0"><stop stop-color="#171714"/><stop offset=".78" stop-color="#34332d"/><stop offset=".8" stop-color="#11110e"/></linearGradient>
+</defs>
+<rect x="9" y="24" width="322" height="137" rx="40" fill="#171715"/>
+<rect x="9" y="17" width="322" height="136" rx="40" fill="url(#slate)" stroke="#26251e" stroke-width="2"/>
+<rect x="24" y="31" width="292" height="107" rx="34" fill="#2a2926" stroke="#66645e"/>
+<ellipse id="pool" cx="170" cy="89" rx="134" ry="44"/>
+<path d="M52 106Q84 134 213 128M80 63Q110 51 157 51" fill="none" stroke="white" opacity=".29"/>
+<g id="bar"><g transform="rotate(17 174 96)">
+<rect x="154" y="7" width="40" height="96" rx="4" fill="url(#stick)" stroke="#0b0b0b"/>
+<path d="M159 15h22v75h-22z" stroke="#ae9255" fill="none"/>
+<text x="170" y="57" font-size="16" text-anchor="middle" fill="#e7c784">墨</text>
+</g></g>
+<path id="drop" d="M92 66Q73 94 92 94Q111 94 92 66" fill="#b8dfec"/>
+</svg></button>
+<section><span id="sample"></span><output id="tone" aria-live="polite"></output></section>
+<p>원하는 먹빛이 되면 붓에 묻혀요.</p>
+<section>
+<button id="pour"><svg width="38" height="34" viewBox="0 0 50 42" aria-hidden="true"><path d="M15 15Q7 14 2 6Q1 22 10 25Q9 37 26 38Q46 38 45 24Q43 14 33 12L34 6H23L24 12Z" fill="#c3ded2" stroke="#587e76"/><ellipse cx="28.5" cy="6" rx="6" ry="2" fill="#46756d"/><path d="M16 25q11 10 23 0M20 20l7 7 7-7" fill="none" stroke="#547f76"/></svg>연적 한 방울</button>
+<button id="dip">붓에 묻히기</button>
+</section>
+</dialog>
 <script>
 'use strict'
 const $=s=>document.querySelector(s)
@@ -38,11 +80,78 @@ const canvas=$('canvas'), ctx=canvas.getContext('2d')
 const strokes=[]
 let active=null, scale, ox, oy, width, height, timer
 let drying=null, reservoir=1
+// Pigment and water stay in the inkstone. A dip snapshots the mixture.
+let pigment=1, water=.25, charge=0
+function mixture(){
+  const fraction=pigment/(pigment+water)
+  return {ink:Math.sqrt(fraction),wet:1-.8*fraction}
+}
+let brush=mixture()
+const studio=$('#studio'),stone=$('#stone')
+function preview(){
+  const {ink}=mixture()
+  const shade=Math.round(245-229*ink)
+  const color='rgb('+[shade,shade,shade].join(',')+')'
+  $('#pool').setAttribute('fill',color)
+  $('#sample').style.background=color
+  $('#tone').textContent=ink>.83?'진한 먹':ink>.6?'중간 먹':'옅은 먹'
+}
+function mix(black,drops){
+  pigment+=black
+  water+=drops
+  // Limit the volume so a very long session still responds to each gesture.
+  const factor=Math.max(1,(pigment+water)/4)
+  water=Math.max(.1,water/factor)
+  pigment=Math.max(.2,pigment/factor)
+  preview()
+}
+let grinding=null,dragged=false
+function center(){
+  grinding=null
+  $('#bar').setAttribute('transform','translate(0 0)')
+}
+stone.onpointerdown=e=>{
+  if(grinding||e.button!==0)return
+  stone.setPointerCapture(e.pointerId)
+  grinding={id:e.pointerId,x:e.clientX,y:e.clientY,distance:0}
+  dragged=false
+}
+stone.onpointermove=e=>{
+  if(grinding?.id!==e.pointerId)return
+  const b=stone.getBoundingClientRect()
+  const distance=Math.hypot(e.clientX-grinding.x,e.clientY-grinding.y)*340/b.width
+  grinding.x=e.clientX
+  grinding.y=e.clientY
+  grinding.distance+=distance
+  if(grinding.distance<4)return
+  const x=Math.max(-107,Math.min(107,(e.clientX-b.left)*340/b.width-174))
+  const y=Math.max(-6,Math.min(24,(e.clientY-b.top)*164/b.height-96))
+  $('#bar').setAttribute('transform','translate('+x+' '+y+')')
+  dragged=true
+  mix(distance/160,0)
+}
+stone.onlostpointercapture=stone.onpointercancel=stone.onpointerup=e=>{
+  if(grinding?.id===e.pointerId)center()
+}
+stone.onclick=e=>{
+  if(!dragged||!e.detail)mix(.45,0)
+  dragged=false
+}
+$('#pour').onclick=()=>{
+  mix(0,1)
+  const drop=$('#drop')
+  drop.classList.remove('falling')
+  void drop.getBoundingClientRect()
+  drop.classList.add('falling')
+}
+$('#openStone').onclick=()=>{finish();preview();studio.showModal()}
+$('#closeStone').onclick=()=>studio.close()
+studio.onclose=center
 function refill(value=1){
   reservoir=value
   const percent=Math.round(value*100)+'%'
   $('#level').style.setProperty('--ink',percent)
-  $('#dip').setAttribute('aria-label','먹 묻히기 · 남은 먹 '+percent)
+  $('#openStone').setAttribute('aria-label','벼루 열기 · 붓에 남은 먹 '+percent)
 }
 function remaining(s){
   return Math.max(0,s.initial-(s.length+12)/(1450+s.size*35))
@@ -186,7 +295,7 @@ canvas.onpointerdown=e=>{
   if(p.x<0||p.y<0||p.x>width||p.y>height)return
   settle()
   canvas.setPointerCapture(e.pointerId)
-  active={moved:e.timeStamp,id:e.pointerId,points:[p],initial:reservoir,ink:+$('#ink').value/100,size:+$('#size').value,wet:$('#water').value/100}
+  active={moved:e.timeStamp,id:e.pointerId,points:[p],initial:reservoir,charge,ink:brush.ink,size:+$('#size').value,wet:brush.wet}
   strokes.push(active);start(active)
   timer=setInterval(()=>{
     const q=active.last
@@ -220,11 +329,11 @@ function finish(e){
   $('#undo').disabled=$('#clear').disabled=false
 }
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=finish
-$('#dip').onclick=()=>{finish();refill()}
+$('#dip').onclick=()=>{finish();brush=mixture();charge++;refill();studio.close()}
 $('#undo').onclick=()=>{
   finish()
   const s=strokes.pop()
-  if(s)refill(s.initial)
+  if(s&&s.charge===charge)refill(s.initial)
   fit()
 }
 $('#clear').onclick=()=>{
@@ -242,7 +351,7 @@ $('#save').onclick=()=>{
   out.width=Math.round(width*d);out.height=Math.round(height*d)
   out.getContext('2d').drawImage(canvas,-ox*d/scale,-oy*d/scale)
   const a=document.createElement('a')
-  a.download='묵생.png';a.href=out.toDataURL();a.click()
+  a.download='문방사우.png';a.href=out.toDataURL();a.click()
 }
 new ResizeObserver(fit).observe(canvas)
 </script>
