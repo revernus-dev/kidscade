@@ -52,7 +52,7 @@
         CORPSE=102, BACILLUS=103, GLOW_KRILL=104, GLOW_CILIATE=105,   // carrion, decomposer, and the two radiation mutants
         ALGAE_SPORE=106, KRILL_CYST=107, CILIATE_CYST=108, SOIL=109;   // refuges: submerged producer seed bank + dormant resting eggs that bridge the bust → sustained oscillation
   const GRAPHITE=110, NICKEL=111, PLATINUM=112;
-  const NITROGEN=113, NEON=114, ARGON=115, SILICON=116;
+  const NITROGEN=113, NEON=114, ARGON=115, SILICON=116, BRINE_ICE=117;
   // (ids 50–57 retired with the old "Circuits" engineering kit — electricity is
   //  kept as a physical phenomenon only: sparks, lightning, charge, glowing bulbs)
 
@@ -74,7 +74,7 @@
     [WATER]:    { name:"Water",  type:LIQUID, d:100, disp:7, c1:[56,140,224], c2:[40,108,196], a:205, k:0.13,
                   trans:[{c:1,t:100,to:STEAM},{c:-1,t:0,to:ICE,p:0.18}] },
     [ICE]:      { name:"Ice",    type:STATIC, d:1e4, c1:[176,224,246], c2:[140,196,224], a:230, k:0.10, base:-12,
-                  trans:[{c:1,t:0,to:WATER,p:0.25}] },
+                  trans:[{c:1,t:0.01,to:WATER}] },
     [SNOW]:     { name:"Snow",   type:POWDER, d:50,  c1:[245,250,255], c2:[214,226,238], k:0.08, base:-3,
                   trans:[{c:1,t:1,to:WATER,p:0.3}] },
     [SALT]:     { name:"Salt",   type:POWDER, d:190, c1:[240,240,246], c2:[206,210,222], k:0.05 },
@@ -134,8 +134,8 @@
                   trans:[{c:1,t:200,to:FIRE,p:0.4}] },
     [MOLD]:     { name:"Mold",    type:STATIC, d:1e4, c1:[124,150,98], c2:[78,108,70], k:0.04, flam:1,
                   trans:[{c:1,t:165,to:FIRE,p:0.35}] },
-    [BRINE]:    { name:"Brine",   type:LIQUID, d:103, disp:6, c1:[72,150,168], c2:[48,116,150], a:205, k:0.12,
-                  trans:[{c:-1,t:-12,to:ICE,p:0.18}] },
+    [BRINE]:    { name:"Brine",   type:LIQUID, d:103, disp:6, c1:[72,150,168], c2:[48,116,150], a:205, k:0.12 },
+    [BRINE_ICE]:{ name:"Frozen brine",type:STATIC,d:1e4,c1:[194,244,237],c2:[134,197,206],k:0.10 },
     [CINNABAR]: { name:"Cinnabar",type:POWDER, d:216, c1:[202,42,46], c2:[150,24,30], k:0.06 },
     [LIMESTONE]:{ name:"Limestone",type:STATIC,d:1e4, c1:[216,212,198], c2:[178,174,160], k:0.05 },
     [QUICKLIME]:{ name:"Quicklime",type:POWDER, d:200, c1:[240,238,230], c2:[208,206,196], k:0.06 },
@@ -678,7 +678,7 @@
   function upWater(x,y,i){
     let gone=false, metalCell=-1, oxy=false;
     forN8(x,i,(ni,nm)=>{
-      if(nm===SALT && rnd()<0.025){ convert(i,BRINE); grid[ni]=EMPTY; discoverRecipe("brine_dissolve"); gone=true; return true; }  // dissolve salt → brine
+      if(nm===SALT && rnd()<0.025){ dissolve(i,ni); discoverRecipe("brine_dissolve"); gone=true; return true; }  // dissolve salt → brine
       else if(nm===METAL && temp[ni]<120) metalCell=ni;
       else if(nm===OXYGEN) oxy=true;
       return false;
@@ -750,20 +750,85 @@
     if(tryCraftGunpowder(x,i)) return;
     moveFalling(x,y,i,SALTPETER);
   }
+  // One liquid cell represents a fixed water amount. A painted salt grain
+  // holds four portions. Legacy snapshots used life=0 for a full grain/brine.
+  // Rounded classroom bands, not a continuous phase diagram.
+  const freezeAt=[0,-3,-6,-9,-13],boilAt=[100,101,102,103,104];
+  function saltUnits(i){return life[i]>=1&&life[i]<=4?life[i]:4;}
+  function dissolve(water,salt){
+    const units=saltUnits(salt);
+    convert(water,BRINE);life[water]=units;
+    clearCell(salt);life[salt]=0;
+  }
+  function meltWithSalt(ice,salt){
+    if(temp[ice]<=freezeAt[saltUnits(salt)])return false;
+    dissolve(ice,salt);discoverRecipe("salt_melt");return true;
+  }
   function upSalt(x,y,i){
-    let d=false;
-    forCard(i,(ni)=>{ const nm=grid[ni];
-      if(nm===WATER && rnd()<0.03){ convert(ni,BRINE); grid[i]=EMPTY; discoverRecipe("brine_dissolve"); d=true; }    // dissolves into brine
-      else if((nm===ICE||nm===SNOW) && rnd()<0.05){ convert(ni,BRINE); grid[i]=EMPTY; discoverRecipe("salt_melt"); d=true; }  // freezing-point depression — salt melts ice/snow into brine
+    let used=false;
+    forCard(i,ni=>{
+      if(used)return;
+      const nm=grid[ni];
+      if(nm===WATER&&rnd()<0.03){
+        dissolve(ni,i);discoverRecipe("brine_dissolve");used=true;
+      }else if((nm===ICE||nm===SNOW)&&rnd()<0.05)used=meltWithSalt(ni,i);
+      else if(nm===BRINE&&saltUnits(ni)<4&&rnd()<0.03){
+        const left=saltUnits(i)-1;
+        life[ni]=saltUnits(ni)+1;
+        life[i]=left;
+        if(!left)clearCell(i);
+        used=true;
+      }
     });
-    if(!d) moveFalling(x,y,i,SALT);
+    if(!used)moveFalling(x,y,i,SALT);
+  }
+  function upFrozenBrine(x,y,i){
+    const units=saltUnits(i);
+    if(temp[i]>freezeAt[units]){
+      convert(i,BRINE);life[i]=units;
+    }
+  }
+  // Pure ice and vapour exclude salt. Distribute it into available liquid
+  // first, keeping any remainder as trapped brine or a solid residue.
+  function concentrateNeighbors(i,units){
+    forCard(i,j=>{
+      if(!units||(grid[j]!==WATER&&grid[j]!==BRINE))return;
+      const held=grid[j]===WATER?0:saltUnits(j);
+      const take=Math.min(units,4-held);
+      if(!take)return;
+      if(!held)convert(j,BRINE);
+      life[j]=held+take;units-=take;
+    });
+    return units;
   }
   function upBrine(x,y,i){
-    if(temp[i]>=104 && rnd()<0.05){     // boils dry (slightly above 100° — boiling-point elevation); salt crystallises, water leaves as steam
-      const e=emptyNeighbor(x,i);
-      if(e<0) return;
-      convert(i,SALT); spawn(e,STEAM);
-      discoverRecipe("brine_evap"); return;
+    const units=saltUnits(i);
+    if(temp[i]<=freezeAt[units]&&rnd()<0.18){
+      const trapped=concentrateNeighbors(i,units);
+      convert(i,trapped?BRINE_ICE:ICE);
+      if(trapped)life[i]=trapped;
+      return;
+    }
+    if(temp[i]>=boilAt[units]&&rnd()<0.05){
+      const residue=concentrateNeighbors(i,units);
+      if(!residue)convert(i,STEAM);
+      else{
+        const e=emptyNeighbor(x,i);
+        if(e<0){life[i]=residue;return;}
+        convert(i,SALT);life[i]=residue;spawn(e,STEAM);
+      }
+      discoverRecipe("brine_evap");return;
+    }
+    if(units>1&&rnd()<0.25){
+      // One random face avoids a directional bias. No salt is created.
+      const side=rnd()*4|0,j=i+CARD_OFF[side];
+      if(j>=0&&j<N&&x+CARD_DX[side]>=0&&x+CARD_DX[side]<W){
+        const other=grid[j]===WATER?0:grid[j]===BRINE?saltUnits(j):4;
+        if(units-other>=2){
+          if(!other)convert(j,BRINE);
+          life[j]=other+1;life[i]=units-1;
+        }
+      }
     }
     // salt water is brutal on iron — it corrodes adjacent metal far faster than fresh water does
     forN8(x,i,(ni,nm)=>{ if(nm===METAL && temp[ni]<120 && rnd()<0.004){ convert(ni,RUST); discoverRecipe("rust"); }
@@ -1147,15 +1212,18 @@
     moveFalling(x,y,i,SLAKEDLIME);
   }
   function upSnow(x,y,i){
-    applySrc(i,-3,0.2);
-    forCard(i,(ni)=>{ const nm=grid[ni]; if(nm===SALT && rnd()<0.05){ convert(i,BRINE); grid[ni]=EMPTY; discoverRecipe("salt_melt"); } });  // salt melts it too
+    forCard(i,ni=>{
+      if(grid[i]===SNOW&&grid[ni]===SALT&&rnd()<0.05)meltWithSalt(i,ni);
+    });
+    if(grid[i]!==SNOW)return;
     if(rnd()<0.6) moveFalling(x,y,i,SNOW);
     applyWind(x,i,SNOW);
   }
-  function upIce(i){ applySrc(i,-12,0.3);
-    forCard(i,(ni)=>{ const nm=grid[ni];
-      if(nm===WATER && temp[ni]<1 && rnd()<0.05){ convert(ni,ICE); discoverRecipe("freeze"); }   // a frost rim grows into genuinely-cold water
-      else if(nm===SALT && rnd()<0.05){ convert(i,WATER); grid[ni]=EMPTY; discoverRecipe("salt_melt"); }   // salt melts ice
+  function upIce(i){
+    forCard(i,ni=>{
+      if(grid[i]!==ICE)return;
+      if(grid[ni]===WATER&&temp[ni]<0&&rnd()<0.05){convert(ni,ICE);discoverRecipe("freeze");}
+      else if(grid[ni]===SALT&&rnd()<0.05)meltWithSalt(i,ni);
     });
   }
   function upPlant(x,y,i){
@@ -2117,7 +2185,7 @@
   reg(upCrystal, CRYSTAL); reg(upPhilosopher, PHILOSOPHER); reg(upAqua, AQUA); reg(upHydrogen, HYDROGEN);
   reg(upOxygen, OXYGEN); reg(upCloudRain, CLOUD); reg(upAcidCloudRain, ACIDCLOUD); reg(upAntimatter, ANTIMATTER);
   reg(upSlime, SLIME); reg(upHoney, HONEY); reg(upBulb, BULB); reg(upVine, VINE); reg(upMold, MOLD);
-  reg(upBrine, BRINE); reg(upCinnabar, CINNABAR); reg(upLimestone, LIMESTONE); reg(upQuicklime, QUICKLIME);
+  reg(upFrozenBrine, BRINE_ICE); reg(upBrine, BRINE); reg(upCinnabar, CINNABAR); reg(upLimestone, LIMESTONE); reg(upQuicklime, QUICKLIME);
   reg(upSlakedlime, SLAKEDLIME); reg(upCO2, CO2); reg(upSeed, SEED); reg(upSapling, SAPLING);
   reg(upNigredo, NIGREDO); reg(upAlbedo, ALBEDO); reg(upCitrinitas, CITRINITAS);
   reg(upSodium, SODIUM); reg(upChlorine, CHLORINE); reg(upMagnesium, MAGNESIUM);
@@ -2306,6 +2374,9 @@
         const c=presRGB(pres[i]); r=c[0];g=c[1];b=c[2];
       } else if(heatMap){
         const c=heatRGB(temp[i]); r=c[0];g=c[1];b=c[2];
+      } else if(m===BRINE){
+        const u=saltUnits(i)/4;
+        r=lerp(56,52,u)|0;g=lerp(140,188,u)|0;b=lerp(224,155,u)|0;
       } else if(discharge[m]&&life[i]>0){
         const c=discharge[m],u=Math.min(1,life[i]/24);
         r=lerp(mat.c1[0],c[0],u)|0;g=lerp(mat.c1[1],c[1],u)|0;b=lerp(mat.c1[2],c[2],u)|0;
@@ -2565,9 +2636,14 @@
       paintLine(x(a),y(b),x(c),y(d),keys[key]);
     },
     // Exact fills only for small, built-in procedural example scenes.
-    seedRect(key,x,y,w,h){if(!Object.hasOwn(keys,key))return;
+    seedRect(key,x,y,w,h,units=4,initialTemp){if(!Object.hasOwn(keys,key))return;
       const x0=clamp(x|0,0,W), y0=clamp(y|0,0,H),x1=clamp((x+w)|0,x0,W), y1=clamp((y+h)|0,y0,H);
-      for(let j=y0;j<y1;j++) for(let i=x0;i<x1;i++) spawn(j*W+i,keys[key]);
+      for(let j=y0;j<y1;j++) for(let i=x0;i<x1;i++){
+        const slot=j*W+i;
+        spawn(slot,keys[key]);
+        if(key==='brine'&&Number.isInteger(units))life[slot]=clamp(units,1,4);
+        if((key==='brine'||key==='water')&&Number.isFinite(initialTemp))temp[slot]=clamp(initialTemp,-50,150);
+      }
       expandActive(x0,y0,x1-1,y1-1);
     },
     clear(){clearWorld(); discoveryQueue.clear(); stormQ=0; stormCount=0; markChargeDirty();},
@@ -2583,7 +2659,9 @@
       const i=(y|0)*W+(x|0);
       const id=grid[i],molten=id===MOLTEN_METAL;
       const metal=molten?life[i]:id;
-      return { id,glowing:!!discharge[id]&&life[i]>0,key:probeKeys.get(id),name:byproductNames.get(id),molten,
+      const saline=id===BRINE||id===BRINE_ICE,units=saline||id===SALT?saltUnits(i):0;
+      return { id,saltUnits:units,freezeAt:saline||id===WATER?freezeAt[units]:null,
+        boilAt:saline||id===WATER?boilAt[units]:null,glowing:!!discharge[id]&&life[i]>0,key:probeKeys.get(id),name:id===BRINE_ICE?"얼음과 소금물":byproductNames.get(id),molten,
         metalKey:MELT_PT[metal]?probeKeys.get(metal):undefined,meltPoint:MELT_PT[metal],
         phase:id===EMPTY||id===CLOUD||id===FIRE||id===SMOKE?'':id===PLASMA?'플라스마':['고체','고체','액체','기체'][TYPE[id]],
         temp:Math.round(temp[i]), pressure:Math.round(pres[i]),charge:charge[i] };
