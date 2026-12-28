@@ -8,13 +8,18 @@ body{margin:1rem auto;max-width:760px;text-align:center;font-family:system-ui;co
 main{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
 canvas{display:block;width:100%;height:auto;background:#fff3e4;border-radius:14px}
 h2{margin:.4rem;font-size:1.2rem}
+select{font:inherit;padding:.5rem;border-radius:.5rem}
+section{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin:.5rem 0}
 </style>
 <h1>V5 정면 연구</h1>
 <p role="status">기본형을 불러오고 있어요.</p>
+<label>V5 방향 <select disabled></select></label>
+<section></section>
 <main><h2>V4</h2><h2>V5 시안</h2></main>
 <script src="../../app/features/avatar/avatar-v4-runtime.js"></script>
 <script type="module">
 import {front} from './v5-front.mjs';
+import {turn,names} from './v5-turn.mjs';
 const status=document.querySelector('[role=status]');
 try{
  const v4=window.KidscadeAvatarV4;
@@ -26,7 +31,20 @@ try{
   front(a.getContext('2d'),v4,i,study);
   document.querySelector('main').append(a)
  }
- status.textContent='새싹 숏컷과 리본 웨이브 · 정면 전용 코디 비교'
+ const select=document.querySelector('select');
+ names.forEach(name=>select.add(new Option(name)));
+ const sources=[...document.querySelectorAll('main canvas')].filter((_,i)=>i%2);
+ const figures=sources.map(source=>{
+  const a=source.cloneNode(false);
+  document.querySelector('section').append(a);
+  return a
+ });
+ select.onchange=()=>figures.forEach((a,i)=>{
+  turn(a.getContext('2d'),v4,i,select.selectedIndex,sources[i]);
+  a.setAttribute('aria-label',(i?'꽃망토 ':'숲 탐험가 ')+names[select.selectedIndex])
+ });
+ select.disabled=false;select.onchange();
+ status.textContent='위쪽은 V5 방향별 모습, 아래쪽은 정면 비교입니다.'
 }catch(e){status.textContent='원본 이미지를 불러오지 못했어요. 저장소 루트에서 로컬 서버를 실행해 주세요.'}
 </script>
 </html>

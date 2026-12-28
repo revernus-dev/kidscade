@@ -11,3 +11,9 @@
 - 1차. 임시 Node 렌더러의 구문 연결 오류 수정 후 실제 seed-pair.png로 렌더링. 가방과 손이 겹치고 양말 선이 넘침.
 - 2차. 가방 위치와 크기 조정, 양말 선 제거. node verify-front.cjs 임시 Canvas 검사에서 두 코디 모두 원본 일치, 차이, 반복 재현, 원본 복원 통과. node compare.cjs 결과 육안 확인. 브라우저와 CI 미검증.
 - 정면 전용. 다음은 디자인 검토 후 고정 좌표를 부위별 기준점으로 전환하고 작은 크기에서 확인.
+
+## 2026-12-28 · 8방향 정지 시안
+- main 75bb4a16, chat/v5-front-study [PR #886](https://github.com/revernus-dev/kidscade/pull/886) 후속. scripts/art/v5-turn.mjs, v5-front.html, 로그 및 색인 변경. V4 및 실제 게임 변경 없음.
+- 1차. node turns.cjs 임시 Node Canvas 렌더링에서 뒤쪽 머리카락 회전 기준 오류와 가방 직사각형 경계 확인. 뒷머리와 소품 클리핑 수정.
+- 2차. 새싹 중복과 긴 머리 절단 확인. 원본 머리와 리본을 재사용하고 대각선 경계를 수정. 정면은 기존 front 호출 유지.
+- 3차. node verify-front.cjs 2종 원본 복원 통과, node sheet.cjs 투명 캔버스 16장 고유성 및 가장자리 여백 확인. 실제 브라우저·전체 CI 미검증. 정면과 왼쪽 앞 유사, 대각선 좌우 장식 반전 및 옆모습 단순화가 남음. 움직임 전 방향별 디자인 검토 필요. 미병합·미배포.
