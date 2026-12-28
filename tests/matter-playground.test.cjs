@@ -862,3 +862,59 @@ test('an insulated wood and copper interface exchanges equal and opposite heat',
   assert.ok(g.read(143,90).temp<120&&g.read(144,90).temp>20);
   assert.ok(Math.abs(change)<.1);
 });
+
+test('candle comparison: smaller cup goes out first, larger cup follows, open flame stays lit',()=>{
+  const {g,demo}=thermalExample('candles');
+  const states=()=>Array.from(demo.points,([x,y])=>g.read(x,y));
+  assert.ok(states().every(v=>v.candleLit&&v.airPercent===21));
+  ticks(g,120);
+  assert.ok(states().every(v=>v.candleLit));
+  const snapshot=g.snapshot();
+  assert.ok(JSON.stringify(snapshot).length<1500000);
+  g.clear();g.restore(snapshot);
+  assert.ok(states()[1].airPercent<states()[2].airPercent);
+  ticks(g,120);
+  assert.equal(states()[0].airPercent,21);
+  assert.deepEqual(states().map(v=>v.candleLit),[true,false,true]);
+  assert.ok(states()[1].airPercent>0&&states()[1].airPercent<=16);
+  ticks(g,200);
+  assert.deepEqual(states().map(v=>v.candleLit),[true,false,false]);
+  demo.uncover();ticks(g,24);
+  assert.equal(states()[1].airPercent,21);
+  assert.equal(states()[1].candleLit,false);
+});
+test('opening the small cup while burning averts extinction',()=>{
+  const {g,demo}=thermalExample('candles');
+  ticks(g,80);
+  assert.ok(g.read(128,106).airPercent<21);
+  demo.uncover();ticks(g,360);
+  assert.equal(g.read(128,106).candleLit,true);
+  assert.equal(g.read(128,106).airPercent,21);
+  assert.equal(g.read(228,106).candleLit,false);
+});
+test('legacy saves have ambient air and invalid oxygen fields fail before restore',()=>{
+  const g=makeGrid(),s=Array.from(g.snapshot());
+  g.restore(s.slice(0,8));
+  assert.equal(g.read(20,20).airPercent,21);
+  const bytes=Buffer.from(s[8],'base64');bytes[1]=255;s[8]=bytes.toString('base64');
+  assert.throws(()=>g.restore(s),/oxygen/);
+});
+test('ordinary fire uses chamber oxygen and does not treat nitrogen as air',()=>{
+  const g=makeGrid();
+  g.seedRect('wall',70,70,18,18);
+  g.seedRect('eraser',71,71,16,16);
+  g.seedRect('fire',73,75,12,10);
+  ticks(g,10);
+  assert.equal(g.count('fire'),0);
+  assert.ok(g.read(75,77).airPercent<=16);
+  g.clear();
+  g.seedRect('wall',70,70,18,18);
+  g.seedRect('nitrogen',71,71,16,16);
+  g.seedRect('fire',78,78,2,2);
+  ticks(g,1);
+  assert.equal(g.count('fire'),0);
+  g.clear();
+  g.seedRect('fire',73,75,12,10);
+  ticks(g,10);
+  assert.ok(g.count('fire')>0);
+});
