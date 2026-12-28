@@ -84,7 +84,7 @@
     [FIRE]:     { name:"Fire",   type:GAS,    d:1,   c1:[255,230,150], c2:[255,80,24], k:0.2, base:650 },
     [SMOKE]:    { name:"Smoke",  type:GAS,    d:2,   c1:[54,54,62], c2:[28,28,34], a:150, k:0.05 },
     [STEAM]:    { name:"Steam",  type:GAS,    d:3,   c1:[210,218,230], c2:[170,180,196], a:120, k:0.08, base:110,
-                  trans:[{c:-1,t:95,to:WATER,p:0.08}] },   // condense back to water below 95C (raised from 0.02 — the cycle was visibly leaking mass when boiling); the life[] dispersal split still bounds open-air fog
+                  trans:[{c:-1,t:95,to:WATER,p:0.08}] },   // condense back to water below 95C (raised from 0.02 — the cycle was visibly leaking mass when boiling)
     [WOOD]:     { name:"Wood",   type:STATIC, d:1e4, c1:[120,79,46], c2:[92,58,32], k:0.02, flam:1,
                   trans:[{c:1,t:255,to:COAL,p:0.05},{c:1,t:250,to:FIRE,p:0.4}] },
     [PLANT]:    { name:"Plant",  type:STATIC, d:1e4, c1:[86,176,74], c2:[54,128,52], k:0.03, flam:1,
@@ -359,7 +359,7 @@
     switch(m){
       case FIRE: return 50+(rnd()*60|0);
       case SMOKE: return 110+(rnd()*150|0);
-      case STEAM: return 150+(rnd()*150|0);
+      case STEAM: return 150+(rnd()*150|0); // Keep seeded scene RNG and snapshot field stable. No expiry.
       case FIREWORK: return 18+(rnd()*36|0);
       case COAL: return 480+(rnd()*320|0);
       case HYDROGEN: return 150+(rnd()*120|0);
@@ -679,12 +679,12 @@
     moveLiquid(x,y,i,WATER,DISP[WATER]); applyWind(x,i,WATER);
   }
   function upSteam(x,y,i){
-    if(--life[i]<=0){ convert(i, rnd()<0.4?WATER:EMPTY); return; }
+    if(y===0 && rnd()<0.08){ convert(i,EMPTY); return; }
     // the water cycle: vapour touching something cold condenses back to droplets; vapour gathered high & cool gathers into a cloud
     let cold=false, vapour=0;
     forN8(x,i,(ni,nm)=>{ if(nm===ICE||nm===SNOW||temp[ni]<6) cold=true; if(nm===STEAM||nm===CLOUD) vapour++; return false; });
     if(cold && rnd()<0.14){ convert(i,WATER); discoverRecipe("condense"); return; }
-    if(y<(H*0.32) && vapour>=4 && rnd()<0.03){ convert(i,CLOUD); life[i]=2+(rnd()*3|0); discoverRecipe("condense"); return; }   // gathered vapour condenses into a LIGHT cloud (sheds a drop or two — so the cycle conserves, never snowballs)
+    if(y<(H*0.32) && vapour>=4 && rnd()<0.03){ convert(i,CLOUD); life[i]=1; discoverRecipe("condense"); return; } // one drop per vapour cell
     if(applyPressure(x,y,i,STEAM)) return;
     moveGas(x,y,i,STEAM); applyWind(x,i,STEAM);
   }
@@ -751,7 +751,8 @@
   function upBrine(x,y,i){
     if(temp[i]>=104 && rnd()<0.05){     // boils dry (slightly above 100° — boiling-point elevation); salt crystallises, water leaves as steam
       const e=emptyNeighbor(x,i);
-      convert(i,SALT); if(e>=0) spawn(e,STEAM);
+      if(e<0) return;
+      convert(i,SALT); spawn(e,STEAM);
       discoverRecipe("brine_evap"); return;
     }
     // salt water is brutal on iron — it corrodes adjacent metal far faster than fresh water does
