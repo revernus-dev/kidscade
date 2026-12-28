@@ -176,3 +176,10 @@
 - 2차 56/58. 분해 도감과 소금물 재가열 검사 실패. 기존 난수 순서를 유지하도록 수증기 초기 필드를 보존하고 소금물 실험은 지속 가열 중 첫 증발을 검사하도록 수정.
 - 3차 실제 삭제 직후 복원과 밀폐 가열 320틱 검사까지 추가. node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 58/58 통과. node --check games/matter-playground/app.mjs 통과. 자연 구름 포함 120칸 유지.
 - 다음 검증은 브라우저 터치·단자 가장자리, 화산섬 및 10만 틱 장기 물 수지. 전체 CI 미확인. 병합·배포·운영 DB 변경 없음.
+
+## 2026-12-29 온도와 관찰 도구 개선 · [PR #890](https://github.com/revernus-dev/kidscade/pull/890)
+
+- 기존 PR에 후속 개선. vendor/aether.js, app.mjs, index.html에서 가열 상한 1800°C, 읽기 전용 온도계, 용융 금속과 부산물 이름 및 상태 표시 추가. lab-v2/world.mjs에서 고온 입자의 상온 수렴, 공간 해시 경계 및 수력 모드 검사 보완.
+- 1차 기존 엔진에서 새 철 용융·돌 냉각 검사 2개 실패. 적용 후 59/60 통과. 수증기가 냉각판에 도달하기 전에 응결함.
+- 2차 수증기 열손실을 낮춰 60/60 통과. 3차 온도계 입력 전후 저장 상태와 변경 표시 검사 추가. node --check games/matter-playground/app.mjs 및 node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 61/61 통과.
+- Chromium 본체 부재로 실제 화면 미확인. 다음은 모바일 온도계와 긴 이름의 줄바꿈 확인. 열손실 계수는 놀이용 근사값. 병합·배포 없음.
