@@ -2428,7 +2428,7 @@
     const rad=Math.max(2,brush);
     forDisc(cx,cy,rad,(i,x,y,dd)=>{
       const f=1-Math.sqrt(dd)/(rad+0.001);
-      if(sign>0) temp[i]=Math.min(1500, temp[i]+36*f);
+      if(sign>0) temp[i]=Math.max(temp[i],Math.min(1800, temp[i]+36*f));
       else temp[i]=Math.max(-50, temp[i]-32*f);
     });
   }
@@ -2480,6 +2480,11 @@
     vine:VINE,sapling:SAPLING,limestone:LIMESTONE,slate:SLATE,marble:MARBLE,
     tin:TIN,bronze:BRONZE,steel:STEEL,coal:COAL,gold:GOLD,silver:SILVER,
     ironOre:IRON_ORE,sandstone:SANDSTONE,co2:CO2,oxygen:OXYGEN};
+  // Probe-only names never expand the classroom painting allowlist.
+  const probeKeys=new Map(Object.entries(keys).map(([key,id])=>[id,key]));
+  const byproductNames=new Map([[HYDROGEN,'수소'],[HELIUM,'헬륨'],[PLASMA,'플라스마'],
+    [PATINA,'녹청'],[CUPRITE,'산화 구리(I)'],[TARNISH,'변색된 은'],[QUICKLIME,'생석회'],
+    [SLAKEDLIME,'소석회'],[ALGAE_SPORE,'조류 포자'],[CORPSE,'생물의 잔해']]);
   const fields=()=>[grid,shade,life,vel,charge,temp,pres,PLASMA_SRC];
   const pack=arr=>{
     const bytes=new Uint8Array(arr.buffer,arr.byteOffset,arr.byteLength);
@@ -2519,7 +2524,12 @@
     read(x,y){
       if(x<0||x>=W||y<0||y>=H)return null;
       const i=(y|0)*W+(x|0);
-      return { id:grid[i], key:Object.keys(keys).find(k=>keys[k]===grid[i]), temp:Math.round(temp[i]), pressure:Math.round(pres[i]),charge:charge[i] };
+      const id=grid[i],molten=id===MOLTEN_METAL;
+      const metal=molten?life[i]:id;
+      return { id,key:probeKeys.get(id),name:byproductNames.get(id),molten,
+        metalKey:MELT_PT[metal]?probeKeys.get(metal):undefined,meltPoint:MELT_PT[metal],
+        phase:id===EMPTY||id===CLOUD||id===FIRE||id===SMOKE?'':id===PLASMA?'플라스마':['고체','고체','액체','기체'][TYPE[id]],
+        temp:Math.round(temp[i]), pressure:Math.round(pres[i]),charge:charge[i] };
     },
     // Kidscade generator terminal: reuse the engine's existing charge field.
     energizeCopper(x,y){
