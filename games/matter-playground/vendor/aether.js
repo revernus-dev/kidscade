@@ -219,6 +219,27 @@
   }
   EMIT[FIRE]=1; EMIT[LAVA]=1;
   COND[EMPTY]=0.04;
+  // Equal mass per occupied cell. Representative specific heat in J/(g·K).
+  // Unlisted game materials use a neutral capacity, never shown as measured data.
+  const specificHeat={
+    [WATER]:4.186,[BRINE]:3.7,[ICE]:2.09,[SNOW]:2.09,[BRINE_ICE]:2.2,
+    [SAND]:0.83,[STONE]:0.79,[GLASS]:0.84,[WOOD]:1.7,[OIL]:2,
+    [COPPER]:0.387,[METAL]:0.45,[STEEL]:0.49,[SILVER]:0.235,[GOLD]:0.129,
+    [NICKEL]:0.44,[PLATINUM]:0.133,[SILICON]:0.71,[TIN]:0.23
+  };
+  const capacity=new Float64Array(MAXID).fill(1);
+  for(const id of Object.keys(specificHeat))capacity[id]=specificHeat[id];
+  // Compressed conductivities for classroom time scales, not SI readings.
+  COND[COPPER]=0.75;COND[WOOD]=0.018;COND[SAND]=0.06;COND[WATER]=0.14;
+  const exchange=new Float64Array(MAXID*MAXID);
+  for(let a=0;a<MAXID;a++)for(let b=0;b<MAXID;b++){
+    const ka=COND[a],kb=COND[b];
+    if(!ka||!kb)continue;
+    // Harmonic mean at a shared face. A symmetric cap keeps four faces
+    // within 80% of the smaller heat capacity even for light metals.
+    const conductance=Math.min(2*ka*kb/(ka+kb),0.8* Math.min(capacity[a],capacity[b]));
+    exchange[a*MAXID+b]=conductance/(4*capacity[a]);
+  }
   WINDF[NITROGEN]=WINDF[NEON]=WINDF[ARGON]=1;
   WINDF[SMOKE]=1; WINDF[STEAM]=1; WINDF[FIRE]=1; WINDF[SNOW]=0.7;
   WINDF[WATER]=0.25; WINDF[OIL]=0.25; WINDF[ACID]=0.25;
@@ -2093,12 +2114,12 @@
     nbx0=W;nby0=H;nbx1=-1;nby1=-1;                  // reset accumulator for this frame
   }
   function diffuseCell(x,y,i){
-    const t=temp[i]; let sum=0,cnt=0;
-    if(y>0){sum+=temp[i-W];cnt++;}
-    if(y<H-1){sum+=temp[i+W];cnt++;}
-    if(x>0){sum+=temp[i-1];cnt++;}
-    if(x<W-1){sum+=temp[i+1];cnt++;}
-    let nt=t+(sum/cnt-t)*COND[grid[i]];
+    const t=temp[i],row=grid[i]*MAXID;
+    let nt=t;
+    if(y>0)nt+=(temp[i-W]-t)*exchange[row+grid[i-W]];
+    if(y<H-1)nt+=(temp[i+W]-t)*exchange[row+grid[i+W]];
+    if(x>0)nt+=(temp[i-1]-t)*exchange[row+grid[i-1]];
+    if(x<W-1)nt+=(temp[i+1]-t)*exchange[row+grid[i+1]];
     if(grid[i]===EMPTY) nt+=(AMBIENT-nt)*0.02;
     if(nt!==nt) return AMBIENT;                       // NaN-safe: one bad value must not poison the whole field
     return nt<-60?-60: nt>2200?2200: nt;
@@ -2563,8 +2584,9 @@
     const rad=Math.max(2,brush);
     forDisc(cx,cy,rad,(i,x,y,dd)=>{
       const f=1-Math.sqrt(dd)/(rad+0.001);
-      if(sign>0) temp[i]=Math.max(temp[i],Math.min(1800, temp[i]+36*f));
-      else temp[i]=Math.max(-50, temp[i]-32*f);
+      const delta=(sign>0?36:-32)*f/capacity[grid[i]];
+      if(sign>0)temp[i]=Math.max(temp[i],Math.min(1800,temp[i]+delta));
+      else temp[i]=Math.min(temp[i],Math.max(-50,temp[i]+delta));
     });
   }
   function paintDisc(cx,cy,mat){
@@ -2652,7 +2674,7 @@
         const slot=j*W+i;
         spawn(slot,keys[key]);
         if(key==='brine'&&Number.isInteger(units))life[slot]=clamp(units,1,4);
-        if((key==='brine'||key==='water')&&Number.isFinite(initialTemp))temp[slot]=clamp(initialTemp,-50,150);
+        if((key==='brine'||key==='water'||key==='wood'||key==='copper')&&Number.isFinite(initialTemp))temp[slot]=clamp(initialTemp,-50,150);
       }
       expandActive(x0,y0,x1-1,y1-1);
     },
@@ -2670,7 +2692,7 @@
       const id=grid[i],molten=id===MOLTEN_METAL;
       const metal=molten?life[i]:id;
       const saline=id===BRINE||id===BRINE_ICE,units=saline||id===SALT?saltUnits(i):0;
-      return { id,ambientKPa,saltUnits:units,freezeAt:saline||id===WATER?freezeAt[units]:null,
+      return { id,ambientKPa,specificHeat:specificHeat[id],saltUnits:units,freezeAt:saline||id===WATER?freezeAt[units]:null,
         boilAt:saline||id===WATER||id===STEAM?boilAt(units):null,glowing:!!discharge[id]&&life[i]>0,key:probeKeys.get(id),name:id===BRINE_ICE?"얼음과 소금물":byproductNames.get(id),molten,
         metalKey:MELT_PT[metal]?probeKeys.get(metal):undefined,meltPoint:MELT_PT[metal],
         phase:id===EMPTY||id===CLOUD||id===FIRE||id===SMOKE?'':id===PLASMA?'플라스마':['고체','고체','액체','기체'][TYPE[id]],
