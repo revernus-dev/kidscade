@@ -86,7 +86,7 @@
     [FIRE]:     { name:"Fire",   type:GAS,    d:1,   c1:[255,230,150], c2:[255,80,24], k:0.2, base:650 },
     [SMOKE]:    { name:"Smoke",  type:GAS,    d:2,   c1:[54,54,62], c2:[28,28,34], a:150, k:0.05 },
     [STEAM]:    { name:"Steam",  type:GAS,    d:3,   c1:[210,218,230], c2:[170,180,196], a:120, k:0.08, base:110,
-                  trans:[{c:-1,t:95,to:WATER,p:0.08}] },   // condense back to water below 95C (raised from 0.02 — the cycle was visibly leaking mass when boiling)
+                  trans:[{c:-1,t:95,to:WATER,p:0.08}] },   // 5°C hysteresis at the selected pressure prevents rapid switching
     [WOOD]:     { name:"Wood",   type:STATIC, d:1e4, c1:[120,79,46], c2:[92,58,32], k:0.02, flam:1,
                   trans:[{c:1,t:255,to:COAL,p:0.05},{c:1,t:250,to:FIRE,p:0.4}] },
     [PLANT]:    { name:"Plant",  type:STATIC, d:1e4, c1:[86,176,74], c2:[54,128,52], k:0.03, flam:1,
@@ -545,12 +545,22 @@
   }
 
   /* ============================ Thermal transitions =============== */
+  // Saturation temperatures rounded to whole °C, NISTIR 5078 table 2.
+  // Ambient absolute pressure is independent of the unitless local force field.
+  const atmospheres=Object.freeze({70:90,101.325:100,150:111,200:120});
+  let ambientKPa=101.325,waterBoil=100;
+  function setAtmosphere(kPa){
+    ambientKPa=Number.isFinite(kPa)&&Object.hasOwn(atmospheres,kPa)?kPa:101.325;
+    waterBoil=atmospheres[ambientKPa];
+    return ambientKPa;
+  }
   function tryThermal(i,m){
     if(!HASTRANS[m]) return false; const tr=TRANS[m];   // flat-array gate — no M[m] dictionary hit per cell
     const t=temp[i];
     for(let k=0;k<tr.length;k++){
       const r=tr[k];
-      if((r.c>0 ? t>=r.t : t<=r.t) && (r.p==null || rnd()<r.p)){
+      const threshold=(m===WATER&&r.to===STEAM)||m===STEAM?r.t+waterBoil-100:r.t;
+      if((r.c>0 ? t>=threshold : t<=threshold) && (r.p==null || rnd()<r.p)){
         convert(i,r.to);
         if(m===LAVA&&r.to===STONE) discoverRecipe("lava_stone");
         if(m===SAND&&r.to===GLASS) discoverRecipe("sand_glass");
@@ -753,7 +763,7 @@
   // One liquid cell represents a fixed water amount. A painted salt grain
   // holds four portions. Legacy snapshots used life=0 for a full grain/brine.
   // Rounded classroom bands, not a continuous phase diagram.
-  const freezeAt=[0,-3,-6,-9,-13],boilAt=[100,101,102,103,104];
+  const freezeAt=[0,-3,-6,-9,-13],boilAt=units=>waterBoil+units;
   function saltUnits(i){return life[i]>=1&&life[i]<=4?life[i]:4;}
   function dissolve(water,salt){
     const units=saltUnits(salt);
@@ -809,13 +819,13 @@
       if(trapped)life[i]=trapped;
       return;
     }
-    if(temp[i]>=boilAt[units]&&rnd()<0.05){
+    if(temp[i]>=boilAt(units)&&rnd()<0.05){
       const residue=concentrateNeighbors(i,units);
       if(!residue)convert(i,STEAM);
       else{
         const e=emptyNeighbor(x,i);
         if(e<0){life[i]=residue;return;}
-        convert(i,SALT);life[i]=residue;spawn(e,STEAM);
+        convert(i,SALT);life[i]=residue;spawn(e,STEAM);temp[e]=temp[i];
       }
       discoverRecipe("brine_evap");return;
     }
@@ -1802,7 +1812,7 @@
     let bminx=x,bmaxx=x,bminy=y;
     while(y<H-1 && steps<H){
       const i=y*W+x;
-      temp[i]=Math.max(temp[i], TYPE[grid[i]]===LIQUID?99:420);   // only a flash on water (below boiling) — superheating it flash-boils a steam surge that drives a cloud→lightning→steam feedback which evaporates a whole lake
+      temp[i]=Math.max(temp[i], TYPE[grid[i]]===LIQUID?Math.min(99,waterBoil-1):420);   // only a flash on water (below boiling) — superheating it flash-boils a steam surge that drives a cloud→lightning→steam feedback which evaporates a whole lake
       if((grid[i]===EMPTY || TYPE[grid[i]]===GAS) && rnd()<0.5){   // the bolt tears the air/gas it passes through into a glowing plasma channel
         PLASMA_SRC[i]=(grid[i]===EMPTY?SMOKE:grid[i]); spawn(i,PLASMA); temp[i]=2000; discoverRecipe("lightning_plasma");
       }
@@ -1816,7 +1826,7 @@
       y++; steps++;
       const gi=y*W+x, gm=grid[gi];
       if(gm!==EMPTY && TYPE[gm]!==GAS){
-        temp[gi]=Math.max(temp[gi], TYPE[gm]===LIQUID?99:700);   // a struck water surface flashes, it does NOT flash-boil (the FLAM bonus below still ignites oil; lava stays molten via Math.max)
+        temp[gi]=Math.max(temp[gi], TYPE[gm]===LIQUID?Math.min(99,waterBoil-1):700);   // a struck water surface flashes, it does NOT flash-boil (the FLAM bonus below still ignites oil; lava stays molten via Math.max)
         if((gm===WATER||gm===BRINE) && rnd()<0.3) convert(gi,STEAM);   // a single steam-puff sizzle where the bolt hits water — bounded 1:1, NOT a heat-chain (so it can't feed the cloud→lightning→steam runaway)
         if(FLAM[gm]) temp[gi]+=320;
         if(CHCOND[gm] && gm!==WATER && gm!==BRINE){ charge[gi]=6; markChargeDirty(); }
@@ -2627,7 +2637,7 @@
     return new ref.constructor(Uint8Array.from(str,c=>c.charCodeAt(0)).buffer);
   };
   Object.defineProperty(window,'MatterGrid',{value:Object.freeze({
-    width:W,height:H,
+    width:W,height:H,atmospheres,setAtmosphere,
     color(key){const c=M[keys[key]]?.c1;return c?'rgb('+c.join(',')+')':'#aebfff';},
     paint(key,r,a,b,c=a,d=b){
       if(!Object.hasOwn(keys,key)||![a,b,c,d,r].every(Number.isFinite)) return;
@@ -2660,8 +2670,8 @@
       const id=grid[i],molten=id===MOLTEN_METAL;
       const metal=molten?life[i]:id;
       const saline=id===BRINE||id===BRINE_ICE,units=saline||id===SALT?saltUnits(i):0;
-      return { id,saltUnits:units,freezeAt:saline||id===WATER?freezeAt[units]:null,
-        boilAt:saline||id===WATER?boilAt[units]:null,glowing:!!discharge[id]&&life[i]>0,key:probeKeys.get(id),name:id===BRINE_ICE?"얼음과 소금물":byproductNames.get(id),molten,
+      return { id,ambientKPa,saltUnits:units,freezeAt:saline||id===WATER?freezeAt[units]:null,
+        boilAt:saline||id===WATER||id===STEAM?boilAt(units):null,glowing:!!discharge[id]&&life[i]>0,key:probeKeys.get(id),name:id===BRINE_ICE?"얼음과 소금물":byproductNames.get(id),molten,
         metalKey:MELT_PT[metal]?probeKeys.get(metal):undefined,meltPoint:MELT_PT[metal],
         phase:id===EMPTY||id===CLOUD||id===FIRE||id===SMOKE?'':id===PLASMA?'플라스마':['고체','고체','액체','기체'][TYPE[id]],
         temp:Math.round(temp[i]), pressure:Math.round(pres[i]),charge:charge[i] };
