@@ -310,7 +310,7 @@ test('science journal: all 21 advertised discoveries are reachable from real eng
   algae_grow:g=>{floor(g);g.sun(1);g.seedRect('wall',70,105,2,40);g.seedRect('wall',130,105,2,40);g.seedRect('water',72,120,58,25);for(let x=74;x<128;x+=4)g.seedRect('algae',x,119,1,1);ticks(g,200)},
   krill_graze:g=>{floor(g);g.seedRect('water',70,120,60,25);g.seedRect('algae',78,132,20,1);g.seedRect('krill',78,133,20,1);ticks(g,8)},
   ciliate_hunt:g=>{floor(g);g.seedRect('water',70,120,60,25);g.seedRect('krill',78,132,20,1);g.seedRect('ciliate',78,133,20,1);ticks(g,8)},
-  decompose:g=>{floor(g);g.seedRect('water',70,120,60,25);g.seedRect('krill',78,140,20,3);heat(g,88,140,16);ticks(g,4);g.seedRect('bacillus',76,138,25,2);ticks(g,80)}
+  decompose:g=>{floor(g);g.seedRect('water',70,120,60,25);g.seedRect('krill',78,140,20,3);heat(g,88,140,2);ticks(g,4);g.seedRect('bacillus',76,138,25,2);ticks(g,80)}
   };
   assert.deepEqual(Object.keys(cases),RECIPES.map(r=>r.id));
   for(const [name,run] of Object.entries(cases)){
@@ -730,7 +730,7 @@ test('one grain dissolves once and the salt balance survives mixing, freezing, r
   check();assert.equal(g.count('brine'),0);
   const snapshot=g.snapshot();
   g.clear();g.restore(snapshot);check();
-  g.paint('heat',15,63,63);
+  for(let i=0;i<2;i++)g.paint('heat',15,63,63);
   ticks(g,15);check();assert.equal(g.count('steam'),0);
   assert.ok(g.count('brine')>0);
 });
@@ -824,4 +824,41 @@ test('a 92°C sample boils at 70 kPa while concentrated brine stays liquid',()=>
   assert.equal(g.count('brine'),1);
   assert.equal(g.count('steam'),1);
   assert.equal(g.count('salt'),0);
+});
+
+function thermalExample(key){
+  const app=fs.readFileSync(path.join(base,'app.mjs'),'utf8');
+  const prepare=vm.runInNewContext('('+app.slice(app.indexOf('function prepareThermalDemo('),app.indexOf('function seedElements('))+')');
+  const g=makeGrid(),demo=prepare(key,g);
+  const read=()=>Array.from(demo.points,([x,y])=>g.read(x,y).temp);
+  return {g,demo,read};
+}
+test('equal energy applied to equal masses warms dry sand more than water',()=>{
+  const {demo,read}=thermalExample('capacity');
+  assert.deepEqual(read(),[20,20]);
+  demo.pulse();
+  const [water,sand]=read();
+  assert.ok(water>20&&sand>water);
+  assert.ok(Math.abs((water-20)*4.186-(sand-20)*.83)<3);
+});
+test('heat reaches the same distance sooner in copper than in wood',()=>{
+  const {g,read}=thermalExample('conduction');
+  assert.deepEqual(read(),[20,20]);
+  ticks(g,120);
+  const [copper,wood]=read();
+  assert.ok(copper>wood+10&&wood>=20&&copper<120);
+});
+test('an insulated wood and copper interface exchanges equal and opposite heat',()=>{
+  const g=makeGrid();
+  g.seedRect('copper',0,0,144,180,4,120);
+  g.seedRect('wood',144,0,144,180,4,20);
+  ticks(g,20);
+  const temp=g.validateAndRead(g.snapshot())[5];
+  let change=0;
+  temp.forEach((t,i)=>{
+    assert.ok(t>=20&&t<=120);
+    change+=i%288<144?(t-120)*.387:(t-20)*1.7;
+  });
+  assert.ok(g.read(143,90).temp<120&&g.read(144,90).temp>20);
+  assert.ok(Math.abs(change)<.1);
 });
