@@ -148,8 +148,13 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
     heads.fill(0);
     for(let i=0;i<n;i++){
       const x=f[p+i*2],y=f[p+i*2+1];
-      if(temperatures[i]>110)temperatures[i]=Math.max(22,temperatures[i]-(temperatures[i]-22)*.0025);
-      const ix=Math.floor(x*5),iy=Math.floor(y*5);
+      if(temperatures[i]>22){
+        const excess=temperatures[i]-22;
+        // Slower heat loss in vapour lets the plume reach the cooling plate.
+        const loss=kinds[i]==="steam" ? .0001 : .0025;
+        temperatures[i]=excess<.05?22:temperatures[i]-excess*loss;
+      }
+      const ix=Math.max(1,Math.min(126,Math.floor(x*5))),iy=Math.max(1,Math.min(50,Math.floor(y*5)));
       const key=iy*128+ix;
       if(freezer&&y>8.55)temperatures[i]=Math.max(-12,temperatures[i]-1.2);
       if(heater&&y>8.55&&temperatures[i]<110)temperatures[i]=Math.min(110,temperatures[i]+1.8);
@@ -296,7 +301,7 @@ export function createLab(b,positions=[[4,5.6],[11.7,6.3]],drive=0,beltX=11,belt
   }
   function step(){
     if(automatic)valve();
-    if(hasLife||kinds.includes("lava")||heated||heater||cooler||freezer||kinds.includes("oil")||kinds.includes("soil")||evaporated!==condensed||kinds.includes("salt"))thermal();
+    if(!drive&&(hasLife||kinds.includes("lava")||heated||heater||cooler||freezer||kinds.includes("oil")||kinds.includes("soil")||evaporated!==condensed||kinds.includes("salt")))thermal();
     if(drive&&tank.GetParticleCount()){
       // Approximate surface friction, with opposite angular impulse on the drum.
       const drum=rollers[0], speed=.34*drum.GetAngularVelocity();
