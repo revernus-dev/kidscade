@@ -1,3 +1,4 @@
+import {elements,tools as elementTools,describe} from './elements.mjs';
 import {validRoute,tickWaterway,rainRoute,seedRainBasin} from './waterway.mjs';
 import {tickGenerator} from './generator.mjs';
 import {mountDiscoveries} from './discoveries.mjs?v=discovery1';
@@ -82,7 +83,7 @@ async function switchMode(wanted){
   end();mode=wanted;nextStep=false;if(placing&&portMode(placing)!==wanted)placing=null;
   for(const x of ['matter','mechanics'])$(x).setAttribute('aria-pressed',String(x===mode));
   const m=mode==='matter';
-  for(const id of ['sim','glow','settings','brush-row'])$(id).hidden=!m;
+  for(const id of ['sim','glow','settings','brush-row','periodic'])$(id).hidden=!m;
   $('physics').hidden=m;$('probe').textContent='';probePoint=null;
   $('bench-label').textContent=m?'MATERIALS':'WORKSHOP';
   $('bench-title').textContent=m?'어떤 재료를 놓을까요?':'무엇을 만들어 볼까요?';
@@ -443,3 +444,67 @@ $('file').onchange=async()=>{
   try{await restore(await f.text());}catch{status('작품 파일을 읽지 못했어요.');}
 };
 syncTools();applySettings();syncPlay();syncRoute();requestAnimationFrame(frame);
+
+// One selection drives the table, the information card and the existing palette.
+const table=$('elements'),search=$('element-search'),cells=[];
+let currentElement=25;
+function showElement(index,scroll=false){
+  cells[currentElement]?.setAttribute('aria-pressed','false');
+  currentElement=index;
+  const cell=cells[index],[symbol,name]=elements[index],info=describe(index);
+  cell.setAttribute('aria-pressed','true');
+  $('element-title').textContent=info.title;
+  $('element-values').textContent=info.values;
+  $('element-note').textContent=info.note;
+  $('element-use').disabled=!elementTools[symbol];
+  $('element-use').textContent=elementTools[symbol]?name+' 선택하기':'관찰 전용';
+  if(scroll)$('element-scroll').scrollLeft=cell.offsetLeft-$('element-scroll').offsetLeft-100;
+}
+function buildTable(){
+  const gridNode=$('element-grid');
+  elements.forEach(([symbol,name,col,row],i)=>{
+    const b=document.createElement('button'),num=document.createElement('small');
+    num.textContent=i+1;
+    b.append(num,symbol);
+    b.style.gridArea=row+' / '+col;
+    b.title=name;
+    b.setAttribute('aria-label',(i+1)+'번 '+name+' '+symbol);
+    b.setAttribute('aria-pressed','false');
+    b.onclick=()=>{search.value='';$('element-result').textContent='';showElement(i);table.scrollTop=0;};
+    cells.push(b);gridNode.append(b);
+    if(elementTools[symbol]){
+      b.className='usable';
+      const shortcut=document.createElement('button');
+      shortcut.textContent=symbol+' '+name;
+      shortcut.onclick=()=>{b.click();showElement(i,true);};
+      $('element-shortcuts').append(shortcut);
+    }
+  });
+  for(const [row,text] of [[6,'57–71'],[7,'89–103']]){
+    const stub=document.createElement('span');
+    stub.style.gridArea=row+' / 3';stub.textContent=text;gridNode.append(stub);
+  }
+}
+$('periodic').onclick=()=>{
+  if(!cells.length)buildTable();
+  const match=elements.findIndex(([s])=>elementTools[s]===selected.matter);
+  search.value='';$('element-result').textContent='';
+  table.showModal();table.scrollTop=0;
+  showElement(match<0?currentElement:match,true);
+};
+search.oninput=()=>{
+  const q=search.value.trim().toLowerCase();
+  const i=elements.findIndex(([s,n],i)=>s.toLowerCase()===q||n===q||String(i+1)===q);
+  $('element-result').textContent=q&&i<0?'일치하는 원소 없음':'';
+  if(i>=0)showElement(i,true);
+  else $('element-use').disabled=!!q||!elementTools[elements[currentElement][0]];
+};
+$('element-use').onclick=()=>{
+  if($('element-use').disabled)return;
+  const key=elementTools[elements[currentElement][0]];
+  const category=Object.keys(data).find(k=>data[k].some(([id])=>id===key));
+  if(!category||mode!=='matter')return;
+  end();placing=null;group.matter=category;selected.matter=key;
+  syncTools();syncRoute();table.close();stage.focus();
+  status(label(key)+' 선택 완료 · 실험판에 그려 보세요.');
+};
