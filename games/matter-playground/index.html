@@ -6,7 +6,7 @@
 <title>물질 놀이터 | 키즈케이드</title>
 <link rel="stylesheet" href="./style.css?v=discovery1">
 <script defer src="../../kidscade-game-sdk.js" data-game-id="matter_playground" data-title="물질 놀이터" data-shell="false"></script>
-<script defer src="./vendor/aether.js?v=water2"></script><script type="module" src="./app.mjs?v=water2"></script>
+<script defer src="./vendor/aether.js?v=thermal4"></script><script type="module" src="./app.mjs?v=thermal4"></script>
 </head>
 <body data-game-id="matter_playground"><main class="lab">
 <header class="mast"><div><p>키즈케이드 · 자유 실험실</p><h1>물질 놀이터<span>.</span></h1></div>
@@ -17,7 +17,7 @@
 <div id="stage" tabindex="0" aria-label="실험판. 방향키로 커서를 움직이고 스페이스로 놓을 수 있어요.">
 <canvas id="sim"></canvas><canvas id="glow" aria-hidden="true"></canvas><canvas id="physics" width="864" height="540" hidden></canvas><span id="cursor" hidden></span><span id="water-marker" hidden aria-hidden="true"></span><span id="power-marker" hidden aria-hidden="true">발전</span><span id="pump-marker" hidden aria-hidden="true">펌프</span>
 </div>
-<div class="readout"><p id="hint">물질을 골라 실험판에 손가락으로 그려 보세요.</p><output id="probe"></output></div>
+<div class="readout"><p id="hint">물질을 골라 실험판에 손가락으로 그려 보세요.</p><output id="probe" aria-live="off"></output></div>
 <p id="discovery-status" role="status" aria-live="polite"></p>
 <details id="waterway"><summary>두 실험판을 잇는 물길</summary>
 <div class="rows"><label>물길 방향 <select id="direction"><option value="forward">물질 → 기계</option><option value="reverse">기계 → 물질</option></select></label></div>
