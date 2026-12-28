@@ -4,9 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101b2b"><meta name="description" content="물질을 섞고 자연과 기계를 만드는 키즈케이드 자유 실험실">
 <title>물질 놀이터 | 키즈케이드</title>
-<link rel="stylesheet" href="./style.css?v=discovery1">
+<link rel="stylesheet" href="./style.css?v=elements1">
 <script defer src="../../kidscade-game-sdk.js" data-game-id="matter_playground" data-title="물질 놀이터" data-shell="false"></script>
-<script defer src="./vendor/aether.js?v=thermal4"></script><script type="module" src="./app.mjs?v=thermal4"></script>
+<script defer src="./vendor/aether.js?v=thermal4"></script><script type="module" src="./app.mjs?v=elements1"></script>
 </head>
 <body data-game-id="matter_playground"><main class="lab">
 <header class="mast"><div><p>키즈케이드 · 자유 실험실</p><h1>물질 놀이터<span>.</span></h1></div>
@@ -29,7 +29,7 @@
 <p id="pump-state">펌프를 연결하지 않으면 기존 물길처럼 움직여요.</p>
 </details>
 <nav class="actions" aria-label="작품 관리">
-<button id="discoveries" class="discovery-open">과학 도감 0/21</button><button id="examples">예제 열기</button><button id="save">작품 저장</button><button id="load">불러오기</button><button id="file-save">파일 내보내기</button><button id="file-open">파일 열기</button><input type="file" id="file" accept=".json,application/json" hidden><button id="clear" class="subtle">새 실험판</button>
+<button id="periodic" aria-haspopup="dialog">주기율표</button><button id="discoveries" class="discovery-open">과학 도감 0/21</button><button id="examples">예제 열기</button><button id="save">작품 저장</button><button id="load">불러오기</button><button id="file-save">파일 내보내기</button><button id="file-open">파일 열기</button><input type="file" id="file" accept=".json,application/json" hidden><button id="clear" class="subtle">새 실험판</button>
 </nav>
 </section>
 <aside class="bench" aria-label="재료와 설정">
@@ -52,5 +52,17 @@
 <form method="dialog"><header><h2 id="discovery-title">과학 발견 도감</h2><button aria-label="도감 닫기">닫기</button></header></form>
 <div class="discovery-summary"><strong id="discovery-count">0 / 21</strong><progress id="discovery-meter" value="0" max="21" aria-label="과학 발견 진행률"></progress></div>
 <p id="discovery-note"></p><div id="discovery-list"></div>
+</dialog>
+<dialog id="elements" aria-labelledby="elements-title">
+<form method="dialog"><header><h2 id="elements-title">원소 주기율표</h2><button aria-label="주기율표 닫기">닫기</button></header></form>
+<div id="element-card">
+<div aria-live="polite"><strong id="element-title"></strong><div id="element-values"></div><small id="element-note"></small></div>
+<button id="element-use"></button>
+</div>
+<p>실험 가능한 원소</p><div id="element-shortcuts"></div>
+<p><label>원소 찾기 <input type="search" id="element-search" placeholder="철, Fe, 26" autocomplete="off"></label> <small id="element-result" role="status"></small></p>
+<div id="element-scroll"><div id="element-grid"></div></div>
+<small>온도는 참고용 근삿값이에요. — 는 값이 없거나 조건에 따라 달라지는 경우예요. 실험판에서는 일부 변화만 일어나요.</small>
+<p><small>자료 <a href="https://github.com/Bowserinator/Periodic-Table-JSON" target="_blank" rel="noopener">Bowserinator</a> · 한국어 이름과 섭씨 환산, 일부 생략 · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a></small></p>
 </dialog>
 </body></html>
