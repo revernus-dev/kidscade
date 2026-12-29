@@ -1,3 +1,4 @@
+import {mountBench} from './electromagnet.mjs';
 import {elements,tools as elementTools,describe} from './elements.mjs?v=fourteen1';
 import {createBook} from './book.mjs';
 import {validRoute,tickWaterway,rainRoute,seedRainBasin} from './waterway.mjs';
@@ -193,7 +194,10 @@ function observe(p){
   const point=v.meltPoint?'녹는점 '+v.meltPoint+'°C':v.freezeAt!=null?
     (v.saltUnits?'모형 농도 '+v.saltUnits+'/4 · ':'')+'어는점 '+v.freezeAt+'°C · 끓는점 '+v.boilAt+'°C':
     v.key==='steam'?'물의 끓는점 '+v.boilAt+'°C':v.key==='ice'?'녹는점 0°C':v.key==='salt'?'소금 '+v.saltUnits+'/4':'';
-  const text=[v.id===0?'빈 칸':name,v.phase,v.glowing?'방전 중':'',v.temp+'°C',point,v.airPercent!=null?'공기 중 산소 약 '+v.airPercent.toFixed(1)+'%':'',v.specificHeat?'비열 약 '+v.specificHeat+' J/(g·K)':'',v.boilAt!=null?Number(v.ambientKPa.toFixed(1))+' kPa':'',settings.view==='pressure'?'상대 압력 '+v.pressure:''].filter(Boolean).join(' · ');
+  const spec=grid.electrical(v.key,v.saltUnits);
+  const conduction=spec?(!Number.isFinite(spec.resistance)?'절연체':
+    '전도성 '+(spec.resistance<.2?'매우 높음':spec.resistance<1?'높음':spec.resistance<6?'보통':'낮음')):'';
+  const text=[v.id===0?'빈 칸':name,v.phase,v.glowing?'방전 중':'',v.temp+'°C',point,conduction,spec?.magnetic?'자석에 끌림':'',v.brightness!=null?'밝기 '+Math.round(100*v.brightness)+'%':'',v.airPercent!=null?'공기 중 산소 약 '+v.airPercent.toFixed(1)+'%':'',v.specificHeat?'비열 약 '+v.specificHeat+' J/(g·K)':'',v.boilAt!=null?Number(v.ambientKPa.toFixed(1))+' kPa':'',settings.view==='pressure'?'상대 압력 '+v.pressure:''].filter(Boolean).join(' · ');
   if($('probe').value!==text)$('probe').value=text;
 }
 function mark(p) {
@@ -630,6 +634,9 @@ const book=createBook(data,()=>{if(mode==='matter')syncTools();},async key=>{
   group.matter=Object.keys(data).find(k=>data[k].some(a=>a[0]===key));
   selected.matter=key;syncTools();
 });
+mountBench(document,grid,()=>!!(linked()&&route.open&&route.power&&workshop&&
+  !paused.matter&&!paused.mechanics&&powerState==='power'&&grid.read(route.power.x,route.power.y)?.key==='copper'),
+  ()=>mode==='matter'?selected.matter:null);
 syncTools();applySettings();syncPlay();syncRoute();requestAnimationFrame(frame);
 
 // One selection drives the table, the information card and the existing palette.
