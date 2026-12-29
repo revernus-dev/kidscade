@@ -28,3 +28,9 @@
 
 ## 병합 전 검증 · [PR #888](https://github.com/revernus-dev/kidscade/pull/888)
 사용자 병합 요청. 전용 node 테스트 통과. [공통 검사](https://github.com/revernus-dev/kidscade/actions/runs/52308960671)에서 누락된 ink_bloom으로 38번과 929번 실패. 업적 제외 기대 목록과 랭크 검토표에 비경쟁 자유 서화로 등록. 최종 검사와 병합 결과는 PR 참조. 수동 배포 없음.
+
+## 전통 서재 · [PR #892](https://github.com/revernus-dev/kidscade/pull/892)
+- 벼루·연적 외형과 직접 조작 개선 요청. games/ink-bloom/index.html의 한지 및 혼합 계산 유지. 별도 책상에서 먹 문지르기, 연적 기울임과 물결, 붓 담그기와 탭 대체 동작 구현.
+- Blender 기본 노이즈 제거 미지원으로 첫 렌더 실패. 해당 옵션을 끄고 16샘플로 직접 제작한 청자 연적, 벼루, 금박 먹, 붓, 원목을 WebP 5개로 변환(총 116334바이트). 먹 글자 Noto Serif CJK. 로컬 합성으로 배치 확인.
+- 테스트의 비동기 닫힘과 경계 좌표 모의 구현 누락으로 초기 실패. 보완 후 node --test tests/ink-bloom.test.cjs 통과. 벼루 밖 취소, 중복 클릭 방지, 농도와 이전 획 보존 확인.
+- 실제 태블릿·브라우저와 전체 빌드는 미검증. 다음은 세로 화면 도구 크기와 애니메이션 타이밍 실기 확인. 병합 및 배포 전.
