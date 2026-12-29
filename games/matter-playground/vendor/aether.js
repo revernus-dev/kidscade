@@ -1920,10 +1920,23 @@
   function moveViscous(x,y,i,m,p,disp){ if(rnd()>p) return false; return moveLiquid(x,y,i,m,disp); }
   function upSlime(x,y,i){ moveViscous(x,y,i,SLIME,0.5,1); applyWind(x,i,SLIME); }
   function upHoney(x,y,i){ moveViscous(x,y,i,HONEY,0.16,1); }
+  // Resistance relative to a unit load. Ratios are compressed for visibility.
+  // Ambient-temperature example samples of equal geometry, not SI values.
+  const resistance={silver:.04,copper:.06,gold:.14,metal:.65,nickel:.48,steel:1.1,
+    tin:.8,bronze:.55,graphite:2.2,water:40,wood:Infinity,rubber:Infinity,glass:Infinity};
+  const brineResistance=[40,9,5,3,1.8];
+  function electrical(key,salt=4){
+    const value=key==='brine'?brineResistance[clamp(salt|0,0,4)]:resistance[key];
+    if(typeof value!=='number')return null;
+    return {resistance:value,magnetic:key==='metal'||key==='steel'||key==='nickel'};
+  }
+  function resistanceAt(i){
+    return grid[i]===BRINE?brineResistance[saltUnits(i)]:resistance[probeKeys.get(grid[i])]??.06;
+  }
   function upBulb(x,y,i){
-    let powered = charge[i]>0;
-    if(!powered) forCard(i,(ni)=>{ if(charge[ni]>0) powered=true; });
-    if(powered){ life[i]=24; discoverRecipe("bulb_light"); }
+    let strength=Math.max(0,charge[i]);
+    forCard(i,ni=>{if(charge[ni]>strength)strength=charge[ni];});
+    if(strength){ life[i]=Math.max(life[i]-1,Math.min(24,4*strength)); discoverRecipe("bulb_light"); }
     else if(life[i]>0) life[i]--;
   }
   function upAntimatter(x,y,i){
@@ -2020,7 +2033,9 @@
         if(x<nx0)nx0=x; if(x>nx1)nx1=x; if(y<ny0)ny0=y; if(y>ny1)ny1=y;
         if(c<0){ charge[i]=c+1; continue; }
         const m=grid[i];
-        applySrc(i,140,0.5);
+        // A spark represents a brief pulse, not the closed-loop bench.
+        const r=resistanceAt(i);
+        if(Number.isFinite(r))temp[i]=Math.min(2200,temp[i]+12*r/((1+r)*(1+r)));
         if(m===GUNPOWDER){ explode(x,y,6); grid[i]=EMPTY; charge[i]=0; continue; }
         if(m===NITRO){ explode(x,y,8); grid[i]=EMPTY; charge[i]=0; continue; }
         if(m===FIREWORK){ life[i]=0; }
@@ -2035,7 +2050,10 @@
           const e=emptyNeighbor(x,i); if(e>=0) spawn(e,CHLORINE);
           discoverRecipe("chlor_alkali"); continue;
         }
-        forCard(i,(ni)=>{ const nm=grid[ni]; if(charge[ni]===0 && CHCOND[nm]) charge[ni]=4; else if(FLAM[nm] && !CHCOND[nm] && TYPE[nm]!==GAS) temp[ni]+=70; });   // also ARC: a live conductor heats an adjacent fuel (oil) to its ignition point in a few ticks. Bounded: a fixed temp bump from finite, self-decaying charge — spawns/converts nothing.
+        forCard(i,(ni)=>{ const nm=grid[ni]; if(charge[ni]===0 && CHCOND[nm]){
+          const strength=Math.max(1,Math.round(6/(1+Math.max(r,resistanceAt(ni)))));
+          charge[ni]=Math.min(c,strength);
+        } else if(FLAM[nm] && !CHCOND[nm] && TYPE[nm]!==GAS) temp[ni]+=70; });   // also ARC: a live conductor heats an adjacent fuel (oil) to its ignition point in a few ticks. Bounded: a fixed temp bump from finite, self-decaying charge — spawns/converts nothing.
         const nc=c-1;
         charge[i]= nc>0 ? nc : -3;
       }
@@ -2883,7 +2901,7 @@
     return new ref.constructor(Uint8Array.from(str,c=>c.charCodeAt(0)).buffer);
   };
   Object.defineProperty(window,'MatterGrid',{value:Object.freeze({
-    width:W,height:H,atmospheres,setAtmosphere,
+    width:W,height:H,atmospheres,setAtmosphere,electrical,
     peekDiscoveries(){return discoveryQueue.size?[...discoveryQueue]:null;},
     color(key){const c=M[keys[key]]?.c1;return c?'rgb('+c.join(',')+')':'#aebfff';},
     paint(key,r,a,b,c=a,d=b){
@@ -2927,7 +2945,7 @@
       const id=grid[i],molten=id===MOLTEN_METAL;
       const metal=molten?life[i]:id;
       const saline=id===BRINE||id===BRINE_ICE,units=saline||id===SALT?saltUnits(i):0;
-      return { id,airPercent:airSpace(id)?airO2[i]/10:null,candleLit:id===WICK_FLAME,ambientKPa,specificHeat:specificHeat[id],saltUnits:units,freezeAt:saline||id===WATER?freezeAt[units]:null,
+      return { id,brightness:id===BULB?clamp(life[i]/24,0,1):null,airPercent:airSpace(id)?airO2[i]/10:null,candleLit:id===WICK_FLAME,ambientKPa,specificHeat:specificHeat[id],saltUnits:units,freezeAt:saline||id===WATER?freezeAt[units]:null,
         boilAt:saline||id===WATER||id===STEAM?boilAt(units):null,glowing:!!discharge[id]&&life[i]>0,key:probeKeys.get(id),name:id===WICK_FLAME?"촛불":id===WAX?"양초":id===BRINE_ICE?"얼음과 소금물":byproductNames.get(id),molten,
         metalKey:MELT_PT[metal]?probeKeys.get(metal):undefined,meltPoint:MELT_PT[metal],
         phase:id===WICK_FLAME||id===EMPTY||id===CLOUD||id===FIRE||id===SMOKE?'':id===PLASMA?'플라스마':['고체','고체','액체','기체'][TYPE[id]],

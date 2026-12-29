@@ -993,3 +993,101 @@ test('melting records the source rock',()=>{
     ticks(g,4);assert.ok(g.drainDiscoveries()?.includes(key+'_lava'),key);
   }
 });
+
+test('series circuit compares conductors, insulation, salinity and heat at fixed voltage',async()=>{
+  const {circuit}=await import('../games/matter-playground/electromagnet.mjs');
+  const g=makeGrid(),run=(key,n)=>circuit(g.electrical(key,n),true,true);
+  const values=['silver','copper','gold','metal','steel','graphite','water'].map(k=>run(k).current);
+  assert.ok(values.every((v,i)=>v>0&&(!i||v<values[i-1])));
+  assert.ok(run('metal').heat>run('copper').heat);
+  for(const key of ['glass','wood','rubber']){
+    assert.deepEqual(run(key),{current:0,heat:0,brightness:0});
+  }
+  for(let salt=1;salt<=4;salt++)assert.ok(run('brine',salt).brightness>run('brine',salt-1).brightness);
+  for(const [on,source] of [[false,true],[true,false]]){
+    assert.equal(circuit(g.electrical('copper'),on,source).current,0);
+  }
+});
+test('free-board spark preserves insulation and responds to material resistance',()=>{
+  const g=makeGrid();
+  function probe(key){
+    g.clear();g.seedRect(key,40,80,16,1);g.seedRect('bulb',56,80,1,1);
+    g.paint('spark',2,40,80);
+    let peak=0,t=0;
+    for(let i=0;i<24;i++){
+      g.advance();peak=Math.max(peak,g.read(56,80).brightness);t=Math.max(t,g.read(45,80).temp);
+    }
+    return {peak,t};
+  }
+  const copper=probe('copper'),iron=probe('metal');
+  assert.ok(copper.peak>iron.peak&&iron.peak>0);
+  assert.ok(iron.t>copper.t);
+  assert.equal(probe('glass').peak,0);
+  assert.equal(probe('wood').peak,0);
+});
+test('magnetic poles, iron filings and material responses agree under reversal',async()=>{
+  const {attraction,field}=await import('../games/matter-playground/electromagnet.mjs');
+  const g=makeGrid();
+  assert.equal(attraction('magnet',false,false,1),1);
+  assert.equal(attraction('magnet',false,true,1),-1);
+  assert.equal(attraction('magnet',false,false,-1),-1);
+  for(const k of ['metal','nickel','steel','gold','silver','copper']){
+    const magnetic=g.electrical(k).magnetic;
+    assert.equal(attraction(k,magnetic,false,-1),['metal','nickel','steel'].includes(k)?1:0);
+    assert.equal(attraction(k,magnetic,false,0),0);
+  }
+  const f=field(0,0,[[-50,0,1],[50,0,-1]]);
+  assert.ok(f[0]>0&&f[1]===0);
+  assert.equal(field(0,0,[[-50,0,-1],[50,0,1]])[0],-f[0]);
+});
+test('wheel output drives coil and motor, which reverses and coasts to a halt',async()=>{
+  const {advance,circuit,attraction}=await import('../games/matter-playground/electromagnet.mjs');
+  const {tickGenerator}=await import('../games/matter-playground/generator.mjs');
+  const g=makeGrid(),route={open:true,power:{x:50,y:10}};
+  g.seedRect('copper',50,10,5,1);
+  const drive=(speed,reverse)=>circuit(g.electrical('copper'),true,
+    tickGenerator(g,{wheelSpeed:()=>speed},route)==='power',reverse).current;
+  const s={x:442,v:0,angle:0,omega:0};
+  function run(current){
+    for(let i=0;i<100;i++)advance(s,.02,current,attraction('magnet',false,false,current));
+  }
+  run(drive(0));assert.equal(s.x,442);assert.equal(s.omega,0);
+  run(drive(1));assert.ok(s.x<442&&s.omega>0);
+  run(drive(1,true));assert.ok(s.x>442&&s.omega<0);
+  route.open=false;run(drive(1));assert.ok(Math.abs(s.omega)<.05);
+});
+test('bench controls follow the selected material, source, switch and pointer, then stop on close',async t=>{
+  const {mountBench}=await import('../games/matter-playground/electromagnet.mjs');
+  const html=fs.readFileSync(path.join(base,'index.html'),'utf8');
+  const controls=new Map(),tabs=['circuit','magnet','coil','motor'].map(lab=>({dataset:{lab},setAttribute(){}}));
+  for(const [,id] of html.matchAll(/id="em-([^"]+)"/g)){
+    controls.set(id,{style:{},setAttribute(){},addEventListener(type,fn){this[type]=fn;},
+      showModal(){this.open=true;},querySelectorAll(){return tabs;},getContext(){return new Proxy({},{get:()=>()=>{}});},
+      setPointerCapture(){},getBoundingClientRect(){return {width:320,left:0};}});
+  }
+  const $=id=>controls.get(id);
+  Object.assign($('sample'),{options:[{value:'copper'}],selectedOptions:[{textContent:'구리'}]});
+  Object.assign($('target'),{value:'magnet',selectedOptions:[{textContent:'막대자석'}]});
+  let render,power=false;
+  const old=[globalThis.requestAnimationFrame,globalThis.cancelAnimationFrame];
+  t.after(()=>{[globalThis.requestAnimationFrame,globalThis.cancelAnimationFrame]=old;});
+  globalThis.requestAnimationFrame=fn=>{render=fn;return 1;};
+  globalThis.cancelAnimationFrame=()=>{render=null;};
+  mountBench({getElementById:id=>$(id.slice(3))},makeGrid(),()=>power,()=> 'copper');
+  $('open').onclick();
+  const start=performance.now();
+  $('switch').onclick();render(start+60);
+  assert.match($('meter').textContent,/94%/);
+  $('source').value='wheel';render(start+120);
+  assert.match($('meter').textContent,/발전 대기/);
+  power=true;tabs[2].onclick();render(start+180);
+  assert.match($('meter').textContent,/끌어당김/);
+  $('reverse').onclick();render(start+240);
+  assert.match($('meter').textContent,/밀어냄/);
+  $('canvas').onpointerdown({clientX:210,pointerId:1});
+  assert.equal($('distance').value,420);
+  $('canvas').onpointerup({pointerId:1});
+  tabs[3].onclick();render(start+300);
+  assert.match($('meter').textContent,/속도/);
+  $('dialog').close();assert.equal(render,null);
+});

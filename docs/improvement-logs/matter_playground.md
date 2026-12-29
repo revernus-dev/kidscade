@@ -234,3 +234,11 @@
 - 1차 실제 엔진 검사에서 120틱에 열린 곳 21%, 작은 컵 18%, 큰 컵 19.5%. 240틱에 작은 컵만 소화, 440틱에 열린 곳만 연소. 저장·복원 및 작은 컵을 일찍 열면 연소 유지 확인.
 - 2차 불활성 기체를 그렸을 때 공기 치환과 일반 불꽃의 열원·확산·소화 판정 보완. tests/matter-playground.test.cjs에 질소와 일반 화염 대조군 추가. node --check games/matter-playground/app.mjs 및 vendor/aether.js 통과. node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 86/86 통과.
 - 참고 https://www.acs.org/education/whatischemistry/adventures-in-chemistry/experiments/flame-out.html . 공기는 연결된 영역에서 균일 혼합된다고 가정하고 8틱마다 갱신. 촛불의 16% 기준을 일반 화염에도 단순 적용. 정확한 시간·연료별 한계·완전한 연소 생성물 모형은 아님. 모바일 실제 조작은 브라우저 본체 부재로 미검증. 다음은 모바일 가독성 및 성능 확인. 수동 배포 및 D1 변경 없음.
+
+## 2026-12-29 · 7·8단계 전기와 자기 · [PR #893](https://github.com/revernus-dev/kidscade/pull/893)
+
+- 요청 및 구현 — 자유 실험판의 재료별 전기 전달과 발열을 조정했다. 전기와 자석 비교 실험에서 전지·물길 발전기, 스위치, 금속과 절연체, 염도, 전구 밝기, 자석의 극과 철가루, 전자석과 전동기를 연결했다.
+- 1차 — 기존 두 테스트 파일에서 변경 전후 각각 92개 통과.
+- 2차 — Node 캔버스에서 한글 글꼴과 회전 기호가 제대로 표시되지 않아 미리보기 글꼴과 기호를 조정하고 네 화면을 다시 확인했다.
+- 3차 — node --test tests/matter-playground.test.cjs tests/matter-lab-v2.test.mjs 결과 97개 통과, 실패 0개. 추가 5개는 회로 비교, 자유 실험판 전도, 자석 극과 철가루, 발전기·전동기 역회전과 감속, 모의 DOM 조작을 검사한다.
+- 제한 및 다음 단계 — 교육용 상대값이며 비교 실험 상태는 작품에 저장하지 않는다. 실제 브라우저와 태블릿 터치 조작 및 작은 화면 배치를 후속 검증한다. 병합·배포·D1 변경 없음.
