@@ -17,22 +17,44 @@ button:disabled{opacity:.45;cursor:default}
 #save{background:#282923;color:white}
 #level{width:15px;height:18px;border:1px solid #555;border-radius:3px;background:linear-gradient(to top,#222 var(--ink,100%),white 0)}
 @media(max-width:520px){body{font-size:13px}section{gap:5px}button,a{padding:0 6px}input{width:17vw}}
-dialog{background:#faf8f1;color:#2b2a26;border:1px solid #dad5c7;border-radius:14px;padding:16px;width:min(400px,95vw);text-align:center}
-dialog::backdrop{background:#201e1959}
-h1{font:600 22px serif;letter-spacing:5px;margin:0 auto 0 0}
-p{margin:10px 0;font-size:13px}
-#stone{position:relative;background:transparent;padding:0;border:0;width:100%;touch-action:none;user-select:none;cursor:grab;overflow:hidden}
-#stone svg{width:100%;pointer-events:none}
-#stone:active{cursor:grabbing}
-#pool{transition:fill .18s}
-#pour{color:#365a56;background:#edf4ed}
-#dip{color:white;background:#282923}
-#sample{width:80px;height:15px;border-radius:80% 12% 70% 26%;transform:rotate(-3deg)}
-dialog section{flex-wrap:wrap}
-@keyframes drop{from{transform:translateY(-60px);opacity:1}to{transform:translateY(8px);opacity:0}}
-#drop{opacity:0}
-.falling{animation:drop .38s ease-in}
-@media(max-height:480px){#stone{width:210px;margin:auto}dialog{padding:8px}p{margin:4px 0}}
+#studio{width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;color:#fff5dc;background:radial-gradient(ellipse at 43% 43%,#30170755,#150a04de),url(wood.webp) center/cover #432719}
+#studio[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vh}
+#studio button{color:inherit;background:none;border:0}
+#studio button:focus-visible{outline:3px solid #ffdf9b;outline-offset:2px}
+#studio header{display:flex;align-items:center;justify-content:space-between;width:min(94%,960px)}
+h1{font:600 clamp(20px,3vw,32px) serif;letter-spacing:.22em;margin:0}
+#studio #closeStone{border:1px solid #fff5dc77;border-radius:30px;padding:0 16px}
+#desk{position:relative;width:min(98vw,112dvh,1000px);aspect-ratio:1.6;flex:none;isolation:isolate;user-select:none;-webkit-user-select:none}
+#desk button{touch-action:none;-webkit-touch-callout:none;position:absolute;display:block;padding:0;cursor:grab;min-height:0;filter:drop-shadow(4px 10px 6px #13070488)}
+#desk button:active{cursor:grabbing}
+#desk span{position:absolute;pointer-events:none}
+#stone{left:22%;top:16%;width:56%;height:69.33%;background:url(rock.webp) center/contain no-repeat!important}
+#pool{inset:20% 14% 22%;border-radius:35% 38% 34% 39%;box-shadow:inset 0 6px 14px #0009,0 0 9px #111b;background-image:linear-gradient(156deg,#fff1 12%,transparent 35%,#0003 70%,#fff1);transition:background-color .2s}
+#pool:after{content:'';position:absolute;inset:6% 10%;border-radius:42%;border-top:2px solid #fff4;transform:rotate(-4deg)}
+#bar{width:16%;height:60%;left:42%;bottom:40%;background:url(bar.webp) center/contain no-repeat;transform:rotate(13deg);transform-origin:50% 95%;filter:drop-shadow(7px 6px 5px #0009)}
+#pour,#dip{transition:transform .32s;z-index:2}
+#pour{width:25%;height:33%;left:0;top:34%;background:url(jade.webp) center/contain no-repeat!important}
+#dip{width:13%;height:78%;right:5%;top:8%;transform:rotate(8deg)}
+#dip:before,#tip{content:'';position:absolute;inset:0;background:url(brush.webp) center/contain no-repeat}
+#tip{clip-path:inset(80% 0 0);filter:brightness(.55);transition:filter .2s}
+#dip.wet #tip{filter:brightness(.07)}
+#desk .held{transition:none;z-index:4}
+#pour.tilt{transform:translate(58%,-58%) rotate(36deg)}
+#dip.dipping{transform:translate(-210%,-34%) rotate(34deg);transform-origin:50% 95%}
+#drop{left:35%;top:36%;width:2%;aspect-ratio:1;border-radius:0 50% 50%;background:radial-gradient(circle at 65% 40%,white,#91b4ba 40%,#557682);opacity:0}
+#ring{left:36%;top:50%;width:17%;height:10%;border:2px solid #fff9;border-radius:100%;opacity:0}
+@keyframes fall{0%{opacity:1;transform:rotate(45deg)}100%{transform:translateY(400%) rotate(45deg);opacity:0}}
+@keyframes ripple{from{transform:translate(-50%,-50%) scale(.1);opacity:1}to{transform:translate(-50%,-50%) scale(1.2);opacity:0}}
+.falling #drop{animation:fall .28s .2s both}
+.falling #ring{animation:ripple .52s .4s both}
+#desk small{position:absolute;top:92%;width:24%;text-align:center;font:600 clamp(14px,2vw,19px) serif;text-shadow:0 1px 4px #130704;pointer-events:none}
+#desk small:nth-of-type(1){left:0}#desk small:nth-of-type(2){left:38%}#desk small:nth-of-type(3){right:0}
+#sample{width:72px;height:12px;border-radius:80% 12% 70% 26%;transform:rotate(-3deg)}
+#readout{background:#fff9e9;color:#34291c;padding:6px 14px;border-radius:3px;margin-top:8px}
+#studio p{margin:4px 12px;text-align:center;line-height:1.7;text-wrap:balance}
+@media(orientation:portrait){#desk{width:98vw;aspect-ratio:1.08}#stone{top:23%;height:47%}#pour{top:36%;height:23%}#desk small{top:85%}#dip{height:66%;top:12%}#studio[open]{gap:3vh}#pour.tilt{transform:translate(58%,-72%) rotate(36deg)}#dip.dipping{transform:translate(-210%,-39%) rotate(34deg)}}
+@media(max-height:510px){#desk{width:min(90vw,108dvh)}#studio header{position:absolute;top:6px}#studio h1{display:none}#studio #closeStone{margin-left:auto;z-index:6}#studio p{font-size:12px}#readout{margin:0}}
+@media(prefers-reduced-motion:reduce){#studio *{animation:none!important;transition:none!important}}
 </style>
 <main><canvas aria-label="손가락이나 펜으로 그리는 흰 한지"></canvas></main>
 <footer>
@@ -45,33 +67,17 @@ dialog section{flex-wrap:wrap}
 <button id="undo">되돌리기</button><button id="clear">새 한지</button><button id="save">저장</button>
 </section>
 </footer>
-<dialog id="studio" aria-labelledby="title">
-<section><h1 id="title">문방사우</h1><button id="closeStone">닫기</button></section>
-<p>벼루 위에서 먹을 문지르면 진해져요.<br>연적을 눌러 물을 한 방울씩 더해 보세요.</p>
-<button id="stone" aria-label="벼루에 먹 갈기. 문지르거나 한 번씩 누르세요">
-<svg viewBox="0 0 340 164" aria-hidden="true">
-<defs>
-<linearGradient id="slate" x2="0" y2="1"><stop stop-color="#55544e"/><stop offset="1" stop-color="#272724"/></linearGradient>
-<linearGradient id="stick" x2="1" y2="0"><stop stop-color="#171714"/><stop offset=".78" stop-color="#34332d"/><stop offset=".8" stop-color="#11110e"/></linearGradient>
-</defs>
-<rect x="9" y="24" width="322" height="137" rx="40" fill="#171715"/>
-<rect x="9" y="17" width="322" height="136" rx="40" fill="url(#slate)" stroke="#26251e" stroke-width="2"/>
-<rect x="24" y="31" width="292" height="107" rx="34" fill="#2a2926" stroke="#66645e"/>
-<ellipse id="pool" cx="170" cy="89" rx="134" ry="44"/>
-<path d="M52 106Q84 134 213 128M80 63Q110 51 157 51" fill="none" stroke="white" opacity=".29"/>
-<g id="bar"><g transform="rotate(17 174 96)">
-<rect x="154" y="7" width="40" height="96" rx="4" fill="url(#stick)" stroke="#0b0b0b"/>
-<path d="M159 15h22v75h-22z" stroke="#ae9255" fill="none"/>
-<text x="170" y="57" font-size="16" text-anchor="middle" fill="#e7c784">墨</text>
-</g></g>
-<path id="drop" d="M92 66Q73 94 92 94Q111 94 92 66" fill="#b8dfec"/>
-</svg></button>
-<section><span id="sample"></span><output id="tone" aria-live="polite"></output></section>
-<p>원하는 먹빛이 되면 붓에 묻혀요.</p>
-<section>
-<button id="pour"><svg width="38" height="34" viewBox="0 0 50 42" aria-hidden="true"><path d="M15 15Q7 14 2 6Q1 22 10 25Q9 37 26 38Q46 38 45 24Q43 14 33 12L34 6H23L24 12Z" fill="#c3ded2" stroke="#587e76"/><ellipse cx="28.5" cy="6" rx="6" ry="2" fill="#46756d"/><path d="M16 25q11 10 23 0M20 20l7 7 7-7" fill="none" stroke="#547f76"/></svg>연적 한 방울</button>
-<button id="dip">붓에 묻히기</button>
-</section>
+<dialog id="studio" aria-labelledby="title" aria-describedby="guide">
+<header><h1 id="title">문방사우</h1><button id="closeStone">한지로 돌아가기</button></header>
+<div id="desk">
+<button id="stone" aria-label="먹 갈기"><span id="pool"></span><span id="bar"></span></button>
+<button id="pour" aria-label="연적으로 물 한 방울 붓기"></button>
+<button id="dip" aria-label="붓에 먹을 묻혀 한지로 돌아가기"><span id="tip"></span></button>
+<span id="drop"></span><span id="ring"></span>
+<small>연적</small><small>먹과 벼루</small><small>붓</small>
+</div>
+<section id="readout"><span id="sample"></span><output id="tone" aria-live="polite"></output></section>
+<p id="guide">먹을 문지르고 연적과 붓을 벼루로 옮겨 보세요. 도구를 톡 눌러도 돼요.</p>
 </dialog>
 <script>
 'use strict'
@@ -92,7 +98,7 @@ function preview(){
   const {ink}=mixture()
   const shade=Math.round(245-229*ink)
   const color='rgb('+[shade,shade,shade].join(',')+')'
-  $('#pool').setAttribute('fill',color)
+  $('#pool').style.backgroundColor=color
   $('#sample').style.background=color
   $('#tone').textContent=ink>.83?'진한 먹':ink>.6?'중간 먹':'옅은 먹'
 }
@@ -108,25 +114,27 @@ function mix(black,drops){
 let grinding=null,dragged=false
 function center(){
   grinding=null
-  $('#bar').setAttribute('transform','translate(0 0)')
+  $('#bar').style.transform=''
 }
 stone.onpointerdown=e=>{
-  if(grinding||e.button!==0)return
+  if(grinding||carry||drinkTimer||e.button!==0)return
   stone.setPointerCapture(e.pointerId)
-  grinding={id:e.pointerId,x:e.clientX,y:e.clientY,distance:0}
+  const b=stone.getBoundingClientRect()
+  grinding={id:e.pointerId,x:Math.max(-.29,Math.min(.29,(e.clientX-b.left)/b.width-.5)),
+    y:Math.max(-.17,Math.min(.14,(e.clientY-b.top)/b.height-.55)),distance:0}
   dragged=false
 }
 stone.onpointermove=e=>{
   if(grinding?.id!==e.pointerId)return
   const b=stone.getBoundingClientRect()
-  const distance=Math.hypot(e.clientX-grinding.x,e.clientY-grinding.y)*340/b.width
-  grinding.x=e.clientX
-  grinding.y=e.clientY
+  const x=Math.max(-.29,Math.min(.29,(e.clientX-b.left)/b.width-.5))
+  const y=Math.max(-.17,Math.min(.14,(e.clientY-b.top)/b.height-.55))
+  const distance=Math.hypot(x-grinding.x,y-grinding.y)*340
+  grinding.x=x
+  grinding.y=y
   grinding.distance+=distance
   if(grinding.distance<4)return
-  const x=Math.max(-107,Math.min(107,(e.clientX-b.left)*340/b.width-174))
-  const y=Math.max(-6,Math.min(24,(e.clientY-b.top)*164/b.height-96))
-  $('#bar').setAttribute('transform','translate('+x+' '+y+')')
+  $('#bar').style.transform='translate('+x*b.width+'px,'+y*b.height+'px) rotate(13deg)'
   dragged=true
   mix(distance/160,0)
 }
@@ -134,19 +142,78 @@ stone.onlostpointercapture=stone.onpointercancel=stone.onpointerup=e=>{
   if(grinding?.id===e.pointerId)center()
 }
 stone.onclick=e=>{
-  if(!dragged||!e.detail)mix(.45,0)
+  if(!drinkTimer&&!carry&&(!dragged||!e.detail))mix(.45,0)
   dragged=false
 }
-$('#pour').onclick=()=>{
-  mix(0,1)
-  const drop=$('#drop')
-  drop.classList.remove('falling')
-  void drop.getBoundingClientRect()
-  drop.classList.add('falling')
+const pour=$('#pour'),dip=$('#dip'),desk=$('#desk')
+let carry=null,returnTimer,drinkTimer
+function release(){
+  if(!carry)return
+  carry.tool.style.transform=''
+  carry.tool.classList.remove('held')
+  carry=null
+}
+function use(tool){
+  if(drinkTimer)return
+  if(tool===pour){
+    mix(0,1)
+    clearTimeout(returnTimer)
+    desk.classList.remove('falling')
+    void desk.getBoundingClientRect()
+    desk.classList.add('falling')
+    pour.classList.add('tilt')
+    returnTimer=setTimeout(()=>pour.classList.remove('tilt'),550)
+  }else{
+    finish()
+    brush=mixture()
+    charge++
+    refill()
+    dip.classList.add('dipping')
+    drinkTimer=setTimeout(()=>{
+      dip.classList.add('wet')
+      drinkTimer=setTimeout(()=>studio.close(),360)
+    },260)
+  }
+}
+for(const tool of [pour,dip]){
+  let suppress=false
+  tool.onpointerdown=e=>{
+    if(e.button!==0||carry||grinding||drinkTimer)return
+    suppress=false
+    tool.setPointerCapture(e.pointerId)
+    carry={tool,id:e.pointerId,x:e.clientX,y:e.clientY}
+  }
+  tool.onpointermove=e=>{
+    if(carry?.id!==e.pointerId)return
+    const dx=e.clientX-carry.x,dy=e.clientY-carry.y
+    if(Math.hypot(dx,dy)<5&&!suppress)return
+    suppress=true
+    tool.classList.add('held')
+    tool.style.transform='translate('+dx+'px,'+dy+'px) rotate('+(tool===pour?25:18)+'deg)'
+  }
+  tool.onpointerup=e=>{
+    if(carry?.id!==e.pointerId)return
+    const b=stone.getBoundingClientRect()
+    release()
+    if(suppress&&e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom)use(tool)
+  }
+  tool.onpointercancel=tool.onlostpointercapture=e=>{
+    if(carry?.id===e.pointerId)release()
+  }
+  tool.onclick=e=>{if(!grinding&&!carry&&(!suppress||!e.detail))use(tool);suppress=false}
 }
 $('#openStone').onclick=()=>{finish();preview();studio.showModal()}
 $('#closeStone').onclick=()=>studio.close()
-studio.onclose=center
+studio.onclose=()=>{
+  center()
+  release()
+  clearTimeout(drinkTimer)
+  clearTimeout(returnTimer)
+  drinkTimer=null
+  dip.classList.remove('dipping','wet')
+  pour.classList.remove('tilt')
+  desk.classList.remove('falling')
+}
 function refill(value=1){
   reservoir=value
   const percent=Math.round(value*100)+'%'
@@ -329,7 +396,7 @@ function finish(e){
   $('#undo').disabled=$('#clear').disabled=false
 }
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=finish
-$('#dip').onclick=()=>{finish();brush=mixture();charge++;refill();studio.close()}
+
 $('#undo').onclick=()=>{
   finish()
   const s=strokes.pop()
@@ -356,3 +423,4 @@ $('#save').onclick=()=>{
 new ResizeObserver(fit).observe(canvas)
 </script>
 </html>
+
