@@ -53,6 +53,9 @@
         ALGAE_SPORE=106, KRILL_CYST=107, CILIATE_CYST=108, SOIL=109;   // refuges: submerged producer seed bank + dormant resting eggs that bridge the bust → sustained oscillation
   const GRAPHITE=110, NICKEL=111, PLATINUM=112;
   const NITROGEN=113, NEON=114, ARGON=115, SILICON=116, BRINE_ICE=117, WICK_FLAME=118, WAX=119;
+  const MUD=120, WET=121, BRICK=122, PRISM=123, FLOUR=124, DOUGH=125, BREAD=126, CORN=127, POP=128, SUGAR=129, SYRUP=130, CARAMEL=131, MAGIC=132, BLOOM=133,
+        BERRY=134,JUICE=135,ICEPOP=136,JAM=137,TOAST=138,MILK=139,CREAMICE=140,
+        EGG=141,COOKED=142,CAKE=143,BATTER=144,STARICE=145,STARMIST=146,CLAY=147,SOFTCLAY=148,POTTERY=149,GLAZE=150;   // refuges: submerged producer seed bank + dormant resting eggs that bridge the bust → sustained oscillation
   // (ids 50–57 retired with the old "Circuits" engineering kit — electricity is
   //  kept as a physical phenomenon only: sparks, lightning, charge, glowing bulbs)
 
@@ -66,6 +69,37 @@
   // trans: phase transitions by temperature [{c:+1 above / -1 below, t, to, p}]
   const M = {
     [EMPTY]:    { name:"Eraser", type:TOOL,   d:0,   c1:[0,0,0],       c2:[0,0,0] },
+    [MUD]: {name:"Mud",type:POWDER,d:194,c1:[102,69,54],c2:[73,43,34],k:0.1},
+    [WET]: {name:"Wet sand",type:POWDER,d:205,c1:[182,139,75],c2:[154,114,55],k:0.1},
+    [BRICK]: {name:"Brick",type:STATIC,d:1e4,c1:[216,100,67],c2:[150,58,40],k:0.09},
+    [PRISM]: {name:"Prism",type:STATIC,d:1e4,c1:[115,255,240],c2:[255,104,255],a:185,rainbow:true,k:0.05},
+    [FLOUR]: {name:"Flour",type:POWDER,d:135,c1:[255,246,221],c2:[228,213,185],k:0.06},
+    [DOUGH]: {name:"Dough",type:POWDER,d:152,c1:[244,207,140],c2:[219,175,118],k:0.08},
+    [BREAD]: {name:"Bread",type:POWDER,d:90,c1:[216,132,50],c2:[176,85,31],k:0.06},
+    [CORN]: {name:"Corn",type:POWDER,d:147,c1:[255,207,20],c2:[237,137,23],k:0.08},
+    [POP]: {name:"Popcorn",type:POWDER,d:23,c1:[255,255,234],c2:[255,234,160],k:0.05},
+    [SUGAR]: {name:"Sugar",type:POWDER,d:155,c1:[250,246,255],c2:[205,214,245],k:0.07},
+    [SYRUP]: {name:"Syrup",type:LIQUID,d:113,disp:3,c1:[249,195,100],c2:[210,148,55],k:0.1},
+    [CARAMEL]: {name:"Caramel",type:STATIC,d:1e4,c1:[196,87,19],c2:[126,54,15],k:0.09},
+    [MAGIC]: {name:"Rainbow water",type:LIQUID,d:102,disp:6,c1:[155,118,255],c2:[65,255,202],rainbow:true,k:0.11},
+    [BLOOM]: {name:"Bloom",type:STATIC,d:1e4,c1:[255,126,208],c2:[112,255,208],rainbow:true,k:0.06},
+    [BERRY]: {name:"Berry",type:POWDER,d:125,c1:[249,55,110],c2:[154,20,79],k:0.08},
+    [JUICE]: {name:"Juice",type:LIQUID,d:106,disp:5,c1:[253,81,133],c2:[215,38,112],k:0.13},
+    [ICEPOP]: {name:"Ice pop",type:STATIC,d:1e4,c1:[255,168,208],c2:[232,91,163],k:0.11,base:-12},
+    [JAM]: {name:"Jam",type:LIQUID,d:132,disp:1,c1:[169,12,70],c2:[106,6,55],k:0.07},
+    [TOAST]: {name:"Jam toast",type:POWDER,d:98,c1:[254,145,96],c2:[172,22,69],k:0.07},
+    [MILK]: {name:"Milk",type:LIQUID,d:103,disp:5,c1:[255,255,248],c2:[212,227,248],k:0.11},
+    [CREAMICE]: {name:"Frozen milk",type:STATIC,d:1e4,c1:[229,239,255],c2:[166,196,244],k:0.1,base:-12},
+    [EGG]: {name:"Egg",type:LIQUID,d:111,disp:2,c1:[255,197,35],c2:[255,142,39],k:0.1},
+    [COOKED]: {name:"Cooked egg",type:STATIC,d:1e4,c1:[255,249,184],c2:[247,198,63],k:0.1},
+    [CAKE]: {name:"Cake",type:POWDER,d:91,c1:[255,223,181],c2:[199,129,61],k:0.06},
+    [BATTER]: {name:"Batter",type:LIQUID,d:138,disp:1,c1:[255,223,131],c2:[251,189,100],k:0.08},
+    [STARICE]: {name:"Star ice",type:STATIC,d:1e4,c1:[153,245,255],c2:[159,108,255],base:-15,k:0.08},
+    [STARMIST]: {name:"Star mist",type:GAS,d:1,c1:[213,167,255],c2:[97,202,246],a:175,k:0.04},
+    [CLAY]: {name:"Clay",type:POWDER,d:186,c1:[221,148,106],c2:[173,110,74],k:0.09},
+    [SOFTCLAY]: {name:"Wet clay",type:STATIC,d:1e4,c1:[162,89,71],c2:[133,70,47],k:0.1},
+    [POTTERY]: {name:"Ceramic",type:STATIC,d:1e4,c1:[255,225,174],c2:[232,174,125],k:0.07},
+    [GLAZE]: {name:"Glazed ceramic",type:STATIC,d:1e4,c1:[68,208,198],c2:[23,141,149],k:0.06},
     [SOIL]: { name:"Soil", type:POWDER, d:185, c1:[147,102,63], c2:[105,69,44], k:0.07 },
     [WALL]:     { name:"Wall",   type:STATIC, d:1e5, c1:[70,74,86],    c2:[52,56,66],  k:0.05 },
     [SAND]:     { name:"Sand",   type:POWDER, d:200, c1:[233,196,106], c2:[199,158,74], k:0.05,
@@ -404,6 +438,7 @@
       case CO2: return 240+(rnd()*200|0);
       case VINE: return 24+(rnd()*18|0);  // growth energy
       case SAPLING: return 11+(rnd()*16|0);  // trunk height the tree will climb before crowning
+      case STARMIST: return 1;
       case CLOUD: case ACIDCLOUD: return 6+(rnd()*9|0);  // how many times the cloud can rain before it sheds out and clears
       case CHLORINE: return 200+(rnd()*180|0);   // the toxic gas disperses over time
       case MAGNESIUM: return 90+(rnd()*70|0);     // burn budget once it ignites
@@ -586,6 +621,8 @@
     waterBoil=atmospheres[ambientKPa];
     return ambientKPa;
   }
+  const meltingEvents={[GLASS]:'glass_lava',[STONE]:'stone_lava',[SLATE]:'slate_lava',
+    [SANDSTONE]:'sandstone_lava',[OBSIDIAN]:'obsidian_lava'};
   function tryThermal(i,m){
     if(!HASTRANS[m]) return false; const tr=TRANS[m];   // flat-array gate — no M[m] dictionary hit per cell
     const t=temp[i];
@@ -594,6 +631,10 @@
       const threshold=(m===WATER&&r.to===STEAM)||m===STEAM?r.t+waterBoil-100:r.t;
       if((r.c>0 ? t>=threshold : t<=threshold) && (r.p==null || rnd()<r.p)){
         convert(i,r.to);
+        if(r.to===LAVA && meltingEvents[m])discoverRecipe(meltingEvents[m]);
+        if(m===STEAM&&r.to===WATER) discoverRecipe('condense');
+
+        if(m===ICE||m===SNOW) discoverRecipe('thaw');
         if(m===LAVA&&r.to===STONE) discoverRecipe("lava_stone");
         if(m===SAND&&r.to===GLASS) discoverRecipe("sand_glass");
         if(m===WATER&&r.to===STEAM) discoverRecipe("boil");
@@ -739,17 +780,34 @@
     if(rnd()<0.08 && i-W>=0 && grid[i-W]===EMPTY){ swap(i,i-W); return; }
     applyWind(x,i,CO2);
   }
+  const lavaProducts={
+    [WET]:[GLASS,'lava_glass'],[SOIL]:[BRICK,'brick'],[MUD]:[BRICK,'brick'],
+    [METAL]:[MOLTEN_METAL,'lava_iron'],[RAINBOW]:[PRISM,'prism']
+  };
   function upLava(x,y,i){
     // heat spreads to neighbours by DIFFUSION (which caps at the lava's own temperature) rather than an
     // additive injection — so lava can't drive the rock it sits on past its melt point and eat its container
     // quench — lava meeting water flashes to obsidian (volcanic glass) and boils off steam
     let quenched=false;
     forN8(x,i,(ni,nm)=>{
+      // Game rules: contact uses up heat and forms a thin crust.
+      if(temp[i]>650){
+        const product=lavaProducts[nm];
+        if(product){
+          convert(ni,product[0]); temp[ni]=410; temp[i]-=160;
+          if(product[0]===MOLTEN_METAL){life[ni]=METAL;temp[ni]=1650;}
+          discoverRecipe(product[1]); return true;
+        }
+        if(nm===ICE||nm===SNOW){
+          convert(ni,STEAM); temp[ni]=130; convert(i,STONE);temp[i]=300;
+          quenched=true;discoverRecipe('lava_ice');return true;
+        }
+      }
       if(nm===WATER && rnd()<0.16){ convert(ni,STEAM); convert(i,OBSIDIAN); temp[i]=340; quenched=true; discoverRecipe("obsidian"); return true; }
       // Classroom abstraction: very hot lava can vitrify contacting sand.
       // Spend the lava's heat on each grain; cold lava does not make glass.
-      if(nm===SAND && temp[i]>=1050 && rnd()<0.08){
-        convert(ni,GLASS); temp[ni]=temp[i]; temp[i]-=50; discoverRecipe("sand_glass");
+      if(nm===SAND && temp[i]>=1050){
+        convert(ni,GLASS); temp[ni]=temp[i]; temp[i]-=50; discoverRecipe("sand_glass"); discoverRecipe("lava_glass");
       }
       if(FLAM[nm] && rnd()<0.22){ if(TYPE[nm]===STATIC){ convert(ni,FIRE); discoverRecipe("wildfire"); } else temp[ni]+=140; }   // molten rock sets flammables alight on contact
       return false;
@@ -1344,9 +1402,9 @@
   function upSeed(x,y,i){
     // germinate on damp soil — sprout a sapling that will climb into a tree
     let soil=false;
-    if(i+W<N){ const b=grid[i+W]; if(b===SOIL||b===SAND||b===LIMESTONE||b===STONE||b===PLANT||b===SLAKEDLIME||b===ASH) soil=true; }
+    if(i+W<N){ const b=grid[i+W]; if(b===MUD||b===SOIL||b===SAND||b===LIMESTONE||b===STONE||b===PLANT||b===SLAKEDLIME||b===ASH) soil=true; }
     if(soil){
-      let water=false, rich=false;
+      let water=grid[i+W]===MUD, rich=false;
       forN8(x,i,(ni,nm)=>{ if(nm===WATER) water=true; else if(nm===ASH) rich=true; return false; });   // only FRESH water germinates — salting the earth (brine) blocks it
       if(water && rnd()<(rich?0.12:0.07)){ convert(i,SAPLING); discoverRecipe("germinate"); return; }  // ash-rich soil sprouts faster
     }
@@ -1825,14 +1883,16 @@
     // (a finite cloud, like in nature — not an infinite faucet)
     if(rnd()<0.010){
       for(let dy=1;dy<=3;dy++){ const ny=y+dy; if(ny>=H) break; const bi=ny*W+x;
-        if(grid[bi]===EMPTY){ spawn(bi,rainMat); discoverRecipe(rainMat===ACID?"acid_rain":"rain");
+        if(grid[bi]===EMPTY){ spawn(bi,rainMat); discoverRecipe(rainMat===MAGIC?'star_rain':rainMat===SNOW?'snowfall':rainMat===ACID?"acid_rain":"rain");
           if(--life[i]<=0){ grid[i]=EMPTY; return; }   // rained out → the cloud thins away
           break; } }
     }
     // add this cell to a uniform reservoir of the whole cloud — the storm trigger in step() will
     // strike from a random one of these, so bolts come from anywhere across the cloud, one at a time
-    stormCount++; if(rnd()*stormCount<1){ stormPX=x; stormPY=y; }   // uniform reservoir → a strike point anywhere in the cloud
-    stormQ+=STORM_CHARGE_RATE;                                       // every cloud cell separates a little more charge each step
+    if(m!==STARMIST){
+      stormCount++; if(rnd()*stormCount<1){ stormPX=x; stormPY=y; }   // uniform reservoir → a strike point anywhere in the cloud
+      stormQ+=STORM_CHARGE_RATE;
+    }
     // heavy smoke pollution can slowly sour a storm cloud into an acid cloud.
     // Only real smoke counts (no acid-cloud chain reaction), and it needs a proper
     // plume around it, so it stays a deliberate, rare event rather than a sweep.
@@ -2255,12 +2315,111 @@
   };
   const upOil  =(x,y,i)=>{ const onWater=(y<H-1 && grid[i+W]===WATER);   // oil floats and spreads into a thin slick on a water surface
     moveLiquid(x,y,i,OIL, onWater?3:DISP[OIL]); applyWind(x,i,OIL); };
-  const upCloudRain    =(x,y,i)=>cloudBehavior(x,y,i,CLOUD,WATER);
+  const upCloudRain    =(x,y,i)=>cloudBehavior(x,y,i,CLOUD,temp[i]<=0?SNOW:WATER);
   const upAcidCloudRain=(x,y,i)=>cloudBehavior(x,y,i,ACIDCLOUD,ACID);
   const upIceCell=(x,y,i)=>upIce(i);
   const UPDATE=new Array(MAXID);
   const reg=(fn,...ids)=>ids.forEach(id=>{ UPDATE[id]=fn; });
-  reg(upFall, RAINBOW, SOIL); reg(upSand, SAND);   // SAND split off so it can lithify under burial (RAINBOW must NOT)
+  // A recipe consumes one adjacent ingredient. Only the first matching pair reacts.
+  const pairs={
+    [BERRY]:{[WATER]:[JUICE,'juice'],[SUGAR]:[JAM,'jam',80]},
+    [JAM]:{[BREAD]:[TOAST,'toast']},
+    [EGG]:{[FLOUR]:[BATTER,'batter']},
+    [MILK]:{[FLOUR]:[DOUGH,'milk_dough']},
+    [JUICE]:{[SUGAR]:[JAM,'jam',80]}
+  };
+  const phases={
+    [JUICE]:[-4,ICEPOP,'icepop'],[ICEPOP]:[3,JUICE,'juice_thaw'],
+    [MILK]:[-2,CREAMICE,'milk_ice'],[CREAMICE]:[3,MILK,'milk_thaw'],
+    [EGG]:[72,COOKED,'egg_cook'],[BATTER]:[150,CAKE,'cake'],
+    [STARICE]:[5,MAGIC,'star_thaw']
+  };
+  function changePhase(i,m){
+    const rule=phases[m];
+    if(!rule || (rule[0]<0?temp[i]>rule[0]:temp[i]<rule[0]))return false;
+    convert(i,rule[1]);discoverRecipe(rule[2]);return true;
+  }
+  function kitchen(x,y,i,m){
+    if(changePhase(i,m))return;
+    const options=pairs[m];
+    if(options){
+      let reacted=false;
+      forN8(x,i,(j,n)=>{
+        const p=options[n];
+        if(!p || (p[2] && temp[i]<p[2]))return false;
+        convert(i,p[0]);clearCell(j);discoverRecipe(p[1]);reacted=true;return true;
+      });
+      if(reacted)return;
+    }
+    if(m===BERRY){
+      if(temp[i]>=100){convert(i,JUICE);discoverRecipe('berry_heat');return;}
+      moveFalling(x,y,i,m);
+    }else if(TYPE[m]===LIQUID)moveLiquid(x,y,i,m,M[m].disp);
+  }
+  reg(kitchen,BERRY,JUICE,JAM,ICEPOP,MILK,CREAMICE,EGG,BATTER,STARICE);
+  reg(upFall,TOAST,CAKE);
+  reg((x,y,i)=>cloudBehavior(x,y,i,STARMIST,MAGIC),STARMIST);
+  // One water cell hydrates one grain. Wet ground supports germination.
+  const soaking={
+    [CLAY]:[SOFTCLAY,'wet_clay'],[SOIL]:[MUD,'mud'],[SAND]:[WET,'wet'],[FLOUR]:[DOUGH,'dough'],
+    [SUGAR]:[SYRUP,'syrup'],[RAINBOW]:[MAGIC,'magic']
+  };
+  function hydrate(x,y,i,m){
+    if(m===CLAY && temp[i]>=700){convert(i,POTTERY);discoverRecipe('fire_clay');return;}
+    if(m===SUGAR && temp[i]>=160){convert(i,CARAMEL);discoverRecipe('caramel');return;}
+    if(grid[i-1]===WATER||grid[i+1]===WATER||grid[i-W]===WATER||grid[i+W]===WATER){
+      let hit=false;
+      forN8(x,i,(j,n)=>{
+        if(n!==WATER)return false;
+        const [out,id]=soaking[m];
+        convert(i,out); clearCell(j);discoverRecipe(id);hit=true;return true;
+      });
+      if(hit)return;
+    }
+    if(m===SAND)upSand(x,y,i);else moveFalling(x,y,i,m);
+  }
+  reg(hydrate,RAINBOW,SOIL,SAND,FLOUR,SUGAR,CLAY);
+  reg((x,y,i)=>{
+    if(temp[i]>=100){convert(i,CLAY);discoverRecipe('dry_clay');}
+  },SOFTCLAY);
+  reg((x,y,i)=>{
+    if(temp[i]<500)return;
+    forN8(x,i,(j,n)=>{
+      if(n!==RAINBOW)return false;
+      clearCell(j);convert(i,GLAZE);discoverRecipe('glaze');return true;
+    });
+  },POTTERY);
+  reg((x,y,i,m)=>{
+    if(temp[i]>=100){
+      convert(i,m===MUD?SOIL:WET===m?SAND:SUGAR);
+      discoverRecipe(m===MUD?'dry_mud':m===WET?'dry_sand':'crystal');
+      if(i>=W && grid[i-W]===EMPTY)spawn(i-W,STEAM);
+    }else if(m===SYRUP)moveLiquid(x,y,i,m,3);
+    else moveFalling(x,y,i,m);
+  },MUD,WET,SYRUP);
+  reg((x,y,i,m)=>{
+    if(m===DOUGH && temp[i]>=145){convert(i,BREAD);discoverRecipe('bread');}
+    else if(m===CORN && temp[i]>=180){
+      convert(i,POP);discoverRecipe('pop');
+      forN8(x,i,(j,n)=>{if(n===EMPTY && j<i)spawn(j,POP);return false;});
+    }else if((m===BREAD||m===POP)&&temp[i]>=310){convert(i,ASH);discoverRecipe('burn');}
+    else moveFalling(x,y,i,m);
+  },DOUGH,BREAD,CORN,POP);
+  reg((x,y,i)=>{
+    if(temp[i]<=-5){convert(i,STARICE);discoverRecipe('star_freeze');return;}
+    if(temp[i]>=100){convert(i,STARMIST);temp[i]=35;life[i]=1;discoverRecipe('star_mist');return;}
+    forN8(x,i,(j,n)=>{
+      if(n!==SEED)return false;
+      convert(j,BLOOM);discoverRecipe('bloom');
+      for(let h=1;h<=10 && j>=W;h++){
+        j-=W;if(grid[j]!==EMPTY && grid[j]!==MAGIC)break;
+        spawn(j,BLOOM);
+        if(h>=7)forN8(j%W,j,(k,b)=>{if(b===EMPTY && k>=j)spawn(k,BLOOM);return false;});
+      }
+      return true;
+    });
+    moveLiquid(x,y,i,MAGIC,6);
+  },MAGIC);
   reg(upDrift, RUST); reg(upAsh, ASH);   // ash decays (upAsh); rust is permanent (upDrift)
   reg(upOil, OIL); reg(upSalt, SALT); reg(upSnow, SNOW); reg(upWater, WATER); reg(upAcid, ACID);
   reg(upWick,WICK_FLAME);
@@ -2468,7 +2627,7 @@
         const c=discharge[m],u=Math.min(1,life[i]/24);
         r=lerp(mat.c1[0],c[0],u)|0;g=lerp(mat.c1[1],c[1],u)|0;b=lerp(mat.c1[2],c[2],u)|0;
         a=lerp(a,255,u)|0;
-      } else if(m===RAINBOW){
+      } else if(m===RAINBOW||m===MAGIC||m===BLOOM||m===PRISM||m===STARMIST){
         const h=((shade[i]*1.4 + t*40 + i*0.15)%360)/360;
         const c=hsl(h,0.95,0.6); r=c[0];g=c[1];b=c[2];
       } else if(m===WICK_FLAME){
@@ -2689,6 +2848,12 @@
   setGravity(0,1);
   syncLightUI();
   const keys={eraser:EMPTY,wall:WALL,sand:SAND,rainbow:RAINBOW,soil:SOIL,water:WATER,
+    berry:BERRY,juice:JUICE,icepop:ICEPOP,jam:JAM,toast:TOAST,milk:MILK,creamice:CREAMICE,
+    egg:EGG,cooked:COOKED,cake:CAKE,batter:BATTER,starice:STARICE,starmist:STARMIST,
+    clay:CLAY,softclay:SOFTCLAY,pottery:POTTERY,glaze:GLAZE,spore:ALGAE_SPORE,
+    malachite:MALACHITE,cassiterite:CASSITERITE,quicklime:QUICKLIME,slaked:SLAKEDLIME,cuprite:CUPRITE,tinpest:TINPEST,
+    mud:MUD,wet:WET,brick:BRICK,prism:PRISM,flour:FLOUR,dough:DOUGH,bread:BREAD,corn:CORN,pop:POP,
+    sugar:SUGAR,syrup:SYRUP,caramel:CARAMEL,magic:MAGIC,bloom:BLOOM,diamond:DIAMOND,patina:PATINA,
     ice:ICE,snow:SNOW,salt:SALT,oil:OIL,lava:LAVA,fire:FIRE,smoke:SMOKE,steam:STEAM,
     wood:WOOD,plant:PLANT,glass:GLASS,stone:STONE,metal:METAL,spark:SPARK,
     heat:HEAT,cool:COOL,cloud:CLOUD,honey:HONEY,bulb:BULB,copper:COPPER,
@@ -2719,6 +2884,7 @@
   };
   Object.defineProperty(window,'MatterGrid',{value:Object.freeze({
     width:W,height:H,atmospheres,setAtmosphere,
+    peekDiscoveries(){return discoveryQueue.size?[...discoveryQueue]:null;},
     color(key){const c=M[keys[key]]?.c1;return c?'rgb('+c.join(',')+')':'#aebfff';},
     paint(key,r,a,b,c=a,d=b){
       if(!Object.hasOwn(keys,key)||![a,b,c,d,r].every(Number.isFinite)) return;

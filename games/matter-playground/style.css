@@ -57,3 +57,17 @@ dialog{background:#14263a;color:var(--ink);border:1px solid var(--edge);border-r
 #element-grid button[aria-pressed=true]{background:var(--gold);color:#162332}
 #element-grid button[aria-pressed=true] small{color:inherit}
 #element-grid span{font-size:.7rem;align-self:center;text-align:center;color:var(--muted)}
+#open-book{color:#95ffe4;border-color:#408779}
+#book{width:min(94vw,590px);max-height:85dvh}
+#book progress{width:100%;accent-color:#66edc4;height:10px}
+#book p{font-size:.85rem;line-height:1.55}
+.book-search{display:flex;align-items:center;gap:10px;font-size:.88rem}
+.book-search input[type=search]{flex:1;min-width:0;padding:10px;border-radius:9px;background:#0a1c30;border:1px solid var(--edge);color:var(--ink)}
+.book-search label{white-space:nowrap;cursor:pointer}
+#chapters{margin:14px 0}
+#recipes>div{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;padding:12px 4px;border-top:1px solid var(--edge)}
+#recipes strong{color:#9bf2da}
+#recipes small{grid-column:1;color:var(--muted)}
+#recipes button{grid-area:1/2/3/3}
+#discovery{position:fixed;bottom:8vh;left:50%;transform:translateX(-50%);z-index:50;max-width:92vw;width:max-content;pointer-events:none;background:#a0f5d6;color:#122c36;font-weight:800;padding:12px 20px;border-radius:24px;box-shadow:0 6px 22px #0006}
+@media(prefers-reduced-motion:no-preference){#discovery{animation:reveal .25s ease-out}@keyframes reveal{from{opacity:0;bottom:5vh}}}
