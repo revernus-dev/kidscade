@@ -8,30 +8,448 @@ body{background:#eee8da}main{max-width:1320px;padding:16px 24px}.subtitle{margin
 
 
 .victory-dialog{position:fixed;inset:0;margin:auto;padding:20px;width:100vw;max-width:100vw;height:100vh;max-height:100vh;border:0;border-radius:0;background:transparent;color:#243d34;overflow:auto}.victory-dialog::backdrop{background:radial-gradient(ellipse at center,#244e3dde,#10271fee);backdrop-filter:blur(5px)}.victory-dialog[open]{animation:victoryFade .3s ease-out}.victory-card{position:relative;z-index:1;max-width:760px;margin:auto;padding:30px 38px 26px;text-align:center;border:5px solid #e4bd61;border-radius:30px;background:linear-gradient(160deg,#fffdf2,#f7eac8);box-shadow:0 18px 60px #071c1670, inset 0 0 0 5px #fff8df;overflow:hidden;animation:victoryRise .55s cubic-bezier(.18,.8,.25,1) both}.victory-card:before,.victory-card:after{content:'✦';position:absolute;color:#e9bd52;font-size:42px;opacity:.65}.victory-card:before{top:16px;left:22px}.victory-card:after{right:22px;bottom:14px}.victory-medal{width:104px;height:104px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 28%,#fff3ac,#efbd47 62%,#c78d25);border:5px solid #fff8d6;box-shadow:0 0 0 4px #d6a33c,0 9px 18px #84631e50;font-size:55px;animation:medalBounce .8s .15s both}.victory-eyebrow{margin:5px 0;color:#94712b;font-size:12px;font-weight:900;letter-spacing:.12em}.victory-card h2{margin:5px 0 8px;font-size:clamp(28px,5vw,44px);color:#235c48}.victory-names{margin:0 0 18px;font-weight:700;color:#665334}.victory-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:18px 0}.victory-stat{padding:12px 8px;border-radius:15px;background:#fffaf0;border:1px solid #eadbb8}.victory-stat small,.victory-stat b{display:block}.victory-stat small{font-size:11px;color:#7c806e}.victory-stat b{font-size:17px;color:#295f4a;margin-top:4px}.victory-personal{margin:12px auto 18px;padding:11px 14px;max-width:560px;border-radius:12px;background:#e9f0df;color:#365743;font-weight:700}.victory-ranking{text-align:left;max-width:560px;margin:0 auto 18px}.victory-ranking h3{margin:0 0 8px;font-size:15px}.victory-ranking ol{list-style:none;padding:0;margin:0;display:grid;gap:5px}.victory-ranking li{display:flex;justify-content:space-between;gap:12px;padding:8px 11px;border-radius:10px;background:#f4eedf;font-size:13px}.victory-ranking li.is-champ{background:#ffedb7;outline:2px solid #e0b94e}.victory-ranking li b{white-space:nowrap;color:#b54255}.victory-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.victory-actions button{min-width:180px;border-radius:13px;padding:13px 18px;font-weight:800;background:#e9e2d1;color:#325144}.victory-actions .primary{width:auto;margin:0;background:#df962e;color:#24392e}.victory-dialog .confetti{z-index:0}@keyframes victoryFade{from{opacity:0}to{opacity:1}}@keyframes victoryRise{from{opacity:0;transform:translateY(32px) scale(.94)}to{opacity:1;transform:none}}@keyframes medalBounce{0%{transform:scale(.45) rotate(-25deg)}70%{transform:scale(1.13) rotate(6deg)}100%{transform:scale(1) rotate(0)}}@media(max-width:600px){.victory-dialog{padding:8px}.victory-card{padding:22px 14px 18px;border-radius:22px}.victory-medal{width:80px;height:80px;font-size:42px}.victory-stats{grid-template-columns:repeat(2,1fr);gap:7px}.victory-stat{padding:9px 5px}.victory-stat b{font-size:15px}.victory-actions{display:grid;grid-template-columns:1fr}.victory-actions button{width:100%;min-width:0}.victory-ranking li{font-size:12px}}
-</style><main><header><h1>🎒 초딩 시뮬레이터</h1><div><button id="sound" aria-pressed="false">소리 끔</button> <button id="help">규칙</button> <button id="restart">새 경기</button></div></header><p class="subtitle">즐거움과 성장, 내 방식으로 행복 100점을 먼저 채워요!</p><div class="phase" id="phase"></div><section class="table" aria-label="네 명의 학교생활 카드 테이블"><div class="seat north" id="seat1"></div><div class="seat west" id="seat2"></div><div class="board" id="board" aria-live="polite"></div><div class="seat east" id="seat3"></div><div class="seat south" id="seat0"></div></section><section class="hand-zone"><div class="hand-label">나의 선택 카드 <small>카드를 눌러 행동하세요</small></div><div id="controls"></div></section><details class="details"><summary>행사 준비 · 본능 확률 · 경기 소식</summary><div class="layout"><aside><div class="panel"><h3>🏆 나의 행사 준비</h3><div id="prep"></div></div><div class="panel"><h3>🎲 이번 페이즈의 본능</h3><div id="habits"></div><p style="font-size:12px">많이 한 행동일수록 자동으로 나올 확률이 높아요.</p></div><div class="panel"><h3>오늘의 소식</h3><div id="log" class="log" aria-live="polite"></div></div></aside></div></details><footer>24일까지 승자가 없으면 가장 행복한 학생이 우승해요. 진행 상황은 이 기기에 자동 저장돼요.</footer></main><dialog id="rules"><h2>행복 100점 먼저 채우기!</h2><div class="help">매일 등교·하교 중 하나는 직접 선택하고, 하나는 본능에 따라 자동으로 행동해요.<br><br>게임·SNS·장난·군것질은 행복 +1 보너스가 붙고, 같은 계열을 반복하면 보상이 줄어요. 같은 계열의 행동은 반복 단계를 공유해요.<br><br>공부·체육·음악·미술·식생활은 지금 행복을 조금 쓰고, 준비 네 칸을 채우면 하루 끝에 큰 보상을 받아요!<br><br>행복 100점을 먼저 채운 학생이 우승해요. 페이즈 행동과 상장 보상이 모두 해결된 직후 판정해요. 행복이 0점이 되면 5점으로 다시 시작해요.</div><button class="primary" id="close">알겠어요!</button></dialog><dialog id="historyDialog"><header><h2 id="historyTitle">선택한 카드</h2><button id="historyClose" aria-label="카드 기록 닫기">✕</button></header><div id="historyCards" class="history-cards"></div></dialog><dialog id="victoryScreen" class="victory-dialog" aria-labelledby="victoryTitle"><section class="victory-card"><div class="victory-medal" aria-hidden="true">🏆</div><p class="victory-eyebrow">초딩 시뮬레이터 · 오늘의 결산</p><h2 id="victoryTitle">행복 100점!</h2><p id="victoryNames" class="victory-names"></p><div class="victory-stats"><div class="victory-stat"><small>경기 일수</small><b id="victoryDay"></b></div><div class="victory-stat"><small>우승 행복</small><b id="victoryScore"></b></div><div class="victory-stat"><small>가장 많이 한 행동</small><b id="victoryFavorite"></b></div><div class="victory-stat"><small>받은 상장</small><b id="victoryAwards"></b></div></div><p id="victoryPersonal" class="victory-personal"></p><div class="victory-ranking"><h3>🏅 오늘의 행복 순위</h3><ol id="victoryStandings"></ol></div><div class="victory-actions"><button class="primary" id="victoryAgain">🎒 새 경기 시작</button><button id="victoryContinue">테이블과 카드 기록 보기</button></div></section></dialog><script src="kidscade-game-sdk.js" data-game-id="trivia_school_survival" data-title="초딩 시뮬레이터" data-shell="false"></script>
+
+/* Classroom */
+.table{grid-template: auto auto / repeat(4,minmax(0,1fr));align-items:start;gap:14px;padding:14px 3% 20px;border:4px solid #784f3a;border-radius:12px;min-height:0;box-shadow:0 5px #533f36;background:linear-gradient(#ffedca 0 118px,#b78962 118px 125px,#8eac94 125px 181px,#597365 181px 189px,transparent 189px),repeating-linear-gradient(90deg,transparent 0 87px,#ac70444a 87px 90px),repeating-linear-gradient(#e1ad75 0 25px,#cb915c 25px 28px)}
+.table .board{grid-area:1/1/2/-1;justify-self:center;width:61%;min-height:138px;padding:8px;background:#20544d;border:7px solid #bd8353;box-shadow:0 0 0 3px #704b36,inset 0 0 0 3px #143f39,0 7px #61402b55;position:relative;text-wrap:balance}
+.table .board:after{content:"";position:absolute;bottom:0;right:9%;width:20px;height:4px;background:white;box-shadow:24px 0 #ffe890}
+.board .emoji{font-size:25px}.board h2,.board p{margin:2px}
+.table:before,.table:after{content:"";position:absolute;top:20px;width:14%;height:100px;border:5px solid #fffced;box-shadow:0 0 0 3px #b58156,0 8px #996943;background:linear-gradient(90deg,transparent 47%,#fffdec 47% 53%,transparent 53%),linear-gradient(transparent 46%,#fffdec 46% 52%,transparent 52%),radial-gradient(ellipse at 10% 105%,#66a777 39%,transparent 40%),radial-gradient(ellipse at 90% 110%,#9dcd73 39%,transparent 40%),linear-gradient(#7dcafa,#e1fbff)}
+.table:before{left:2%}.table:after{right:2%}
+.table .seat{grid-area:auto;flex-direction:column;gap:0;position:relative}
+.table .south{order:-1}
+.pupil{height:100px;width:100%;display:grid;place-items:center;font-size:60px;overflow:hidden}
+.pupil img{width:124px;height:124px;image-rendering:pixelated}
+.table .card-stack{width:100%;height:auto;margin:0;order:1;background:#a16a49;border:3px solid #70452f;border-radius:5px;box-shadow:0 5px #734631}
+.table .stack-layer,.table .stack-top small{display:none}
+.table .stack-top{background:#ffdb94;border:0;border-radius:2px;flex-direction:row;min-height:42px;height:auto;font-size:13px;gap:4px;padding:4px;box-shadow:inset 0 -4px #df9d58}
+.table .stack-top strong{font-size:13px;word-break:keep-all}
+.table .stack-icon{font-size:19px}
+.table .stack-count{position:static;display:block;background:none;color:white;transform:none;padding:4px;font-size:11px}
+.table .nameplate{order:2;max-width:none;margin-top:10px;padding:6px 8px;border-radius:6px}
+.table .heart-chips{max-height:46px;overflow:auto}
+.table .seat-heading{gap:3px}
+@media(max-width:760px){
+.table{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:9px}
+.table .board{width:100%;min-height:94px}.table:before,.table:after,.board .emoji{display:none}
+.table .board h2{font-size:16px}.table .board p{font-size:12px}
+.pupil{height:70px}.pupil img{width:88px;height:88px}
+.table .stack-top strong{font-size:11px}.table .stack-top{min-height:32px}
+.table .nameplate{margin-top:6px;padding:3px 6px}
+.table .heart-chips{max-height:27px}
+}
+.table .stack-top b{white-space:nowrap;font-size:12px}.table .seat-heading{flex-wrap:wrap}.table .stack-top{flex-wrap:wrap}
+
+.pupil{position:relative;isolation:isolate}
+.pupil img,.school-prop{position:absolute;top:-10%;height:124%;width:auto;left:50%;margin:0;translate:-50% 0;image-rendering:pixelated;pointer-events:none}
+.school-prop{z-index:1}
+.pupil[data-act]:after{content:"";position:absolute;z-index:2;left:calc(50% + .14em);top:75%;width:.16em;height:.13em;border:2px solid #492f37;background:#ffcd9e;box-shadow:inset 0 -2px #e68e70}
+.pupil[data-act=read]:after{box-shadow:2px -7px #ec9540,2px -10px #463045;rotate:30deg}
+.pupil[data-act=eat]:after{box-shadow:-3px -4px #f8ae32}
+.pupil[data-act=sing]:after,.pupil[data-act=bounce]:after{display:none}
+@media(max-width:760px){.pupil{font-size:43px}}
+@media(prefers-reduced-motion:no-preference){
+ .pupil[data-act] img{animation:deskNod .48s steps(4) 2;transform-origin:50% 80%}
+ .pupil[data-act=read]:after,.pupil[data-act=type]:after{animation:deskWrite .36s steps(4) 3}
+ .pupil[data-act=eat]:after{animation:deskBite .65s steps(6) 2}
+ .school-prop.bounce{animation:deskBall .65s ease-out 2}
+ .school-prop.sing{animation:deskTalk .5s steps(4) 2}
+ .school-prop.peek,.school-prop.sip,.pupil[data-act=peek]:after,.pupil[data-act=sip]:after{animation:deskLift .95s steps(7) 1}
+}
+@keyframes deskNod{50%{transform:rotate(3deg) translateY(2%)}}
+@keyframes deskWrite{50%{transform:translate(-.14em,.08em)}}
+@keyframes deskBite{50%{transform:translate(-.17em,-.31em)}}
+@keyframes deskBall{50%{transform:translateY(-23%)}}
+@keyframes deskTalk{50%{transform:translateY(-3%)}}
+@keyframes deskLift{35%,65%{transform:translateY(-.14em)}}
+.school-prop.cover{transform:translateY(3%)}
+
+.place{position:relative;width:100%;border:2px solid #70452f;border-bottom:0;overflow:hidden;border-radius:5px 5px 0 0}
+.place canvas.scenery{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.place>span{display:none}
+.table.town{background:linear-gradient(#f8ae89,#ffe3aa 145px,#9791aa 146px 178px,#5e657a 179px 188px,transparent 188px),repeating-linear-gradient(#d5bdab 0 25px,#baa296 25px 28px);border-color:#534458}
+.table.town .board{background:#37364f;border-color:#f4b469;box-shadow:0 0 0 3px #534458,0 6px #53445877}
+.table.town:before,.table.town:after{background:repeating-linear-gradient(90deg,transparent 0 9px,#776784 9px 15px),repeating-linear-gradient(#776784 0 9px,#ffdc92 9px 16px);border-color:#776784;box-shadow:none}
+.town .place{padding-top:24px;border-color:#534458}
+.town .place>span{display:block;position:absolute;top:2px;left:50%;transform:translateX(-50%);color:white;font-size:13px;line-height:20px;padding:0 10px;white-space:nowrap;border:2px solid #fff1ce;border-radius:3px;font-weight:800}
+.town .card-stack{background:#534458;border-color:#37364f;box-shadow:0 4px #37364f}
+.town .stack-top{background:#ffeed5;box-shadow:inset 0 -3px #eab791}
+
+#classroom .seat{z-index:1}#roomWall{position:absolute;inset:0;width:100%;height:192px;image-rendering:pixelated;pointer-events:none}
+.town #roomWall,.table:not(.town) .scenery,.table:not(.town)::before,.table:not(.town)::after{display:none}
+.table:not(.town) .place{border:0;overflow:visible}
+.table:not(.town) .board{width:55%;min-height:130px}
+.table:not(.town) .seat{padding:0 4%;align-self:end}
+.table:not(.town) .card-stack{border-radius:3px;box-shadow:0 4px #70452f,0 9px 0 -2px #784a3580}
+.table:not(.town) .stack-top{background:#ffd691;border-top:3px solid #fff0bc}
+.table .nameplate{background:#fff9e9;border-color:#966544;padding:4px 7px;margin-top:8px}
+.table .nameplate.mine{background:#fff3af;border-color:#855710}
+.table .seat-heading strong,.table .total-heart{font-size:16px}
+.table .seat-heading:only-child{min-height:23px}
+.table .stack-count{font-size:11px;padding:2px}
+.table .style-tag{display:none}
+.table .heart-chips{display:none}
+#recordTotals{margin:8px 0 14px}
+#controls .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(178px,100%),1fr));gap:8px;overflow:visible;padding:0;scroll-snap-type:none}
+#controls .action{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;transform:none;width:100%;min-width:0;min-height:70px;padding:8px 10px;gap:4px;border:2px solid #d7c8af;border-radius:9px;box-shadow:0 3px #b69d78;background:#fffdf5}
+#controls .action:hover,#controls .action:focus-visible{background:#edfff2;border-color:#39745c}
+#controls .action b{font-size:14px;word-break:keep-all}
+#controls .action span{display:inline;font-size:17px}
+#controls .action strong{white-space:nowrap;font-size:14px}
+#controls .action small{grid-column:1/-1;font-size:12px;color:#41574b;border:0;margin:0;padding:0;line-height:1.35}
+@media(max-width:760px){
+ #roomWall{height:140px}
+ .table:not(.town) .board{width:62%;min-height:95px;padding:5px;border-width:4px}
+ .table:not(.town) .board h2{font-size:14px}
+ .table:not(.town) .board p{font-size:11px}
+ .table:not(.town) .seat{padding:0 3%}
+ #controls .actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #controls .action{padding:6px;gap:3px}
+ #controls .action b,#controls .action strong{font-size:12px}
+ #controls .action small{font-size:11px}
+ .table .seat-heading strong,.table .total-heart{font-size:13px}
+}
+
+#teacher:not([hidden]){display:flex;gap:10px;align-items:center;border:2px solid #c79b56;background:#fff8da;border-radius:9px;padding:7px 10px;margin:8px 0 12px;text-align:left}
+#teacherFace{width:54px;height:58px;flex:none;overflow:hidden;font-size:36px;background:#e3edcf;border-radius:7px}
+#teacherFace img{width:96px;margin:-17px 0 0 -21px;image-rendering:pixelated}
+#teacher b,#bonus{color:#775016;font-size:13px}
+#teacher p{font-size:14px;margin:2px 0;word-break:keep-all}
+#controls .action.request{border-color:#b27826;background:#fff4c6}
+#controls .action.request b:before{content:"★ ";color:#996014}
+
+#invite:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#e3f4eb;border:2px solid #55957d;border-radius:12px;margin:8px 0 12px;text-align:left}
+#invite p{margin:4px 0;font-size:14px;word-break:keep-all}
+#invite small{font-size:12px;color:#32594b}
+#invite button{min-height:44px;padding:9px 12px;border-radius:8px;background:#20544d;color:white;font-size:14px;font-weight:700}
+#invite button:disabled{opacity:.65}
+.bond{display:block;text-align:center;font-size:12px;color:#275647}
+
+.term{background:#fff8dc;color:#354d42;border:1px solid #d7b779;border-radius:10px;padding:9px 12px;margin:9px 0;text-align:center;line-height:1.55;word-break:keep-all}
+.term strong,.term small{display:block}
+.term strong{font-size:14px}
+.term small{font-size:12px}
+#termEvents{white-space:pre-line;margin:5px 0;font-size:13px}
+@media(max-width:760px){
+ .subtitle{display:none}
+ .phase{gap:4px;margin:7px 0;font-size:13px}
+ .badge{padding:6px}
+ #schoolCalendar{font-size:12px}
+ .term{margin:6px 0;padding:6px}
+ .table .stack-top{font-size:11px}
+ .table .stack-icon{font-size:15px}
+ .hand-zone{margin:10px 0}
+}
+</style><script defer src="app/features/avatar/avatar-v4-runtime.js"></script><main><header><h1>🎒 초딩 시뮬레이터</h1><div><button id="sound" aria-pressed="false">소리 끔</button> <button id="help">규칙</button> <button id="restart">새 경기</button></div></header><p class="subtitle">즐거움과 성장, 내 방식으로 행복 100점을 먼저 채워요!</p><div class="phase" id="phase"></div><div class="term"><small id="schoolDates"></small><strong id="schoolCalendar" aria-live="polite"></strong></div><section id="classroom" class="table" aria-label="네 친구의 학교생활"><canvas id="roomWall" width="416" height="96" aria-hidden="true"></canvas><div class="seat north" id="seat1"></div><div class="seat west" id="seat2"></div><div class="board" id="board" aria-live="polite"></div><div class="seat east" id="seat3"></div><div class="seat south" id="seat0"></div></section><section class="hand-zone"><div class="hand-label"><span id="choiceLabel"></span></div><aside id="teacher" hidden><div id="teacherFace" aria-hidden="true">👩‍🏫</div><div><b>선생님의 부탁</b><p id="request"></p><strong id="bonus"></strong></div></aside><aside id="invite" hidden><div><b id="friendName"></b><p id="friendLine"></p><small id="friendHint"></small></div><button id="joinFriend"></button></aside><div id="controls"></div></section><details class="details"><summary>행사 준비 · 본능 확률 · 경기 소식</summary><div class="layout"><aside><div class="panel"><h3>🏆 나의 행사 준비</h3><div id="prep"></div></div><div class="panel"><h3>🎲 이번 페이즈의 본능</h3><div id="habits"></div><p style="font-size:12px">많이 한 행동일수록 자동으로 나올 확률이 높아요.</p></div><div class="panel"><h3>오늘의 소식</h3><div id="log" class="log" aria-live="polite"></div></div></aside></div></details><footer>24일까지 승자가 없으면 가장 행복한 학생이 우승해요. 진행 상황은 이 기기에 자동 저장돼요.</footer></main><dialog id="rules"><h2>행복 100점 먼저 채우기!</h2><div class="help">매일 등교·하교 중 하나는 직접 선택하고, 하나는 본능에 따라 자동으로 행동해요.<br><br>게임·SNS·장난·군것질은 행복 +1 보너스가 붙고, 같은 계열을 반복하면 보상이 줄어요. 같은 계열의 행동은 반복 단계를 공유해요.<br><br>공부·체육·음악·미술·식생활은 지금 행복을 조금 쓰고, 준비 네 칸을 채우면 하루 끝에 큰 보상을 받아요!<br><br>홀수 날 직접 고를 때 친구가 초대해요. 함께하면 둘 다 같은 행동을 하고 행복을 첫 만남 +1, 두 번째 +2, 이후 +3 더 받아요. 아래에서 혼자 선택해도 친밀도는 그대로예요.<br><br>3일 시험은 공부, 6일 운동회는 체육과 식생활, 9일 학예회는 음악과 미술을 봐요. 그날 하교 후 누적 준비 한 칸당 행복 +1(최대 3점), 해당 분야에서 친구와 함께한 적이 있으면 추가 +1이에요. 상장으로 바뀐 칸도 세고 준비는 그대로 남아요.<br><br>짝수 날 직접 고를 때 선생님 부탁을 들어주면 누구나 행복 +3을 받아요. 공부 준비가 2칸일 때 학원에 가면 행복 4점을 써서 두 칸을 채워요. 다른 때는 행복 3점에 한 칸이에요.<br><br>행복 100점을 먼저 채운 학생이 우승해요. 페이즈 행동과 상장 보상이 모두 해결된 직후 판정해요. 행복이 0점이 되면 5점으로 다시 시작해요.</div><button class="primary" id="close">알겠어요!</button></dialog><dialog id="historyDialog"><header><h2 id="historyTitle">선택한 카드</h2><button id="historyClose" aria-label="카드 기록 닫기">✕</button></header><div id="recordTotals"></div><div id="historyCards" class="history-cards"></div></dialog><dialog id="victoryScreen" class="victory-dialog" aria-labelledby="victoryTitle"><section class="victory-card"><div class="victory-medal" aria-hidden="true">🏆</div><p class="victory-eyebrow">초딩 시뮬레이터 · 오늘의 결산</p><h2 id="victoryTitle" tabindex="-1" autofocus>행복 100점!</h2><p id="victoryNames" class="victory-names"></p><div class="victory-stats"><div class="victory-stat"><small>경기 일수</small><b id="victoryDay"></b></div><div class="victory-stat"><small>우승 행복</small><b id="victoryScore"></b></div><div class="victory-stat"><small>내가 가장 많이 한 행동</small><b id="victoryFavorite"></b></div><div class="victory-stat"><small>내가 받은 상장</small><b id="victoryAwards"></b></div></div><p id="victoryPersonal" class="victory-personal"></p><section class="term"><strong>방학식 · 나의 학기 기록</strong><p id="termEvents"></p><small id="termFriends"></small></section><div class="victory-ranking"><h3>🏅 오늘의 행복 순위</h3><ol id="victoryStandings"></ol></div><div class="victory-actions"><button class="primary" id="victoryAgain">🎒 새 경기 시작</button><button id="victoryContinue">교실과 활동 기록 보기</button></div></section></dialog><script src="kidscade-game-sdk.js" data-game-id="trivia_school_survival" data-title="초딩 시뮬레이터" data-shell="false"></script>
 <script>const TARGET=100,FIELDS=['study','sports','music','art','food'];
-const EVENTS={study:['탐구 발표 상장',22],sports:['학교 대항전 우승',24],music:['학교 공연 앙코르',22],art:['내 작품 전시',22],food:['운동회 끝까지 완주',16]};
+const EVENTS={study:['탐구 발표 상장',22],sports:['학교 대항전 우승',22],music:['학교 공연 앙코르',22],art:['내 작품 전시',22],food:['운동회 끝까지 완주',16]};
 const ACTIONS=[
  ['study','수업 집중','school','study',-2,'📚'],['sports','체육 연습','school','sports',-2,'⚽'],['music','악기 연습','school','music',-2,'🎹'],['art','그림 과제','school','art',-2,'🎨'],['milk','학교 우유','school','food',-1,'🥛'],['draw','공책 낙서','school','prank',4,'✏️'],['chat','몰래 수다','school','prank',4,'💬'],['snack','몰래 간식','school','snack',5,'🍪'],['phone','몰래 SNS','school','sns',5,'📱'],
  ['homework','숙제하기','home','study',-2,'📖'],['academy','학원 가기','home','study',-3,'🏫'],['training','공놀이 연습','home','sports',-2,'🏀'],['piano','음악 연습','home','music',-2,'🎵'],['paint','작품 만들기','home','art',-2,'🖌️'],['meal','건강한 집밥','home','food',-1,'🍚'],['pc','PC방 가기','home','game',6,'🎮'],['sns','SNS 보기','home','sns',5,'📱'],['karaoke','노래방 가기','home','prank',5,'🎤'],['mala','마라탕 먹기','home','snack',6,'🍜'],['store','편의점 가기','home','snack',5,'🏪']
 ].map(([id,name,phase,category,base,icon])=>({id,name,phase,category,base,icon,field:FIELDS.includes(category)?category:null}));
 function random(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
-function create(seed=Date.now()){const s={version:3,seed:seed>>>0,day:1,phase:'school',auto:'',students:[],log:[],winner:null};const pools=[[['준호','fun70'],['도윤','fun70']],[['민서','balanced'],['지우','balanced']],[['서윤','growth70'],['하린','growth70']]];const profiles=pools.map(pool=>pool[Math.floor(random(s)*pool.length)]);for(let i=profiles.length-1;i>0;i--){let j=Math.floor(random(s)*(i+1));[profiles[i],profiles[j]]=[profiles[j],profiles[i]]}s.students=[['나','player'],...profiles].map(([name,style])=>({name,style,happy:10,repeat:{},bags:{school:{},home:{}},prep:Object.fromEntries(FIELDS.map(f=>[f,0])),awards:[],last:''}));s.auto=random(s)<.5?'school':'home';return s}
-function value(p,a){const buff=!a.field&&['game','sns','prank','snack'].includes(a.category)?1:0;return a.field?a.base:Math.max(-4,a.base+buff-2*(p.repeat[a.category]||0))}
+function create(seed=Date.now()){const s={version:3,noticeOffset:((seed>>>0)%720),seed:seed>>>0,day:1,phase:'school',auto:'',students:[],log:[],winner:null};const pools=[[['준호','fun70'],['도윤','fun70']],[['민서','balanced'],['지우','balanced']],[['서윤','growth70'],['하린','growth70']]];const profiles=pools.map(pool=>pool[Math.floor(random(s)*pool.length)]);for(let i=profiles.length-1;i>0;i--){let j=Math.floor(random(s)*(i+1));[profiles[i],profiles[j]]=[profiles[j],profiles[i]]}s.students=[['나','player'],...profiles].map(([name,style])=>({name,style,happy:10,repeat:{},bags:{school:{},home:{}},prep:Object.fromEntries(FIELDS.map(f=>[f,0])),awards:[],last:''}));s.auto=random(s)<.5?'school':'home';return s}
+
+const notices=[
+ ['study','homework','내일은 쪽지 시험! 오늘 복습한 내용을 친구들에게 알려 줘요.'],
+ ['sports','training','운동회 계주 선수가 한 명 부족해요. 바통 연습을 도와줄래요?'],
+ ['music','piano','학예회 반주자가 필요해요. 오늘 한 곡 연습해 볼까요?'],
+ ['art','paint','복도에 우리 반 전시회를 열어요. 그림 한 장을 부탁해요!'],
+ ['milk','meal','오늘은 튼튼한 하루 챌린지! 든든하게 먹고 힘을 내요.'],
+ ['draw','karaoke','축제 장기 자랑에 쓸 짧은 만화나 노래를 준비해 봐요!']
+];
+function notice(s){
+ if(!s||s.phase===s.auto||s.day%2!==0)return null;
+ const order=[0,1,2,3,4,5];
+ let n=s.noticeOffset||0;
+ for(let i=5;i>0;i--){
+  const j=n%(i+1);
+  [order[i],order[j]]=[order[j],order[i]];
+  n=Math.floor(n/(i+1));
+ }
+ const index=order[(s.day/2-1)%order.length];
+ const [school,home,line]=notices[index];
+ return {id:s.phase==='school'?school:home,line};
+}
+function prepGain(p,a){
+ return a.id==='academy'&&p.prep.study===2?2:1;
+}
+function value(p,a,s){
+ const immediate=a.field?a.base-(prepGain(p,a)-1):Math.max(-4,a.base+1-2*(p.repeat[a.category]||0));
+ return immediate+(notice(s)?.id===a.id?3:0);
+}
 function draw(s,p){const list=ACTIONS.filter(a=>a.phase===s.phase);const weights=list.map(a=>1+(p.bags[s.phase][a.id]||0));let x=random(s)*weights.reduce((a,b)=>a+b,0);return list.find((a,i)=>(x-=weights[i])<0)||list[0]}
-function chooseCPU(s,p){const list=ACTIONS.filter(a=>a.phase===s.phase);const funRate={fun70:.7,balanced:.5,growth70:.3}[p.style]??.5;const wantsFun=random(s)<funRate;let pool=list.filter(a=>wantsFun?!a.field:!!a.field);if(!pool.length)pool=list;let best=-Infinity,result;for(const a of pool){let score=value(p,a);if(a.field){const steps=Math.max(1,4-(p.prep[a.field]%4));score+=EVENTS[a.field][1]/steps*.9}if(score>best){best=score;result=a}}return result}
-function resolve(s,p,a,automatic){const before=p.happy,raw=value(p,a);p.happy=Math.min(TARGET,Math.max(0,p.happy+raw));const delta=p.happy-before;p.last=a.id;p.bags[a.phase][a.id]=Math.min(8,(p.bags[a.phase][a.id]||0)+1);if(a.field)p.prep[a.field]++;else p.repeat[a.category]=(p.repeat[a.category]||0)+1;s.log.push({name:p.name,text:a.name,delta,automatic,icon:a.icon});return delta}
-function step(s,id){if(s.winner)return [];const start=s.log.length;const action=ACTIONS.find(a=>a.id===id&&a.phase===s.phase);if(s.auto!==s.phase&&!action)throw Error('행동을 선택하세요');for(const p of s.students){const automatic=s.auto===s.phase;const a=automatic?draw(s,p):p.style==='player'?action:chooseCPU(s,p);resolve(s,p,a,automatic)}if(s.phase==='home'){for(const p of s.students){for(const f of FIELDS)if(p.prep[f]>=4){p.prep[f]-=4;const [title,reward]=EVENTS[f];const before=p.happy;p.happy=Math.min(TARGET,p.happy+reward);const actual=p.happy-before;p.awards.push(title);s.log.push({name:p.name,text:title,delta:actual,icon:'🏆',award:true})}for(const c of Object.keys(p.repeat)){const last=ACTIONS.find(a=>a.id===p.last);if(last.category!==c)p.repeat[c]=Math.max(0,p.repeat[c]-.25)}if(p.happy===0){p.happy=5;s.log.push({name:p.name,text:'잠깐 쉬고 다시 시작!',delta:5,icon:'🌤️'})}}}const reached=s.students.filter(p=>p.happy>=TARGET);if(reached.length){s.winner=reached.map(p=>p.name)}else if(s.phase==='home'&&s.day>=24){const high=Math.max(...s.students.map(p=>p.happy));s.winner=s.students.filter(p=>p.happy===high).map(p=>p.name)}else if(s.phase==='school'){s.phase='home'}else{s.day++;s.phase='school';s.auto=random(s)<.5?'school':'home'}const results=s.log.slice(start);for(const e of results){const p=s.students.find(p=>p.name===e.name);if(p){p.history=p.history||[];p.history.push({...e,day:s.phase==='school'&&!s.winner?s.day-1:s.day})}}s.log=s.log.slice(-80);return results}
+function chooseCPU(s,p){const list=ACTIONS.filter(a=>a.phase===s.phase);const funRate={fun70:.7,balanced:.5,growth70:.3}[p.style]??.5;const wantsFun=random(s)<funRate;let pool=list.filter(a=>wantsFun?!a.field:!!a.field);if(!pool.length)pool=list;let best=-Infinity,result;for(const a of pool){let score=value(p,a,s);if(a.field){const steps=Math.max(1,4-(p.prep[a.field]%4)-(prepGain(p,a)-1));score+=EVENTS[a.field][1]/steps*.9}if(score>best){best=score;result=a}}return result}
+
+const outings=[
+ ['art','paint','색연필 좀 빌려줄래? 같이 그림을 완성하자!','저번에 그린 그림에 배경도 그려 보자!'],
+ ['sports','training','운동회 짝이 필요해. 같이 연습할래?','우리 이번엔 기록을 깨 보자!'],
+ ['music','piano','내가 박자를 맞출게. 같이 연주할래?','지난번에 맞춘 곡을 다시 연주하자!'],
+ ['study','homework','어려운 문제가 있어. 같이 풀어 볼래?','우리 이번엔 서로 문제를 내 보자!'],
+ ['snack','store','우리 간식 같이 먹을래?','지난번에 먹은 간식 기억나? 이번엔 내가 고를게!'],
+ ['draw','karaoke','장기 자랑 아이디어를 같이 준비할래?','우리 장기 자랑에 새 아이디어를 더해 보자!']
+];
+function friendship(n){
+ return ['같은 반','친구','친한 친구','단짝'][Math.min(3,n||0)];
+}
+function invitation(s){
+ if(s.winner||s.phase===s.auto||s.day%2===0)return null;
+ const turn=(s.day-1)/2,offset=s.noticeOffset||0;
+ const index=1+(turn+offset)%3,friend=s.students[index];
+ const n=friend.together||0;
+ const favorite={fun70:4,balanced:1,growth70:0}[friend.style]??0;
+ const activity=(favorite+Math.floor(offset/3)+Math.floor(turn/6)*2)%outings.length;
+ const row=outings[activity];
+ return {index,id:row[s.phase==='school'?0:1],bonus:Math.min(3,n+1),
+  line:friend.lastOuting===activity?row[3]:row[2],activity};
+}
+function resolve(s,p,a,automatic,pair=null){const before=p.happy,raw=value(p,a,s)+(pair?.bonus||0);p.happy=Math.min(TARGET,Math.max(0,p.happy+raw));const delta=p.happy-before;p.last=a.id;p.bags[a.phase][a.id]=Math.min(8,(p.bags[a.phase][a.id]||0)+1);if(a.field)p.prep[a.field]+=prepGain(p,a);else p.repeat[a.category]=(p.repeat[a.category]||0)+1;s.log.push({name:p.name,text:a.name,delta,automatic,icon:a.icon,teacher:notice(s)?.id===a.id,...(pair?{partner:pair.name,sharedBonus:pair.bonus}:{})});return delta}
+
+const calendar=[
+ {day:3,title:'쪽지 시험',icon:'📝',fields:['study'],goal:'공부',result:'문제를 풀었어요'},
+ {day:6,title:'운동회',icon:'🏃',fields:['sports','food'],goal:'체육·식생활',result:'계주를 완주했어요'},
+ {day:9,title:'학예회',icon:'🎭',fields:['music','art'],goal:'음악·미술',result:'공연과 전시를 마쳤어요'}
+];
+function schoolScore(p,event,current){
+ let effort=0;
+ for(const f of event.fields){
+  effort+=p.prep[f]+4*p.awards.filter(title=>title===EVENTS[f][0]).length;
+ }
+ const shared=[...(p.history||[]),current].find(e=>e?.partner&&
+  event.fields.includes(ACTIONS.find(a=>a.name===e.text)?.field));
+ const partner=shared?.partner||'';
+ return {effort,partner,points:Math.min(3,effort)+(partner?1:0)};
+}
+function finishSchoolEvent(s,start){
+ const event=calendar.find(e=>e.day===s.day);
+ if(!event)return;
+ s.students.forEach((p,i)=>{
+  const {effort,partner,points}=schoolScore(p,event,s.log[start+i]);
+  const delta=Math.min(points,TARGET-p.happy);
+  p.happy+=delta;
+  s.log.push({name:p.name,text:event.title,icon:event.icon,delta,award:true,
+   schoolDay:event.day,effort,teammate:partner});
+ });
+}
+function step(s,id,join=false){if(s.winner)return [];const start=s.log.length;const action=ACTIONS.find(a=>a.id===id&&a.phase===s.phase);if(s.auto!==s.phase&&!action)throw Error('행동을 선택하세요');
+const offer=join?invitation(s):null;
+if(join&&(!offer||offer.id!==id))throw Error('지금은 함께할 수 없는 행동이에요');
+const friend=offer&&s.students[offer.index];
+if(friend){
+ friend.together=(friend.together||0)+1;
+ friend.lastOuting=offer.activity;
+}
+for(const p of s.students){
+ const automatic=s.auto===s.phase;
+ const a=automatic?draw(s,p):p===s.students[0]||p===friend?action:chooseCPU(s,p);
+ const partner=friend&&(p===friend?s.students[0]:p===s.students[0]?friend:null);
+ resolve(s,p,a,automatic,partner?{name:partner.name,bonus:offer.bonus}:null);
+}if(s.phase==='home'){for(const p of s.students){for(const f of FIELDS)if(p.prep[f]>=4){p.prep[f]-=4;const [title,reward]=EVENTS[f];const before=p.happy;p.happy=Math.min(TARGET,p.happy+reward);const actual=p.happy-before;p.awards.push(title);s.log.push({name:p.name,text:title,delta:actual,icon:'🏆',award:true})}for(const c of Object.keys(p.repeat)){const last=ACTIONS.find(a=>a.id===p.last);if(last.category!==c)p.repeat[c]=Math.max(0,p.repeat[c]-.25)}if(p.happy===0){p.happy=5;s.log.push({name:p.name,text:'잠깐 쉬고 다시 시작!',delta:5,icon:'🌤️'})}}finishSchoolEvent(s,start)}const reached=s.students.filter(p=>p.happy>=TARGET);if(reached.length){s.winner=reached.map(p=>p.name)}else if(s.phase==='home'&&s.day>=24){const high=Math.max(...s.students.map(p=>p.happy));s.winner=s.students.filter(p=>p.happy===high).map(p=>p.name)}else if(s.phase==='school'){s.phase='home'}else{s.day++;s.phase='school';s.auto=random(s)<.5?'school':'home'}const results=s.log.slice(start);for(const e of results){const p=s.students.find(p=>p.name===e.name);if(p){p.history=p.history||[];p.history.push({...e,day:s.phase==='school'&&!s.winner?s.day-1:s.day})}}s.log=s.log.slice(-80);return results}
 if(typeof module!=='undefined')module.exports={ACTIONS,EVENTS,FIELDS,TARGET,create,value,draw,chooseCPU,step};
 </script><script>
 const $=id=>document.getElementById(id),KEY='kidscade-school-happiness-v3',labels={study:'공부',sports:'체육',music:'음악',art:'미술',food:'식생활'},styles={fun70:'즐거움 70% · 성장 30%',balanced:'즐거움 50% · 성장 50%',growth70:'즐거움 30% · 성장 70%',player:'내 학생'};
 const meals=['잡곡밥 · 달걀찜 · 시금치나물','생선구이 · 밥 · 브로콜리','두부조림 · 미역국 · 밥','닭고기 채소볶음 · 밥'];let state,last=[],showResult=false,victoryShownKey='';try{state=JSON.parse(localStorage.getItem(KEY));if(state?.version!==3||!Array.isArray(state.students)||state.students.length!==4)state=null}catch{}state=state||create();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
-function render(){const p=state.students[0];renderSeats();$('phase').innerHTML=`<span class="badge">${state.day}일째</span><span class="badge">${state.phase==='school'?'🏫 등교':'🏠 하교'} 페이즈</span><span class="badge">오늘 자동: ${state.auto==='school'?'등교':'하교'}</span>`;$('prep').innerHTML=FIELDS.map(f=>`<div class="prep"><span>${labels[f]}</span><strong>${'●'.repeat(p.prep[f])}${'○'.repeat(4-p.prep[f])}</strong></div>`).join('')+`<small>네 칸 완성 → 하루 끝 행복 +16~24</small>`;const options=ACTIONS.filter(a=>a.phase===state.phase),total=options.reduce((sum,a)=>sum+1+(p.bags[state.phase][a.id]||0),0);$('habits').innerHTML=options.map(a=>`<span class="habit">${a.icon} ${a.name} ${Math.round((1+(p.bags[state.phase][a.id]||0))/total*100)}%</span>`).join('');$('log').innerHTML=state.log.slice(-12).reverse().map(e=>`<div class="entry">${e.icon} <b>${e.name}</b> ${e.text} <strong class="${e.delta>=0?'positive':'negative'}">${e.delta>0?'+':''}${e.delta}</strong>${e.automatic?' · 본능 행동':''}</div>`).join('');
+
+const destinations={
+ homework:['내 방','#4a89b0'],academy:['학원','#386386'],training:['동네 운동장','#307d5d'],
+ piano:['음악학원','#764882'],paint:['미술학원','#ba5643'],meal:['우리 집','#996141'],
+ pc:['PC방','#493b8c'],sns:['내 방','#4a89b0'],karaoke:['노래방','#a43770'],
+ mala:['마라탕집','#aa3d33'],store:['편의점','#21776d']
+};
+function currentScene(){
+ const event=showResult&&last.find(e=>e.name==='나');
+ const action=ACTIONS.find(a=>a.name===event?.text);
+ return {phase:action?.phase||state.phase,day:action?historyOf(state.students[0]).at(-1)?.day||state.day:state.day};
+}
+function paintPlace(canvas,id){
+ const c=canvas.getContext('2d');
+ const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+ const dark='#393752',cream='#fff1ce',glass='#82b7c8',leaf='#48876d';
+ const spot=destinations[id],accent=spot?.[1]||'#367780';
+ const night=['pc','karaoke'].includes(id);
+ function pot(x,y){
+  rect(x+2,y,8,7,'#a64e39');rect(x,y,12,2,'#e99053');
+  rect(x+5,y-10,2,10,leaf);rect(x,y-8,6,4,leaf);rect(x+6,y-12,6,6,'#69ab69');
+ }
+ function books(x,y){
+  rect(x,y,20,2,dark);
+  for(let k=0;k<5;k++)rect(x+2+k*3,y-7-k%3,3,7+k%3,['#ea8265',glass,cream,leaf,'#e8b454'][k]);
+ }
+ rect(0,0,112,72,night?'#574274':'#ffcc9c');
+ rect(0,58,112,14,'#d39c76');
+ if(id==='class'||['homework','sns','meal'].includes(id)){
+  rect(0,0,112,57,'#f9dfad');rect(0,42,112,15,'#87a88f');rect(0,41,112,2,'#735244');
+  rect(5,5,34,31,'#875837');rect(7,7,30,27,id==='class'?'#88d6ed':'#ffb785');
+  rect(8,28,28,6,leaf);rect(12,24,9,6,'#89bd71');rect(21,7,2,27,cream);rect(7,18,30,2,cream);
+  rect(3,35,38,3,'#bb7544');pot(10,31);
+  rect(76,7,31,46,'#8f583f');rect(78,9,27,42,'#ba7953');
+  books(81,22);books(81,36);rect(78,39,27,12,'#e7a562');rect(90,42,4,2,dark);
+  if(id==='meal'){rect(77,8,29,44,cream);rect(77,21,29,2,dark);rect(80,26,2,9,dark);rect(95,12,5,5,'#de6256')}
+  return;
+ }
+ if(!spot||id==='training'){
+  for(let j=0;j<8;j++){
+   const x=j*15,y=12+(j*17)%19;
+   rect(x,y,14,40,'#aa8291');for(let n=0;n<3;n++)rect(x+2+n*4,y+4,2,5,cream);
+   rect(x,40,16,15,leaf);rect(x+2,36,11,8,'#74ab62');
+  }
+  rect(0,54,112,18,'#e8b772');rect(0,61,112,2,cream);
+  if(id==='training'){rect(12,20,3,39,dark);rect(5,16,22,16,cream);rect(10,28,14,2,'#ce4e30');rect(13,30,8,5,'#efdec0')}
+  else{rect(80,30,2,30,dark);rect(71,31,21,7,accent);rect(75,40,20,6,'#a64e39')}
+  return;
+ }
+ rect(3,6,106,52,dark);rect(5,8,102,48,night?'#392d63':cream);
+ for(const x of [9,75]){
+  rect(x,19,28,33,dark);rect(x+2,21,24,28,night?'#24557b':glass);
+  rect(x+4,22,3,14,'#ffffff66');rect(x+13,21,2,28,dark);
+  if(id==='store')for(let j=0;j<3;j++)books(x+4,31+j*9);
+  if(id==='piano')for(let j=0;j<7;j++){rect(x+3*j+3,32,2,11,cream);if(j%3)rect(x+3*j+4,32,2,5,dark)}
+  if(id==='paint')for(let j=0;j<3;j++)rect(x+4+j*7,30-j*2,6,13,['#e56558','#f3c65b',leaf][j]);
+  if(id==='academy'){books(x+4,33);books(x+4,46)}
+  if(id==='mala'){rect(x+10,16,2,10,dark);rect(x+5,23,13,15,'#ed5540');rect(x+8,24,3,12,'#ffba58')}
+  if(id==='karaoke'){
+   rect(x+3,23,12,24,dark);
+   for(const y of [25,36]){rect(x+5,y,8,8,'#dc81da');rect(x+7,y+2,4,4,dark)}
+   rect(x+19,25,2,10,cream);rect(x+19,25,5,3,cream);rect(x+16,33,5,4,cream);
+  }
+  if(id==='pc'){rect(x+3,24,22,14,dark);rect(x+5,26,18,10,'#54dcec');rect(x+11,38,6,5,dark)}
+ }
+ for(let j=0;j<14;j++)rect(j*8,5,8,12+j%2*2,j%2?accent:night?'#c9affe':cream);
+ pot(4,53);pot(94,53);
+}
+function renderPlaces(phase){
+ const town=phase==='home';
+ $('classroom').classList.toggle('town',town);
+ state.students.forEach((p,i)=>{
+  const e=showResult&&last.find(item=>item.name===p.name);
+  const id=town?ACTIONS.find(a=>a.name===e?.text)?.id:'class';
+  const place=$('seat'+i).querySelector('.place');
+  if(town)paintPlace(place.querySelector('canvas'),id);
+  if(town){
+   const [name,color]=destinations[id]||['우리 동네','#367780'];
+   const sign=place.querySelector('span');
+   sign.textContent=name;sign.style.background=color;
+  }
+ });
+}
+
+function drawClassroom(canvas){
+ const c=canvas.getContext('2d');
+ const r=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+ const wood='#865135',gold='#d1915e',cream='#fff5d9',ink='#473648',pine='#387964';
+ r(0,0,416,96,'#ffebbb');r(0,0,416,4,'#d6aa7a');
+ r(0,59,416,34,'#7ba891');r(0,57,416,3,'#597462');
+ for(let i=0;i<416;i+=12)r(i,60,1,30,'#689983');
+ r(0,89,416,7,'#674638');r(0,90,416,3,gold);
+ // West windows and schoolyard
+ r(4,8,77,62,wood);r(6,10,73,58,cream);
+ r(8,12,69,54,'#8ed7ed');
+ for(const x of [10,41]){r(x,23,22,3,cream);r(x+5,20,11,4,cream)}
+ r(17,43,52,23,'#e9b684');r(15,40,56,4,'#b4654a');
+ for(let x=20;x<68;x+=8)r(x,47,5,7,'#698aa0');
+ for(let x=8;x<74;x+=6){
+  const y=50+Math.round(6*Math.sin(x/7));
+  r(x,y,6,66-y,'#639754');r(x,y,6,4,'#9ac867');
+ }
+ for(let x=23;x<77;x+=18)r(x,12,3,54,cream);
+ r(8,32,69,3,cream);r(2,68,81,4,gold);r(2,72,81,2,wood);
+ for(let i=0;i<4;i++)r(5+i*3,8,3,49-i*4,i%2?'#45948d':'#71b4a2');
+ r(4,54,9,3,'#ffcd61');r(5,57,6,11,'#45948d');
+ // Bookshelves, class notices and a clock
+ r(343,47,69,41,wood);r(345,49,65,37,'#603e39');
+ for(let row=0;row<2;row++){
+  const y=65+row*18;r(345,y,65,2,gold);
+  for(let j=0;j<15;j++){
+   const x=347+j*4,h=9+(j*7+row)%6;
+   r(x,y-h,3,h,[cream,'#e5896b','#88c0d8','#83b491','#f3bd5f'][(j+row)%5]);r(x,y-h+2,3,1,wood);
+  }
+ }
+ r(360,9,50,32,wood);r(362,11,46,28,'#cf9059');
+ for(let i=0;i<3;i++){
+  const x=365+i*14,y=14+i%2*4;r(x,y,12,17,[cream,'#ffdc81','#b3dfcc'][i]);
+  r(x+5,y,2,2,'#b84642');for(let j=0;j<3;j++)r(x+2,y+5+j*3,8-j,1,'#957563');
+ }
+ for(const [radius,color] of [[11,ink],[9,cream]]){
+  for(let y=-radius;y<=radius;y++){const w=Math.floor(Math.sqrt(radius*radius-y*y));r(343-w,21+y,w*2+1,1,color)}
+ }
+ r(342,14,2,9,ink);r(343,21,6,2,ink);
+ for(const x of [54,381]){
+  const y=x===54?68:47;
+  r(x,y-9,12,9,'#b9543c');r(x-1,y-10,14,3,'#e68856');r(x+5,y-21,2,11,pine);
+  r(x-3,y-18,9,5,pine);r(x+7,y-22,8,7,'#64a049');r(x+1,y-25,5,6,'#8eb94c');
+ }
+}
+
+function choiceButton(p,a){
+ const gain=value(p,a,state),place=destinations[a.id]?.[0];
+ let detail=place||'바로 즐기기';
+ if(a.field){
+  const progress=p.prep[a.field]+prepGain(p,a);
+  detail=progress>4?'오늘 밤 +'+EVENTS[a.field][1]+' · 다음 1/4':labels[a.field]+' '+progress+'/4 · '+(progress===4?'오늘 밤 ':'완성 시 ')+'+'+EVENTS[a.field][1];
+ }else if(value(p,a)<a.base+1)detail='반복으로 행복 감소';
+ return `<button class="action${notice(state)?.id===a.id?" request":""}" data-action="${a.id}"><b><span aria-hidden="true">${a.icon}</span> ${a.name}</b><strong class="${gain<0?'negative':'positive'}">♥ ${signed(gain)}</strong><small>${detail}</small></button>`;
+}
+
+
+
+function eventSummary(e){
+ return e.text+' · 준비 '+e.effort+'칸'+(e.teammate?' · 협력 친구 '+e.teammate:'')+' · ♥ +'+e.delta;
+}
+function showCalendar(){
+ const box=$('schoolCalendar'),me=state.students[0];
+ const result=showResult&&last.find(e=>e.name===me.name&&e.schoolDay);
+ const next=calendar.find(e=>e.day>=state.day);
+ $('schoolDates').textContent=calendar.map(e=>e.day+'일 '+e.title).join('　')+'　경기 종료 시 방학식';
+ if(result){
+  const event=calendar.find(e=>e.day===result.schoolDay);
+  box.textContent=event.icon+' '+event.result+'! '+eventSummary(result);
+ }else if(!state.winner&&next){
+  const score=schoolScore(me,next);
+  box.textContent=next.icon+' '+(state.day===next.day?'오늘 하교 후':next.day+'일째')+' '+next.title+
+   ' · '+next.goal+' '+Math.min(3,score.effort)+'/3칸 · 협력 '+(score.partner?'완료':'0/1')+' · 예상 ♥ +'+score.points;
+ }else box.textContent=state.winner?'방학식 · 이번 학기를 마쳤어요!':'세 행사를 마쳤어요. 행복 100점까지 도전해 봐요!';
+}
+function reportTerm(){
+ const h=historyOf(state.students[0]),events=h.filter(e=>e.schoolDay);
+ const friends=state.students.slice(1).filter(p=>p.together).sort((a,b)=>b.together-a.together);
+ $('termEvents').textContent=events.map(e=>e.icon+' '+eventSummary(e)).join('\n')||'기록된 학교 행사가 없어요.';
+ $('termFriends').textContent=friends.length?'함께한 친구들 · '+friends.map(p=>p.name+' '+p.together+'회').join(' / '):'이번 학기는 혼자서 도전했어요.';
+}
+function showInvitation(){
+ const box=$('invite'),offer=invitation(state);
+ box.hidden=showResult||!offer;
+ if(box.hidden)return;
+ const friend=state.students[offer.index],a=ACTIONS.find(a=>a.id===offer.id);
+ const btn=$('joinFriend'),total=value(state.students[0],a,state)+offer.bonus;
+ $('friendName').textContent=friend.name+' · '+friendship(friend.together);
+ $('friendLine').textContent=offer.line;
+ $('friendHint').textContent='둘 다 행복 +'+offer.bonus+' 포함 · 아래에서 혼자 골라도 돼요';
+ btn.disabled=false;
+ btn.textContent='함께 '+a.name+'  ♥ '+signed(total);
+ btn.onclick=()=>play(a.id,true);
+}
+function showTeacher(){
+ const box=$('teacher'),task=notice(state);
+ box.hidden=showResult||!!state.winner||!task;
+ if(box.hidden)return;
+ const a=ACTIONS.find(a=>a.id===task.id);
+ $('request').textContent=task.line;
+ $('bonus').textContent=a.name+' 선택 시 행복 +3 · 버튼 수치에 포함';
+}
+function teacherFace(){
+ const v=window.KidscadeAvatarV4;
+ if(!v?.ready)return;
+ const src=v.frame('211300100','wave',.4);
+ if(src){const img=new Image();img.alt='';img.src=src;$('teacherFace').replaceChildren(img)}
+}
+function render(){const scene=currentScene(),p=state.students[0];renderSeats();renderPlaces(scene.phase);showTeacher();showInvitation();showCalendar();
+ $('choiceLabel').textContent=state.winner?'경기 종료':showResult?'책상을 눌러 친구의 기록을 확인해 봐요':state.auto===state.phase?'습관에 따라 정해지는 시간':'행동 고르기 · ♥는 지금, 준비 보상은 하루 끝에';
+ paintPupils();$('phase').innerHTML=`<span class="badge">${scene.day}일째</span><span class="badge">${scene.phase==='school'?'🏫 등교':'🏠 하교'} 페이즈</span><span class="badge">${showResult?(last[0]?.automatic?"본능 행동 결과":"직접 선택 결과"):("오늘 자동 "+(state.auto==="school"?"등교":"하교"))}</span>`;$('prep').innerHTML=FIELDS.map(f=>`<div class="prep"><span>${labels[f]}</span><strong>${'●'.repeat(p.prep[f])}${'○'.repeat(4-p.prep[f])}</strong></div>`).join('')+`<small>네 칸 완성 → 하루 끝 행복 +16~22</small>`;const options=ACTIONS.filter(a=>a.phase===state.phase),total=options.reduce((sum,a)=>sum+1+(p.bags[state.phase][a.id]||0),0);$('habits').innerHTML=options.map(a=>`<span class="habit">${a.icon} ${a.name} ${Math.round((1+(p.bags[state.phase][a.id]||0))/total*100)}%</span>`).join('');$('log').innerHTML=state.log.slice(-12).reverse().map(e=>`<div class="entry">${e.icon} <b>${e.name}</b> ${e.text} <strong class="${e.delta>=0?'positive':'negative'}">${e.delta>0?'+':''}${e.delta}</strong>${e.automatic?' · 본능 행동':''}</div>`).join('');
 if(state.winner){$('board').innerHTML=`<div class="emoji">🏆</div><h2>${state.winner.join(' · ')} 우승!</h2><p>${state.day}일 동안의 행복 경쟁이 끝났어요.</p><p>나의 기록: 행복 ${p.happy} · 행사 ${p.awards.length}회</p>`;$('controls').innerHTML='<button class="primary" id="again">다른 친구들과 다시 하기</button>';$('again').onclick=reset;presentVictory();return}
-if(showResult){const mine=last.filter(e=>e.name==='나');$('board').innerHTML=`<div class="emoji">${mine.at(-1)?.icon||'🎒'}</div><h2>${mine.map(e=>e.text==='건강한 집밥'?meals[(state.day-1)%meals.length]:e.text).join(' · ')}</h2><p>${mine.map(e=>`행복 ${e.delta>0?'+':''}${e.delta}`).join(' / ')}</p><p>${last.some(e=>e.award)?'준비한 노력이 큰 행복으로 돌아왔어요!':'다른 친구들의 소식도 확인해 보세요.'}</p>`;$('controls').innerHTML='<button class="primary" id="next">다음 페이즈로 →</button>';$('next').onclick=()=>{showResult=false;render()};return}
-const automatic=state.auto===state.phase;$('board').innerHTML=`<div class="emoji">${automatic?'🎲':state.phase==='school'?'🏫':'🏠'}</div><h2>${automatic?'초딩의 본능에 따라 움직입니다!':'지금 무엇을 할까?'}</h2><p>${automatic?'내가 쌓은 습관에서 행동 하나가 나와요.':'행복을 바로 얻거나, 큰 보상을 준비해 보세요.'}</p>`;
-if(automatic){$('controls').innerHTML='<button class="primary" id="auto">🎲 본능 행동 확인하기</button>';$('auto').onclick=()=>play()}else{$('controls').innerHTML=`<div class="actions">${options.map(a=>`<button class="action" data-action="${a.id}"><em class="card-corner">${a.icon}</em><span>${a.icon}</span><b>${a.name}</b><small>♥ ${value(p,a)>0?'+':''}${value(p,a)}${a.field?' · '+labels[a.field]+' 준비 +1':''}</small></button>`).join('')}</div>`;document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>play(b.dataset.action))}}
+if(showResult){const mine=last.filter(e=>e.name==='나');$('board').innerHTML=`<div class="emoji">${mine.at(-1)?.icon||'🎒'}</div><h2>${mine.filter(e=>!e.schoolDay).map(e=>e.text==='건강한 집밥'?meals[(scene.day-1)%meals.length]:e.text).join(' · ')}</h2><p>${mine.filter(e=>!e.schoolDay).map(e=>`행복 ${e.delta>0?'+':''}${e.delta}`).join(' / ')}</p><p>${mine[0]?.partner?mine[0].partner+' · 함께 성공! 우정 보너스 +'+mine[0].sharedBonus+' 포함':mine.some(e=>e.teacher)?'선생님 부탁 성공! 행복 +3이 포함됐어요.':last.some(e=>e.award&&!e.schoolDay)?'준비한 노력이 큰 행복으로 돌아왔어요!':'다른 친구들의 소식도 확인해 보세요.'}</p>`;$('controls').innerHTML='<button class="primary" id="next">다음 페이즈로 →</button>';$('next').onclick=()=>{showResult=false;render()};return}
+const automatic=state.auto===state.phase;$('board').innerHTML=`<div class="emoji">${automatic?'🎲':state.phase==='school'?'🏫':'🏠'}</div><h2>${automatic?'초딩의 본능에 따라 움직입니다!':state.phase==='home'?'방과 후, 어디로 갈까?':'교실에서 무엇을 할까?'}</h2><p>${automatic?'내가 쌓은 습관에서 행동 하나가 나와요.':'행복을 바로 얻거나, 큰 보상을 준비해 보세요.'}</p>`;
+if(automatic){$('controls').innerHTML='<button class="primary" id="auto">🎲 본능 행동 확인하기</button>';$('auto').onclick=()=>play()}else{$('controls').innerHTML=`<div class="actions">${options.map(a=>choiceButton(p,a)).join('')}</div>`;document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>play(b.dataset.action))}}
 let dealing=false,animationEpoch=0,soundOn=false,audioContext=null;
 const reduceMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,reduceMotion()?0:ms));
@@ -39,21 +457,106 @@ function sound(kind){if(!soundOn)return;try{audioContext=audioContext||new(windo
 function effectCard(e){const el=document.createElement('div');el.className='flying-card';const icon=document.createElement('span'),name=document.createElement('b'),delta=document.createElement('small');icon.textContent=e.icon;name.textContent=e.text;delta.textContent='♥ '+signed(e.delta);el.append(icon,name,delta);document.body.append(el);return el}
 async function deal(e,origin,epoch){if(epoch!==animationEpoch)return;const i=state.students.findIndex(p=>p.name===e.name),seat=$('seat'+i),target=seat.querySelector('.card-stack');if(!target)return;const to=target.getBoundingClientRect(),from=origin||$('board').getBoundingClientRect(),el=effectCard(e);el.style.left=(from.left+from.width/2-52)+'px';el.style.top=(from.top+from.height/2-68)+'px';if(e.automatic){el.classList.add('card-back');await pause(180);if(epoch!==animationEpoch){el.remove();return}el.classList.remove('card-back');el.classList.add('card-reveal');await pause(160)}
 if(el.animate&&!reduceMotion()){const animation=el.animate([{transform:'translate(0,0) rotate(-8deg) scale(1.1)',opacity:1},{transform:`translate(${to.left-from.left-from.width/2+52}px,${to.top-from.top-from.height/2+68}px) rotate(0deg) scale(.8)`,opacity:1}],{duration:260,easing:'cubic-bezier(.22,.8,.3,1)',fill:'forwards'});try{await animation.finished}catch{}}else await pause(0);el.remove();if(epoch!==animationEpoch)return;target.classList.add('card-land');setTimeout(()=>target.classList.remove('card-land'),350);const heart=document.createElement('div');heart.className='floating-heart '+(e.delta<0?'heart-loss':'');heart.textContent='♥ '+signed(e.delta);seat.append(heart);setTimeout(()=>heart.remove(),1000);sound(e.delta<0?'loss':'gain')}
-async function celebrate(e,epoch){if(epoch!==animationEpoch)return;const banner=document.createElement('div');banner.className='award-banner';const title=document.createElement('strong'),sub=document.createElement('span');title.textContent='🏆 '+e.name+' · '+e.text;sub.textContent='행복 +'+e.delta+'!';banner.append(title,sub);document.body.append(banner);sound('award');if(!reduceMotion())for(let n=0;n<22;n++){const c=document.createElement('i');c.className='confetti';c.style.setProperty('--x',((n*47)%100)+'vw');c.style.setProperty('--r',(n*37)+'deg');c.style.background=['#ffcc58','#ee7792','#77c9b2','#fdf8e6'][n%4];c.style.animationDelay=(n%5)*35+'ms';banner.append(c)}await pause(750);banner.remove()}
-async function play(id){if(dealing||state.winner)return;dealing=true;const epoch=++animationEpoch,selected=id?document.querySelector('[data-action="'+id+'"]'):null,origin=selected?.getBoundingClientRect(),day=state.day;state.students.forEach(p=>{if(!p.history)p.history=state.log.filter(e=>e.name===p.name).map(e=>({...e}))});last=step(state,id);state.students.forEach(p=>{const count=last.filter(e=>e.name===p.name).length;if(count)(p.history||[]).slice(-count).forEach(e=>e.day=day)});showResult=true;save();document.querySelectorAll('#controls button').forEach(b=>b.disabled=true);$('board').innerHTML='<div class="emoji dealing-symbol">🎴</div><h2>카드를 공개합니다!</h2><p>친구들은 어떤 행동을 골랐을까요?</p>';try{for(const e of last.filter(e=>!e.award)){if(epoch!==animationEpoch)return;await deal(e,e.name==='나'?origin:null,epoch)}for(const e of last.filter(e=>e.award)){if(epoch!==animationEpoch)return;await celebrate(e,epoch)}if(epoch!==animationEpoch)return;render();state.students.forEach((p,i)=>{const delta=last.filter(e=>e.name===p.name).reduce((sum,e)=>sum+e.delta,0),heart=document.createElement('div');heart.className='floating-heart '+(delta<0?'heart-loss':'');heart.textContent='♥ '+signed(delta);$('seat'+i).append(heart);setTimeout(()=>heart.remove(),1000)});$('board').classList.add('pop');if(state.winner){sound('award');$('board').classList.add('winner-glow')}}finally{if(epoch===animationEpoch)dealing=false}}
+async function celebrate(e,epoch){if(epoch!==animationEpoch)return;const banner=document.createElement('div');banner.className='award-banner';const title=document.createElement('strong'),sub=document.createElement('span');title.textContent=(e.schoolDay?e.icon+' ':'🏆 ')+e.name+' · '+e.text;sub.textContent='행복 +'+e.delta+'!';banner.append(title,sub);document.body.append(banner);sound('award');if(!reduceMotion())for(let n=0;n<22;n++){const c=document.createElement('i');c.className='confetti';c.style.setProperty('--x',((n*47)%100)+'vw');c.style.setProperty('--r',(n*37)+'deg');c.style.background=['#ffcc58','#ee7792','#77c9b2','#fdf8e6'][n%4];c.style.animationDelay=(n%5)*35+'ms';banner.append(c)}await pause(750);banner.remove()}
+async function play(id,join=false){if(dealing||state.winner)return;dealing=true;const epoch=++animationEpoch,selected=join?$("joinFriend"):id?document.querySelector('[data-action="'+id+'"]'):null,origin=selected?.getBoundingClientRect(),day=state.day;state.students.forEach(p=>{if(!p.history)p.history=state.log.filter(e=>e.name===p.name).map(e=>({...e}))});$('joinFriend').disabled=true;last=step(state,id,join);state.students.forEach(p=>{const count=last.filter(e=>e.name===p.name).length;if(count)(p.history||[]).slice(-count).forEach(e=>e.day=day)});showResult=true;save();document.querySelectorAll('#controls button').forEach(b=>b.disabled=true);$('board').innerHTML='<div class="emoji dealing-symbol">🎴</div><h2>카드를 공개합니다!</h2><p>친구들은 어떤 행동을 골랐을까요?</p>';try{for(const e of last.filter(e=>!e.award)){if(epoch!==animationEpoch)return;await deal(e,e.name==='나'?origin:null,epoch)}for(const e of last.filter(e=>e.award&&(!e.schoolDay||e.name==='나'))){if(epoch!==animationEpoch)return;await celebrate(e,epoch)}if(epoch!==animationEpoch)return;render();if(!state.winner&&$('schoolCalendar').getBoundingClientRect().top<0)$('schoolCalendar').scrollIntoView({block:'start'});state.students.forEach((p,i)=>{const delta=last.filter(e=>e.name===p.name).reduce((sum,e)=>sum+e.delta,0),heart=document.createElement('div');heart.className='floating-heart '+(delta<0?'heart-loss':'');heart.textContent='♥ '+signed(delta);$('seat'+i).append(heart);setTimeout(()=>heart.remove(),1000)});$('board').classList.add('pop');if(state.winner){sound('award');$('board').classList.add('winner-glow')}}finally{if(epoch===animationEpoch)dealing=false}}
 
 function reset(){animationEpoch++;dealing=false;if($('victoryScreen').open)$('victoryScreen').close();document.querySelectorAll('.flying-card,.award-banner,.floating-heart,.confetti').forEach(e=>e.remove());victoryShownKey='';state=create();showResult=false;last=[];save();render()}
 
-const categoryLabels={study:'공부',sports:'체육',music:'음악',art:'미술',food:'식생활',game:'게임',sns:'SNS',prank:'장난·놀이',snack:'군것질',recovery:'회복'};
-function historyOf(p){return p.history||state.log.filter(e=>e.name===p.name)}function presentVictory(){const key=state.day+'|'+state.winner.join('|');if(victoryShownKey===key)return;victoryShownKey=key;if(state.winner.includes('나')){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}const champs=state.students.filter(p=>state.winner.includes(p.name)),champ=champs[0],all=historyOf(champ).filter(e=>!e.award),counts={};for(const e of all)counts[e.text]=(counts[e.text]||0)+1;const favorite=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0]?.[0]||'아직 없음';$('victoryTitle').textContent=champs.length>1?'공동 우승!':champ.name==='나'?'우승! 행복왕은 바로 너!':champ.name+'의 우승!';$('victoryNames').textContent=champs.length>1?champs.map(p=>p.name).join(' · ')+'가 같은 페이즈에서 100점에 도달했어요!':champ.happy+'점으로 행복 100점을 먼저 채웠어요!';$('victoryDay').textContent=state.day+'일째';$('victoryScore').textContent=champ.happy+'/100 ♥';$('victoryFavorite').textContent=favorite;$('victoryAwards').textContent=champ.awards.length+'개';const me=state.students[0],rank=1+state.students.filter(p=>p.happy>me.happy).length;$('victoryPersonal').textContent='나의 결과: '+rank+'위 · 행복 '+me.happy+'/100 · 상장 '+me.awards.length+'개';const ranked=state.students.slice().sort((a,b)=>b.happy-a.happy);$('victoryStandings').innerHTML=ranked.map((p,i)=>'<li class="'+(state.winner.includes(p.name)?'is-champ':'')+'"><span>'+(i+1)+'위 · '+p.name+(state.winner.includes(p.name)?' 🏆':'')+'</span><b>♥ '+p.happy+'/100</b></li>').join('');const dlg=$('victoryScreen');if(!dlg.open)dlg.showModal();if(!reduceMotion()){for(let i=0;i<36;i++){const bit=document.createElement('i');bit.className='confetti';bit.style.setProperty('--x',((i*37)%100)+'vw');bit.style.setProperty('--r',(i*53)+'deg');bit.style.animationDelay=(i%9)*45+'ms';bit.style.background=['#ffcc58','#ee7792','#77c9b2','#fdf8e6'][i%4];dlg.append(bit)}}$('victoryAgain').focus({preventScroll:true})}
-function categoryOf(e){const a=ACTIONS.find(a=>a.name===e.text);if(a)return a.category;const f=FIELDS.find(f=>EVENTS[f][0]===e.text);return f||'recovery'}
+const categoryLabels={calendar:'학교 행사',study:'공부',sports:'체육',music:'음악',art:'미술',food:'식생활',game:'게임',sns:'SNS',prank:'장난·놀이',snack:'군것질',recovery:'회복'};
+function historyOf(p){return p.history||state.log.filter(e=>e.name===p.name)}function presentVictory(){const key=state.day+'|'+state.winner.join('|');if(victoryShownKey===key)return;victoryShownKey=key;reportTerm();if(state.winner.includes('나')){try{window.KidscadeGame?.milestone?.('wardrobe_goal',{completed:true});}catch(_){}}const champs=state.students.filter(p=>state.winner.includes(p.name)),champ=champs[0],all=historyOf(state.students[0]).filter(e=>!e.award),counts={};for(const e of all)counts[e.text]=(counts[e.text]||0)+1;const favorite=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0]?.[0]||'아직 없음';$('victoryTitle').textContent=champs.length>1?'공동 우승!':champ.name==='나'?'우승! 행복왕은 바로 너!':champ.name+'의 우승!';$('victoryNames').textContent=champs.length>1?champs.map(p=>p.name).join(' · ')+' 공동 '+champ.happy+'점!':champ.happy===TARGET?'행복 100점을 먼저 채웠어요!':champ.happy+'점으로 학기를 마쳤어요!';$('victoryDay').textContent=state.day+'일째';$('victoryScore').textContent=champ.happy+'/100 ♥';$('victoryFavorite').textContent=favorite;$('victoryAwards').textContent=state.students[0].awards.length+'개';const me=state.students[0],rank=1+state.students.filter(p=>p.happy>me.happy).length;$('victoryPersonal').textContent='나의 결과: '+rank+'위 · 행복 '+me.happy+'/100 · 상장 '+me.awards.length+'개';const ranked=state.students.slice().sort((a,b)=>b.happy-a.happy);$('victoryStandings').innerHTML=ranked.map((p,i)=>'<li class="'+(state.winner.includes(p.name)?'is-champ':'')+'"><span>'+(ranked.filter(q=>q.happy===p.happy).length>1?'공동 ':'')+(1+ranked.filter(q=>q.happy>p.happy).length)+'위 · '+p.name+(state.winner.includes(p.name)?' 🏆':'')+'</span><b>♥ '+p.happy+'/100</b></li>').join('');const dlg=$('victoryScreen');if(!dlg.open)dlg.showModal();if(!reduceMotion()){for(let i=0;i<36;i++){const bit=document.createElement('i');bit.className='confetti';bit.style.setProperty('--x',((i*37)%100)+'vw');bit.style.setProperty('--r',(i*53)+'deg');bit.style.animationDelay=(i%9)*45+'ms';bit.style.background=['#ffcc58','#ee7792','#77c9b2','#fdf8e6'][i%4];dlg.append(bit)}}$('victoryTitle').focus({preventScroll:true});dlg.scrollTop=0}
+function categoryOf(e){if(e.schoolDay)return 'calendar';const a=ACTIONS.find(a=>a.name===e.text);if(a)return a.category;const f=FIELDS.find(f=>EVENTS[f][0]===e.text);return f||'recovery'}
 function signed(n){return n>0?'+'+n:String(n)}
-function renderSeats(){state.students.forEach((p,i)=>{const h=historyOf(p),e=h.at(-1),ledger={};for(const item of h){const c=categoryOf(item);ledger[c]=(ledger[c]||0)+item.delta}const chips=Object.entries(ledger).map(([c,n])=>`<span class="heart-chip ${n<0?'loss':''}">${categoryLabels[c]} <b>♥ ${signed(n)}</b></span>`).join('');$('seat'+i).innerHTML=`<div class="nameplate ${i===0?'mine':''}"><div class="seat-heading"><strong>${i===0?'🎒 ':''}${p.name}</strong><b class="total-heart">♥ ${p.happy}<small>/100</small></b></div><small class="style-tag">${i===0?'직접 선택':styles[p.style]||'혼합형'}</small><div class="heart-chips" aria-label="행동 계열별 누적 행복 변화">${chips||'<span class="heart-chip">시작 ♥ 10</span>'}</div></div><button class="card-stack ${e?'':'empty'}" data-history="${i}" aria-label="${p.name}의 선택 카드 ${h.length}장 펼치기"><i class="stack-layer layer2"></i><i class="stack-layer layer1"></i><span class="stack-top"><small>${e?'최근 선택':'아직 선택 전'}</small><span class="stack-icon">${e?.icon||'🎒'}</span><strong>${e?.text||'첫 카드를 기다려요'}</strong><b class="${e?.delta<0?'negative':'positive'}">${e?'♥ '+signed(e.delta):'—'}</b></span><span class="stack-count">${h.length}장 · 펼쳐보기</span></button>`});document.querySelectorAll('[data-history]').forEach(b=>b.onclick=()=>openHistory(Number(b.dataset.history)))}
-function openHistory(i){const p=state.students[i],h=historyOf(p);$('historyTitle').textContent=p.name+'의 선택 카드 · '+h.length+'장';$('historyCards').innerHTML=h.length?h.slice().reverse().map((e,j)=>`<article class="history-card" style="--delay:${Math.min(j,12)*25}ms"><small>${e.day?e.day+'일째 · ':''}${e.award?'행사 보상':e.automatic?'본능 행동':'직접 선택'}</small><span>${e.icon}</span><strong>${e.text}</strong><b class="${e.delta<0?'negative':'positive'}">♥ ${signed(e.delta)}</b></article>`).join(''):'<p>행동을 선택하면 카드가 여기에 쌓여요.</p>';$('historyDialog').showModal()}
+
+
+// Draw at half resolution in the avatar's 128px coordinate space.
+function schoolProp(id){
+ const canvas=document.createElement('canvas');
+ canvas.width=canvas.height=64;
+ const c=canvas.getContext('2d'),ink='#392c42',paper='#fff6d8',gold='#ffbf43',red='#e6574c',blue='#438cc9',mint='#6cdbca';
+ const box=(x,y,w,h,color=ink)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+ function tile(x,y,w,h,color){box(x,y,w,h);box(x+1,y+1,w-2,h-2,color)}
+ let move='read';
+ switch(id){
+ case 'study':case 'homework':case 'academy':case 'draw':case 'art':case 'paint':
+  tile(20,43,24,10,id==='academy'?mint:blue);
+  for(const x of [22,33]){
+   box(x,42,9,9);box(x+1,43,7,7,paper);
+   box(x+2,45,5,1,blue);box(x+2,47,4,1,blue);
+  }
+  if(['art','paint','draw'].includes(id)){
+   box(34,43,7,7,paper);box(35,46,5,3,mint);box(36,45,3,1,mint);box(38,44,2,2,red);
+  }
+  break;
+ case 'sports':case 'training':
+  move='bounce';
+  box(39,39,9,13);box(37,41,13,9);box(38,40,11,11);
+  box(40,40,7,11,id==='sports'?paper:gold);box(38,42,11,7,id==='sports'?paper:gold);
+  if(id==='sports'){box(42,44,4,3);box(40,40,2,3);box(47,42,2,2);box(39,47,2,2);box(45,49,2,2)}
+  else{box(43,40,1,11);box(38,45,11,1);box(40,42,1,7);box(46,42,1,7)}
+  break;
+ case 'phone':case 'sns':
+  move='peek';tile(34,38,8,13,ink);box(35,40,6,8,mint);box(36,41,4,2,paper);box(37,45,3,2,blue);box(37,49,2,1,paper);break;
+ case 'pc':
+  move='type';tile(21,40,22,12,'#647397');box(23,42,18,8,'#242746');box(25,47,14,2,mint);box(32,44,3,3,gold);box(19,52,26,2);break;
+ case 'piano':
+  move='type';tile(18,44,28,9,red);
+  for(let x=20;x<45;x+=3){box(x,46,2,6,paper);if(x%12)box(x+1,46,2,3)}
+  break;
+ case 'music':case 'karaoke':case 'chat':
+  move='sing';
+  if(id==='chat'){tile(39,30,16,9,paper);box(41,39,3,2);for(let x=42;x<53;x+=4)box(x,34,2,2,blue)}
+  else if(id==='music'){tile(23,39,19,5,paper);for(let x=27;x<41;x+=3)box(x,41,1,1)}
+  else{tile(35,38,4,12,blue);tile(33,35,8,7,'#afbcd3');box(34,38,6,1)}
+  break;
+ case 'milk':case 'store':
+  move='sip';tile(32,39,9,12,paper);box(33,41,7,4,id==='milk'?blue:red);box(34,36,2,4);box(32,36,3,1);break;
+ case 'meal':case 'mala':
+  move='eat';tile(23,44,18,7,id==='mala'?red:blue);box(26,50,12,2);box(24,44,16,2,id==='mala'?gold:paper);box(28,43,8,2,paper);box(33,43,3,2,red);box(26,43,3,2,mint);break;
+ case 'snack':
+  move='eat';tile(25,42,13,10,red);box(26,44,11,2,gold);box(29,46,5,4,paper);break;
+ default:return null;
+ }
+ canvas.className='school-prop '+move;
+ return canvas;
+}
+function actAtDesk(slot,e){
+ const action=ACTIONS.find(a=>a.name===e?.text);
+ if(!action)return;
+ const prop=schoolProp(action.id);
+ if(!prop)return;
+ slot.append(prop);
+ if(action.id==='phone'){
+  const cover=schoolProp('study');
+  cover.className='school-prop cover';
+  slot.append(cover);
+ }
+ slot.dataset.act=prop.className.split(' ')[1];
+}
+function paintPupils(){
+ const v=window.KidscadeAvatarV4;
+ if(!v?.ready)return;
+ let mine;
+ try{mine=localStorage.getItem(v.CODE_KEY)}catch{}
+ const looks={fun70:[4,1,3,6],balanced:[1,2,0,5],growth70:[2,3,1,3]};
+ state.students.forEach((p,i)=>{
+  const slot=$('seat'+i).querySelector('.pupil');
+  if(!slot)return;
+  const parts=v.blank();
+  if(i)Object.assign(parts,looks[p.style]||[]);
+  const code=!i&&v.encode(v.decode(mine))?mine:v.encode(parts);
+  const e=historyOf(p).slice().reverse().find(item=>!item.schoolDay);
+  const mood=state.winner?.includes(p.name)||e?.award?'victory':e?.delta>0?'smile':e?.delta<0?'sad':'stand';
+  const src=v.frame(code,mood,.25);
+  if(src){const img=new Image();img.alt='';img.src=src;slot.replaceChildren(img);if(showResult)actAtDesk(slot,last.find(item=>item.name===p.name&&!item.award))}
+ });
+}
+window.addEventListener('DOMContentLoaded',()=>window.KidscadeAvatarV4?.init().then(()=>{paintPupils();teacherFace()}).catch(()=>{}));
+function renderSeats(){state.students.forEach((p,i)=>{const h=historyOf(p),e=h.slice().reverse().find(item=>!item.schoolDay),ledger={};for(const item of h){const c=categoryOf(item);ledger[c]=(ledger[c]||0)+item.delta}const chips=Object.entries(ledger).map(([c,n])=>`<span class="heart-chip ${n<0?'loss':''}">${categoryLabels[c]} <b>♥ ${signed(n)}</b></span>`).join('');$('seat'+i).innerHTML=`<div class="place"><canvas class="scenery" width="112" height="72" aria-hidden="true"></canvas><span></span><div class="pupil" aria-hidden="true">${["🧒","👧","👦","🧑"][i]}</div></div><div class="nameplate ${i===0?'mine':''}"><div class="seat-heading"><strong>${i===0?'🎒 ':''}${p.name}</strong><b class="total-heart">♥ ${p.happy}<small>/100</small></b></div>${p.together?`<small class="bond">${friendship(p.together)} · 함께 ${p.together}회</small>`:""}<small class="style-tag">${i===0?'직접 선택':styles[p.style]||'혼합형'}</small><div class="heart-chips" aria-label="행동 계열별 누적 행복 변화">${chips||'<span class="heart-chip">시작 ♥ 10</span>'}</div></div><button class="card-stack ${e?'':'empty'}" data-history="${i}" aria-label="${p.name}의 선택 카드 ${h.length}장 펼치기"><i class="stack-layer layer2"></i><i class="stack-layer layer1"></i><span class="stack-top"><small>${e?'최근 선택':'아직 선택 전'}</small><span class="stack-icon">${e?.icon||'🎒'}</span><strong>${e?.text||'첫 카드를 기다려요'}</strong><b class="${e?.delta<0?'negative':'positive'}">${e?'♥ '+signed(e.delta):'—'}</b></span><span class="stack-count">${h.length}장 · 펼쳐보기</span></button>`});document.querySelectorAll('[data-history]').forEach(b=>b.onclick=()=>openHistory(Number(b.dataset.history)))}
+function openHistory(i){const p=state.students[i],h=historyOf(p);$('historyTitle').textContent=p.name+'의 선택 카드 · '+h.length+'장';$('recordTotals').replaceChildren(...Array.from($('seat'+i).querySelectorAll('.style-tag,.heart-chips'),el=>el.cloneNode(true)));$('historyCards').innerHTML=h.length?h.slice().reverse().map((e,j)=>`<article class="history-card" style="--delay:${Math.min(j,12)*25}ms"><small>${e.day?e.day+'일째 · ':''}${e.award?'행사 보상':e.automatic?'본능 행동':'직접 선택'}</small><span>${e.icon}</span><strong>${e.schoolDay?e.text+" · 준비 "+e.effort+"칸"+(e.teammate?" · 협력 친구 "+e.teammate:""):e.text}${e.partner?" · "+e.partner+" 함께 (+"+e.sharedBonus+" 포함)":""}${e.teacher?" · 부탁 성공 (+3 포함)":""}</strong><b class="${e.delta<0?'negative':'positive'}">♥ ${signed(e.delta)}</b></article>`).join(''):'<p>행동을 선택하면 카드가 여기에 쌓여요.</p>';$('historyDialog').showModal()}
 $('historyClose').onclick=()=>$('historyDialog').close();$('victoryAgain').onclick=reset;$('victoryContinue').onclick=()=>$('victoryScreen').close();
 
 $('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'소리 켬':'소리 끔';$('sound').setAttribute('aria-pressed',String(soundOn));if(soundOn)sound('gain')};window.addEventListener('pagehide',()=>{animationEpoch++;audioContext?.close();audioContext=null});
-$('restart').onclick=()=>{if(confirm('현재 경기를 끝내고 새로 시작할까요?'))reset()};$('help').onclick=()=>$('rules').showModal();$('close').onclick=()=>$('rules').close();render();save();
+$('restart').onclick=()=>{if(confirm('현재 경기를 끝내고 새로 시작할까요?'))reset()};$('help').onclick=()=>$('rules').showModal();$('close').onclick=()=>$('rules').close();drawClassroom($("roomWall"));render();save();
 </script></html>
 
 
