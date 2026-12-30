@@ -7,7 +7,7 @@ const path=require('node:path');
 const base=path.resolve(__dirname,'../games/matter-playground');
 const source=fs.readFileSync(path.join(base,'vendor/aether.js'),'utf8');
 function makeGrid(capture){
-  const c2d={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(image){capture?.(image.data);}};
+  const c2d={save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillRect(){},createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(image){capture?.(image.data);}};
   const canvas={getContext:()=>c2d,style:{}};
   let seed=41;
   const math=Object.create(Math);
@@ -95,7 +95,7 @@ test('scene snapshots restore the fields and reject out-of-palette or malformed 
   assert.equal(g.read(88,66).temp,temp);
   assert.equal(g.count('water'),192);
   const tampered=[...snapshot];
-  const bytes=Buffer.from(tampered[0],'base64');bytes[0]=85;tampered[0]=bytes.toString('base64');
+  const bytes=Buffer.from(tampered[0],'base64');bytes[0]=50;tampered[0]=bytes.toString('base64');
   assert.throws(()=>g.restore(tampered),/value/);
   assert.throws(()=>g.restore(['bad']),/format/);
   assert.equal(g.count('water'),192);
@@ -536,12 +536,12 @@ test('thermometer samples a cell without painting or marking the scene dirty',()
   assert.equal(dirty.matter,false);
 });
 
-test('periodic table links fourteen classroom brushes, preserves restricted palette and finds elements',async()=>{
+test('periodic table links twenty-three brushes, preserves unavailable entries and finds elements',async()=>{
   const {elements,tools:elementTools,describe}=await import('../games/matter-playground/elements.mjs');
   assert.equal(elements.length,118);
   for(const field of [0,1])assert.equal(new Set(elements.map(row=>row[field])).size,118);
   assert.equal(new Set(elements.map(row=>row.slice(2,4).join(','))).size,118);
-  assert.deepEqual(elementTools,{N:'nitrogen',Ne:'neon',Ar:'argon',Si:'silicon',He:'helium',C:'graphite',Ni:'nickel',Pt:'platinum',O:'oxygen',Fe:'metal',Cu:'copper',Sn:'tin',Ag:'silver',Au:'gold'});
+  assert.deepEqual(elementTools,{Na:'sodium',Mg:'magnesium',Al:'aluminum',Cl:'chlorine',Hg:'mercury',U:'uranium',Pu:'plutonium',Zn:'zinc',Co:'cobalt',N:'nitrogen',Ne:'neon',Ar:'argon',Si:'silicon',He:'helium',C:'graphite',Ni:'nickel',Pt:'platinum',O:'oxygen',Fe:'metal',Cu:'copper',Sn:'tin',Ag:'silver',Au:'gold'});
   const app=fs.readFileSync(path.join(base,'app.mjs'),'utf8');
   const el=()=>({style:{},children:[],append(...kids){this.children.push(...kids);},
     setAttribute(){},showModal(){},close(){},focus(){},click(){this.onclick();}});
@@ -552,7 +552,7 @@ test('periodic table links fourteen classroom brushes, preserves restricted pale
   vm.runInNewContext(app.slice(app.indexOf('const data='),app.indexOf('const parts='))+
     app.slice(app.indexOf('const table=')),ctx);
   $('periodic').click();
-  assert.equal($('element-shortcuts').children.length,14);
+  assert.equal($('element-shortcuts').children.length,23);
   const find=q=>{$('element-search').value=q;$('element-search').oninput();};
   for(const q of ['철','fe','Fe','26']){
     find(q);assert.equal($('element-title').textContent,'26번 · Fe 철');
@@ -561,12 +561,12 @@ test('periodic table links fourteen classroom brushes, preserves restricted pale
   for(const [symbol,key] of Object.entries(elementTools)){
     find(symbol);assert.equal($('element-use').disabled,false);
     $('element-use').click();assert.equal(selected.matter,key);
-    assert.equal(group.matter,['neon','argon','nitrogen','oxygen','helium'].includes(key)?'액체·기체':'도구·전기');
+    assert.equal(group.matter,['sodium','magnesium','aluminum','chlorine','mercury'].includes(key)?'원소·화합물':['uranium','plutonium'].includes(key)?'방사능':['neon','argon','nitrogen','oxygen','helium'].includes(key)?'액체·기체':'도구·전기');
     g.clear();g.paint(key,5,50,50);assert.ok(g.count(key)>0);
-    if(!['neon','argon','nitrogen','oxygen','helium','graphite'].includes(key))assert.equal(g.read(50,50).meltPoint,elements.find(row=>row[0]===symbol)[4]);
+    if(!['sodium','magnesium','chlorine','mercury','uranium','plutonium','neon','argon','nitrogen','oxygen','helium','graphite'].includes(key))assert.equal(g.read(50,50).meltPoint,elements.find(row=>row[0]===symbol)[4]);
   }
   const previousTool=selected.matter;
-  for(const q of ['U','Na','Al','119']){
+  for(const q of ['Li','Xe','119']){
     find(q);assert.equal($('element-use').disabled,true);
     $('element-use').onclick();assert.equal(selected.matter,previousTool);
   }
@@ -602,7 +602,7 @@ test('graphite needs both heat and oxygen, with one product per participating pa
   assert.equal(g.count('graphite')+g.count('oxygen'),0);
 });
 
-for(const metal of ['nickel','platinum','silicon'])test(metal+' retains its identity through melting, save, load and cooling',()=>{
+for(const metal of ['nickel','platinum','silicon','zinc','cobalt'])test(metal+' retains its identity through melting, save, load and cooling',()=>{
   const g=makeGrid();
   g.seedRect('wall',60,60,21,21);
   g.seedRect(metal,61,61,19,19);
@@ -613,7 +613,7 @@ for(const metal of ['nickel','platinum','silicon'])test(metal+' retains its iden
   assert.ok(molten.length>0);
   const saved=g.snapshot();g.clear();g.restore(saved);
   for(const [x,y] of molten)assert.equal(g.read(x,y).metalKey,metal);
-  for(let i=0;i<50;i++)g.paint('cool',15,70,70);
+  for(let i=0;i<80;i++)for(const x of [65,75])for(const y of [65,75])g.paint('cool',15,x,y);
   ticks(g,1);
   assert.equal(g.count(metal),361);
 });
@@ -1090,4 +1090,88 @@ test('bench controls follow the selected material, source, switch and pointer, t
   tabs[3].onclick();render(start+300);
   assert.match($('meter').textContent,/속도/);
   $('dialog').close();assert.equal(render,null);
+});
+
+test('displacement example conserves portions, deposits copper and leaves silver unchanged',()=>{
+  const app=fs.readFileSync(path.join(base,'app.mjs'),'utf8');
+  const seed=vm.runInNewContext('('+app.slice(app.indexOf('function seedElements('),app.indexOf('const exampleSets='))+')');
+  const g=makeGrid();
+  seed('displacement',g.seedRect);
+  assert.equal(g.count('cuso4'),220);
+  ticks(g,100);
+  const ids=g.drainDiscoveries();
+  for(const [solid,solution,id] of [['zinc','znso4','zinc_copper'],['metal','feso4','iron_copper'],['cobalt','coso4','cobalt_copper']]){
+    assert.ok(ids.includes(id),id);
+    assert.equal(g.count(solution),55);
+    assert.equal(g.count(solid),55*23);
+  }
+  assert.equal(g.count('silver'),55*24);
+  assert.equal(g.count('cuso4')+g.count('copper'),220);
+  const saved=g.snapshot();g.clear();g.restore(saved);ticks(g,20);
+  assert.equal(g.count('copper'),165);
+  for(const k of ['znso4','coso4','feso4'])assert.equal(g.count(k),55);
+  assert.equal(g.electrical('cobalt').magnetic,true);
+  assert.equal(g.electrical('zinc').magnetic,false);
+  g.draw(100);
+});
+
+test('copper sulfate stays blue against silver, gold and copper',()=>{
+  const g=makeGrid();
+  for(const k of ['silver','gold','copper']){
+    g.clear();g.seedRect(k,0,179,288,1);g.seedRect('cuso4',80,178,12,1);
+    ticks(g,50);assert.equal(g.count('cuso4'),12);
+    assert.equal(g.drainDiscoveries().length,0);
+  }
+});
+
+test('radiation brushes round-trip with the expanded palette',()=>{
+  const g=makeGrid(),keys=['uranium','plutonium','neutron','fallout','controlRod'];
+  keys.forEach((k,n)=>g.paint(k,3,20+n*32,30));
+  const saved=g.snapshot();
+  assert.ok(JSON.stringify(saved).length<1500000);
+  g.clear();g.restore(saved);
+  keys.forEach((k,n)=>assert.equal(g.read(20+n*32,30).key,k));
+  g.draw(100);ticks(g,10);
+});
+
+test('exposure survives reloading, defaults to zero in old works and rejects invalid data',()=>{
+  const g=makeGrid();
+  g.seedRect('krill',20,20,1,1);
+  const s=Array.from(g.snapshot()),d=Buffer.from(s[9],'base64');
+  const set=v=>{d[20*g.width+20]=v;s[9]=d.toString('base64');};
+  set(12);g.restore(s);assert.equal(g.read(20,20).exposure,12);
+  const saved=g.snapshot();g.clear();g.restore(saved);assert.equal(g.read(20,20).exposure,12);
+  set(255);assert.throws(()=>g.restore(s),/exposure/);assert.equal(g.read(20,20).exposure,12);
+  for(const n of [8,9]){g.restore(s.slice(0,n));assert.equal(g.read(20,20).exposure,0);}
+});
+
+test('krill exposure follows the organism and does not transfer to a replacement',()=>{
+  const g=makeGrid();
+  g.seedRect('wall',20,20,5,5);
+  g.seedRect('krill',22,22,1,1);
+  g.seedRect('fallout',22,23,1,1);
+  ticks(g,14);
+  assert.ok(g.read(22,22).exposure>0);
+  g.seedRect('krill',22,22,1,1);
+  assert.equal(g.read(22,22).exposure,0);
+});
+
+test('expanded palette materials can be painted, restored and advanced',()=>{
+  const g=makeGrid(),app=fs.readFileSync(path.join(base,'app.mjs'),'utf8');
+  const ctx={};
+  vm.runInNewContext(app.slice(app.indexOf('const data='),app.indexOf('const parts='))+';this.palette=data',ctx);
+  const rows=['생태계 확장', '원소·화합물', '불꽃', '상상 실험'].flatMap(k=>ctx.palette[k]);
+  assert.equal(rows.length,27);
+  for(const [key,name] of rows){
+    if(key==='firework')continue;
+    g.clear();g.paint(key,3,30,30);assert.ok(g.count(key)>0,name);
+    const saved=g.snapshot();g.clear();g.restore(saved);
+    assert.equal(g.read(30,30).key,key);
+    ticks(g,12);g.draw(100);
+  }
+});
+test('fireworks launch repeatedly after cooldown and immediately after clearing',()=>{
+  const g=makeGrid(),launch=()=>{g.paint('firework',2,60,120);return g.drainDiscoveries().includes('rocket_show');};
+  assert.ok(launch());assert.ok(!launch());ticks(g,8);assert.ok(launch());
+  g.clear();assert.ok(launch());ticks(g,90);g.draw(100);
 });

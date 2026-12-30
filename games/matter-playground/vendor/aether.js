@@ -16,7 +16,7 @@
    rather than by splitting into modules that would need a bundler to ship.
    ===================================================================== */
 
-// Modified by Kidscade: separate classroom UI, restricted palette, fixed-size board and local snapshots.
+// Modified by Kidscade: separate classroom UI, expanded palette, fixed-size board and local snapshots.
 (() => {
   "use strict";
   try { console.log("%cAether Sand%c — by Ori Iscovici · labs.iscovici.com",
@@ -55,7 +55,7 @@
   const NITROGEN=113, NEON=114, ARGON=115, SILICON=116, BRINE_ICE=117, WICK_FLAME=118, WAX=119;
   const MUD=120, WET=121, BRICK=122, PRISM=123, FLOUR=124, DOUGH=125, BREAD=126, CORN=127, POP=128, SUGAR=129, SYRUP=130, CARAMEL=131, MAGIC=132, BLOOM=133,
         BERRY=134,JUICE=135,ICEPOP=136,JAM=137,TOAST=138,MILK=139,CREAMICE=140,
-        EGG=141,COOKED=142,CAKE=143,BATTER=144,STARICE=145,STARMIST=146,CLAY=147,SOFTCLAY=148,POTTERY=149,GLAZE=150;   // refuges: submerged producer seed bank + dormant resting eggs that bridge the bust → sustained oscillation
+        EGG=141,COOKED=142,CAKE=143,BATTER=144,STARICE=145,STARMIST=146,CLAY=147,SOFTCLAY=148,POTTERY=149,GLAZE=150, ZINC=151, COBALT=152, CUSO4=153, ZNSO4=154, COSO4=155, FESO4=156;   // refuges: submerged producer seed bank + dormant resting eggs that bridge the bust → sustained oscillation
   // (ids 50–57 retired with the old "Circuits" engineering kit — electricity is
   //  kept as a physical phenomenon only: sparks, lightning, charge, glowing bulbs)
 
@@ -68,6 +68,12 @@
   /* ============================ Material table ===================== */
   // trans: phase transitions by temperature [{c:+1 above / -1 below, t, to, p}]
   const M = {
+    [ZINC]: {name:"Zinc",type:STATIC,d:1e4,c1:[182,206,221],c2:[113,154,182],k:.44},
+    [COBALT]: {name:"Cobalt",type:STATIC,d:1e4,c1:[163,171,198],c2:[79,92,126],k:.42},
+    [CUSO4]: {name:"Copper sulfate solution",type:LIQUID,d:108,disp:5,c1:[47,165,255],c2:[24,98,213],k:.12},
+    [ZNSO4]: {name:"Zinc sulfate solution",type:LIQUID,d:108,disp:5,c1:[220,238,244],c2:[167,194,205],a:180,k:.12},
+    [COSO4]: {name:"Cobalt sulfate solution",type:LIQUID,d:108,disp:5,c1:[255,175,194],c2:[216,115,146],k:.12},
+    [FESO4]: {name:"Iron(II) sulfate solution",type:LIQUID,d:108,disp:5,c1:[164,222,174],c2:[109,172,133],k:.12},
     [EMPTY]:    { name:"Eraser", type:TOOL,   d:0,   c1:[0,0,0],       c2:[0,0,0] },
     [MUD]: {name:"Mud",type:POWDER,d:194,c1:[102,69,54],c2:[73,43,34],k:0.1},
     [WET]: {name:"Wet sand",type:POWDER,d:205,c1:[182,139,75],c2:[154,114,55],k:0.1},
@@ -261,7 +267,7 @@
     [WATER]:4.186,[BRINE]:3.7,[ICE]:2.09,[SNOW]:2.09,[BRINE_ICE]:2.2,
     [SAND]:0.83,[STONE]:0.79,[GLASS]:0.84,[WOOD]:1.7,[OIL]:2,
     [COPPER]:0.387,[METAL]:0.45,[STEEL]:0.49,[SILVER]:0.235,[GOLD]:0.129,
-    [NICKEL]:0.44,[PLATINUM]:0.133,[SILICON]:0.71,[TIN]:0.23
+    [ZINC]:.39,[COBALT]:.42,[CUSO4]:3.8,[ZNSO4]:3.8,[COSO4]:3.8,[FESO4]:3.8,[NICKEL]:0.44,[PLATINUM]:0.133,[SILICON]:0.71,[TIN]:0.23
   };
   const capacity=new Float64Array(MAXID).fill(1);
   for(const id of Object.keys(specificHeat))capacity[id]=specificHeat[id];
@@ -295,14 +301,15 @@
   CHCOND[PLASMA]=1;   // an ionised arc conducts current
   BASET[PLASMA]=1100;   // a freshly-PAINTED plasma is white-hot but below IGNITE_T so it can't seed ionisation (the gate also excludes plasma outright)
   WINDF[PLASMA]=1; WINDF[HELIUM]=1.4;   // both drift on wind; helium (lightest gas) most of all
+  CHCOND[ZINC]=CHCOND[COBALT]=CHCOND[CUSO4]=CHCOND[ZNSO4]=CHCOND[COSO4]=CHCOND[FESO4]=1;
   CHCOND[GRAPHITE]=CHCOND[NICKEL]=CHCOND[PLATINUM]=1;
   CHCOND[MOLTEN_METAL]=1; CHCOND[COPPER]=1; CHCOND[TIN]=1; CHCOND[BRONZE]=1; CHCOND[STEEL]=1; CHCOND[SILVER]=1; CHCOND[TINPEST]=1; CHCOND[ALUMINUM]=1;
   WINDF[TINPEST]=0.06; WINDF[ALUMINUM]=0.045;
   // Forge & foundry lookups: each solid metal's melting point, the temperature a fresh melt is seeded at,
   // and the recipe ids fired when it melts / casts. Casting back is keyed by life[] (the remembered metal).
-  const MELT_PT   = {[SILICON]:1414,[NICKEL]:1455,[PLATINUM]:1768,[METAL]:1538,[GOLD]:1064,[COPPER]:1085,[TIN]:232,[BRONZE]:950,[STEEL]:1390,[SILVER]:962,[ALUMINUM]:660};
-  const MELT_SEED = {[SILICON]:1460,[NICKEL]:1500,[PLATINUM]:1800,[METAL]:1600,[GOLD]:1200,[COPPER]:1200,[TIN]:300,[BRONZE]:1100,[STEEL]:1450,[SILVER]:1100,[ALUMINUM]:760};
-  const MELT_RECIPE = {[SILICON]:"silicon_melt",[NICKEL]:"nickel_melt",[PLATINUM]:"platinum_melt",[METAL]:"iron_melt",[GOLD]:"gold_melt",[COPPER]:"copper_melt",[TIN]:"tin_melt",[BRONZE]:"bronze_melt",[STEEL]:"steel_melt",[SILVER]:"silver_melt",[ALUMINUM]:"aluminum_melt"};
+  const MELT_PT   = {[ZINC]:420,[COBALT]:1495,[SILICON]:1414,[NICKEL]:1455,[PLATINUM]:1768,[METAL]:1538,[GOLD]:1064,[COPPER]:1085,[TIN]:232,[BRONZE]:950,[STEEL]:1390,[SILVER]:962,[ALUMINUM]:660};
+  const MELT_SEED = {[ZINC]:440,[COBALT]:1520,[SILICON]:1460,[NICKEL]:1500,[PLATINUM]:1800,[METAL]:1600,[GOLD]:1200,[COPPER]:1200,[TIN]:300,[BRONZE]:1100,[STEEL]:1450,[SILVER]:1100,[ALUMINUM]:760};
+  const MELT_RECIPE = {[ZINC]:"zinc_melt",[COBALT]:"cobalt_melt",[SILICON]:"silicon_melt",[NICKEL]:"nickel_melt",[PLATINUM]:"platinum_melt",[METAL]:"iron_melt",[GOLD]:"gold_melt",[COPPER]:"copper_melt",[TIN]:"tin_melt",[BRONZE]:"bronze_melt",[STEEL]:"steel_melt",[SILVER]:"silver_melt",[ALUMINUM]:"aluminum_melt"};
   const CAST_RECIPE = {[METAL]:"cast_iron",[GOLD]:"cast_gold"};   // only iron/gold showcase a cast-back recipe; the rest just resolidify
   WINDF[FALLOUT]=0.06;   // contaminated dust settles slowly (neutrons/fuel/rods ignore wind)
   // Fission tuning. Boundedness rests on the invariants (each fission consumes one fuel cell), NOT these numbers —
@@ -398,7 +405,7 @@
     grid=new Uint8Array(N); shade=new Uint8Array(N); life=new Int16Array(N);
     vel=new Float32Array(N); charge=new Int8Array(N); moved=new Uint8Array(N);
     PLASMA_SRC=new Uint8Array(N);
-    dose=new Int16Array(N);
+    dose=new Uint8Array(N);
     temp=new Float32Array(N).fill(AMBIENT); tempB=new Float32Array(N);
     pres=new Float32Array(N); presB=new Float32Array(N);
     sim.width=W; sim.height=H; glow.width=W; glow.height=H;
@@ -455,13 +462,11 @@
       default: return 0;
     }
   }
-  const BLOCKED = new Set([GUNPOWDER,THERMITE,FUSE,NITRO,MERCURY,SALTPETER,AQUA,
-    CINNABAR,URANIUM,PLUTONIUM,NEUTRON,FALLOUT,CONTROL_ROD,ANTIMATTER,SODIUM,CHLORINE,MAGNESIUM,
-    PHILOSOPHER,NIGREDO,ALBEDO,CITRINITAS,ALUMINUM,FIREWORK]);
-  function allowed(m) { return Number.isInteger(m) && !!M[m] && !BLOCKED.has(m); }
+  // Only defined material IDs may enter the board. Retired IDs remain invalid.
+  function allowed(m) { return Number.isInteger(m) && Object.hasOwn(M,m); }
   function convert(i,m){ if(!allowed(m)) m=EMPTY; grid[i]=m; shade[i]=r255(); life[i]=defaultLife(m); vel[i]=0; moved[i]=1; }
   function spawn(i,m){
-    convert(i,m);temp[i]=BASET[m];charge[i]=0;
+    convert(i,m);temp[i]=BASET[m];charge[i]=0;dose[i]=0;
     // Placing inert gas displaces background air once. Pure oxygen is also
     // tracked as a separate reactive particle, not a second ambient reservoir.
     if(m===NITROGEN||m===ARGON||m===HELIUM||m===NEON||m===CO2)airO2[i]=0;
@@ -1922,13 +1927,13 @@
   function upHoney(x,y,i){ moveViscous(x,y,i,HONEY,0.16,1); }
   // Resistance relative to a unit load. Ratios are compressed for visibility.
   // Ambient-temperature example samples of equal geometry, not SI values.
-  const resistance={silver:.04,copper:.06,gold:.14,metal:.65,nickel:.48,steel:1.1,
+  const resistance={silver:.04,copper:.06,gold:.14,metal:.65,zinc:.35,cobalt:.38,cuso4:3,znso4:3,coso4:3,feso4:3,nickel:.48,steel:1.1,
     tin:.8,bronze:.55,graphite:2.2,water:40,wood:Infinity,rubber:Infinity,glass:Infinity};
   const brineResistance=[40,9,5,3,1.8];
   function electrical(key,salt=4){
     const value=key==='brine'?brineResistance[clamp(salt|0,0,4)]:resistance[key];
     if(typeof value!=='number')return null;
-    return {resistance:value,magnetic:key==='metal'||key==='steel'||key==='nickel'};
+    return {resistance:value,magnetic:key==='metal'||key==='steel'||key==='cobalt'||key==='nickel'};
   }
   function resistanceAt(i){
     return grid[i]===BRINE?brineResistance[saltUnits(i)]:resistance[probeKeys.get(grid[i])]??.06;
@@ -2452,7 +2457,26 @@
   reg(upSlakedlime, SLAKEDLIME); reg(upCO2, CO2); reg(upSeed, SEED); reg(upSapling, SAPLING);
   reg(upNigredo, NIGREDO); reg(upAlbedo, ALBEDO); reg(upCitrinitas, CITRINITAS);
   reg(upSodium, SODIUM); reg(upChlorine, CHLORINE); reg(upMagnesium, MAGNESIUM);
-  reg(upMolten, MOLTEN_METAL); reg(upMetalMelt, METAL, NICKEL, PLATINUM, SILICON);
+  // A cell represents one reacting portion. Preserve a liquid cell and a
+  // solid surface cell. A copper coating stops reaction at that site.
+  const deposits={
+    [ZINC]:[ZNSO4,'zinc_copper'],[METAL]:[FESO4,'iron_copper'],[COBALT]:[COSO4,'cobalt_copper']
+  };
+  reg((x,y,i,m)=>{
+    if(m===CUSO4 && temp[i]>=0 && temp[i]<100){
+      forCard(i,j=>{
+        if(grid[i]!==CUSO4)return;
+        const solid=grid[j];
+        const pair=deposits[solid];
+        if(!pair || temp[j]<0 || temp[j]>=100 || rnd()>.15)return false;
+        convert(j,COPPER); convert(i,pair[0]);
+        discoverRecipe(pair[1]);return true;
+      });
+      if(grid[i]!==m)return;
+    }
+    moveLiquid(x,y,i,m,5);
+  },CUSO4,ZNSO4,COSO4,FESO4);
+  reg(upMolten, MOLTEN_METAL); reg(upMetalMelt, METAL, NICKEL, PLATINUM, SILICON, ZINC, COBALT);
   reg(upTubeGas, NITROGEN, NEON, ARGON); reg(upGold, GOLD);
   reg(upCopper, COPPER); reg(upTin, TIN); reg(upTinPest, TINPEST); reg(upBronze, BRONZE);
   reg(upSteel, STEEL); reg(upSilver, SILVER); reg(upAluminum, ALUMINUM);
@@ -2473,6 +2497,7 @@
     // (in cloudBehavior); the storm DISCHARGES only once that charge crosses the breakdown field, then drops
     // and recharges. So strike frequency emerges from the storm's vigour — a vast storm crackles, a wisp
     // barely sparks — with a real build-and-release rhythm. Timers tick on the SIM step, so it's fps-independent.
+    if(fireworkCooldown>0) fireworkCooldown--;
     if(stormCooldown>0) stormCooldown--;
     if(stormThunderCD>0) stormThunderCD--;
     finalizeBox();
@@ -2595,7 +2620,7 @@
   let ppx0=0,ppy0=0,ppx1=-1,ppy1=-1;   // previous frame's particle bounding box
   function markRenderFull(){ renderFull=true; }
   // wipe every field to its empty/ambient default (the canonical "blank canvas" — one source of truth)
-  function clearWorld(){ airO2.fill(AIR);airClock=0;grid.fill(EMPTY); life.fill(0); charge.fill(0); temp.fill(AMBIENT); vel.fill(0); pres.fill(0); dose.fill(0); PLASMA_SRC.fill(0); pn=0; markRenderFull(); }
+  function clearWorld(){ fireworkCooldown=0;airO2.fill(AIR);airClock=0;grid.fill(EMPTY); life.fill(0); charge.fill(0); temp.fill(AMBIENT); vel.fill(0); pres.fill(0); dose.fill(0); PLASMA_SRC.fill(0); pn=0; markRenderFull(); }
   function scaleGlow(ge,lf){
     if(!ge||lf>=0.999) return ge;
     if(lf<=0) return 0;
@@ -2826,7 +2851,7 @@
     });
   }
   function paintDisc(cx,cy,mat){
-    if(mat===FIREWORK){ if(fireworkCooldown<=0){ launchRocket(cx,cy); fireworkCooldown=6; } return; }
+    if(mat===FIREWORK){ if(fireworkCooldown<=0){ launchRocket(cx,cy); fireworkCooldown=6; discoverRecipe('rocket_show'); } return; }
     if(mat===SPARK){ paintSpark(cx,cy); return; }
     if(mat===LIGHTNING){ if(lightningCooldown<=0){ strikeLightning(cx,cy); lightningCooldown=10; } return; }
     if(mat===HEAT){ paintTemp(cx,cy,1); return; }
@@ -2865,7 +2890,11 @@
   allocate(288,180);
   setGravity(0,1);
   syncLightUI();
-  const keys={eraser:EMPTY,wall:WALL,sand:SAND,rainbow:RAINBOW,soil:SOIL,water:WATER,
+  const keys={mold:MOLD,krillCyst:KRILL_CYST,ciliateCyst:CILIATE_CYST,corpse:CORPSE,glowKrill:GLOW_KRILL,glowCiliate:GLOW_CILIATE,
+    sodium:SODIUM,magnesium:MAGNESIUM,aluminum:ALUMINUM,chlorine:CHLORINE,mercury:MERCURY,saltpeter:SALTPETER,aqua:AQUA,cinnabar:CINNABAR,
+    firework:FIREWORK,gunpowder:GUNPOWDER,thermite:THERMITE,fuse:FUSE,nitro:NITRO,
+    slime:SLIME,antimatter:ANTIMATTER,nigredo:NIGREDO,albedo:ALBEDO,citrinitas:CITRINITAS,philosopher:PHILOSOPHER,
+    eraser:EMPTY,wall:WALL,sand:SAND,rainbow:RAINBOW,soil:SOIL,water:WATER,
     berry:BERRY,juice:JUICE,icepop:ICEPOP,jam:JAM,toast:TOAST,milk:MILK,creamice:CREAMICE,
     egg:EGG,cooked:COOKED,cake:CAKE,batter:BATTER,starice:STARICE,starmist:STARMIST,
     clay:CLAY,softclay:SOFTCLAY,pottery:POTTERY,glaze:GLAZE,spore:ALGAE_SPORE,
@@ -2880,14 +2909,16 @@
     vine:VINE,sapling:SAPLING,limestone:LIMESTONE,slate:SLATE,marble:MARBLE,
     tin:TIN,bronze:BRONZE,steel:STEEL,coal:COAL,gold:GOLD,silver:SILVER,
     ironOre:IRON_ORE,sandstone:SANDSTONE,co2:CO2,oxygen:OXYGEN,
+    uranium:URANIUM,plutonium:PLUTONIUM,neutron:NEUTRON,fallout:FALLOUT,controlRod:CONTROL_ROD,
+    zinc:ZINC,cobalt:COBALT,cuso4:CUSO4,znso4:ZNSO4,coso4:COSO4,feso4:FESO4,
     graphite:GRAPHITE,nickel:NICKEL,platinum:PLATINUM,helium:HELIUM,
     nitrogen:NITROGEN,neon:NEON,argon:ARGON,silicon:SILICON};
   // Probe-only names never expand the classroom painting allowlist.
   const probeKeys=new Map(Object.entries(keys).map(([key,id])=>[id,key]));
-  const byproductNames=new Map([[HYDROGEN,'수소'],[HELIUM,'헬륨'],[PLASMA,'플라스마'],
-    [PATINA,'녹청'],[CUPRITE,'산화 구리(I)'],[TARNISH,'변색된 은'],[QUICKLIME,'생석회'],
+  const byproductNames=new Map([[ZNSO4,'황산 아연 수용액'],[COSO4,'황산 코발트(II) 수용액'],[FESO4,'황산 철(II) 수용액'],[HYDROGEN,'수소'],[HELIUM,'헬륨'],[PLASMA,'플라스마'],
+    [GLOW_KRILL,'빛나는 크릴(상상)'],[GLOW_CILIATE,'빛나는 섬모충(상상)'],[PATINA,'녹청'],[CUPRITE,'산화 구리(I)'],[TARNISH,'변색된 은'],[QUICKLIME,'생석회'],
     [SLAKEDLIME,'소석회'],[ALGAE_SPORE,'조류 포자'],[CORPSE,'생물의 잔해']]);
-  const fields=()=>[grid,shade,life,vel,charge,temp,pres,PLASMA_SRC,airO2];
+  const fields=()=>[grid,shade,life,vel,charge,temp,pres,PLASMA_SRC,airO2,dose];
   const pack=arr=>{
     const bytes=new Uint8Array(arr.buffer,arr.byteOffset,arr.byteLength);
     let s='';
@@ -2945,7 +2976,7 @@
       const id=grid[i],molten=id===MOLTEN_METAL;
       const metal=molten?life[i]:id;
       const saline=id===BRINE||id===BRINE_ICE,units=saline||id===SALT?saltUnits(i):0;
-      return { id,brightness:id===BULB?clamp(life[i]/24,0,1):null,airPercent:airSpace(id)?airO2[i]/10:null,candleLit:id===WICK_FLAME,ambientKPa,specificHeat:specificHeat[id],saltUnits:units,freezeAt:saline||id===WATER?freezeAt[units]:null,
+      return { id,exposure:id===KRILL||id===CILIATE||id===GLOW_KRILL||id===GLOW_CILIATE?dose[i]:null,brightness:id===BULB?clamp(life[i]/24,0,1):null,airPercent:airSpace(id)?airO2[i]/10:null,candleLit:id===WICK_FLAME,ambientKPa,specificHeat:specificHeat[id],saltUnits:units,freezeAt:saline||id===WATER?freezeAt[units]:null,
         boilAt:saline||id===WATER||id===STEAM?boilAt(units):null,glowing:!!discharge[id]&&life[i]>0,key:probeKeys.get(id),name:id===WICK_FLAME?"촛불":id===WAX?"양초":id===BRINE_ICE?"얼음과 소금물":byproductNames.get(id),molten,
         metalKey:MELT_PT[metal]?probeKeys.get(metal):undefined,meltPoint:MELT_PT[metal],
         phase:id===WICK_FLAME||id===EMPTY||id===CLOUD||id===FIRE||id===SMOKE?'':id===PLASMA?'플라스마':['고체','고체','액체','기체'][TYPE[id]],
@@ -2982,8 +3013,9 @@
     snapshot(){return fields().map(pack);},
     validateAndRead(data){
       const refs=fields();
-      if(!Array.isArray(data)||(data.length!==8&&data.length!==refs.length))throw Error('format');
-      const values=refs.map((f,i)=>i===8&&data.length===8?new Uint8Array(N).fill(AIR):unpack(data[i],f));
+      if(!Array.isArray(data)||(![8,9,refs.length].includes(data.length)))throw Error('format');
+      const values=refs.map((f,i)=>i<data.length?unpack(data[i],f):new Uint8Array(N).fill(i===8?AIR:0));
+      if(values[9].some(v=>v>127))throw Error('exposure');
       if(values[8].some(v=>v>AIR))throw Error('oxygen');
       if(values[0].some(m=>!allowed(m)||[HEAT,COOL,SPARK].includes(m)) ||
          values[7].some(m=>!allowed(m)) ||
