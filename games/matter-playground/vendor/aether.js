@@ -405,7 +405,7 @@
     grid=new Uint8Array(N); shade=new Uint8Array(N); life=new Int16Array(N);
     vel=new Float32Array(N); charge=new Int8Array(N); moved=new Uint8Array(N);
     PLASMA_SRC=new Uint8Array(N);
-    dose=new Int16Array(N);
+    dose=new Uint8Array(N);
     temp=new Float32Array(N).fill(AMBIENT); tempB=new Float32Array(N);
     pres=new Float32Array(N); presB=new Float32Array(N);
     sim.width=W; sim.height=H; glow.width=W; glow.height=H;
@@ -463,12 +463,12 @@
     }
   }
   const BLOCKED = new Set([GUNPOWDER,THERMITE,FUSE,NITRO,MERCURY,SALTPETER,AQUA,
-    CINNABAR,URANIUM,PLUTONIUM,NEUTRON,FALLOUT,CONTROL_ROD,ANTIMATTER,SODIUM,CHLORINE,MAGNESIUM,
+    CINNABAR,ANTIMATTER,SODIUM,CHLORINE,MAGNESIUM,
     PHILOSOPHER,NIGREDO,ALBEDO,CITRINITAS,ALUMINUM,FIREWORK]);
   function allowed(m) { return Number.isInteger(m) && !!M[m] && !BLOCKED.has(m); }
   function convert(i,m){ if(!allowed(m)) m=EMPTY; grid[i]=m; shade[i]=r255(); life[i]=defaultLife(m); vel[i]=0; moved[i]=1; }
   function spawn(i,m){
-    convert(i,m);temp[i]=BASET[m];charge[i]=0;
+    convert(i,m);temp[i]=BASET[m];charge[i]=0;dose[i]=0;
     // Placing inert gas displaces background air once. Pure oxygen is also
     // tracked as a separate reactive particle, not a second ambient reservoir.
     if(m===NITROGEN||m===ARGON||m===HELIUM||m===NEON||m===CO2)airO2[i]=0;
@@ -2906,15 +2906,16 @@
     vine:VINE,sapling:SAPLING,limestone:LIMESTONE,slate:SLATE,marble:MARBLE,
     tin:TIN,bronze:BRONZE,steel:STEEL,coal:COAL,gold:GOLD,silver:SILVER,
     ironOre:IRON_ORE,sandstone:SANDSTONE,co2:CO2,oxygen:OXYGEN,
+    uranium:URANIUM,plutonium:PLUTONIUM,neutron:NEUTRON,fallout:FALLOUT,controlRod:CONTROL_ROD,
     zinc:ZINC,cobalt:COBALT,cuso4:CUSO4,znso4:ZNSO4,coso4:COSO4,feso4:FESO4,
     graphite:GRAPHITE,nickel:NICKEL,platinum:PLATINUM,helium:HELIUM,
     nitrogen:NITROGEN,neon:NEON,argon:ARGON,silicon:SILICON};
   // Probe-only names never expand the classroom painting allowlist.
   const probeKeys=new Map(Object.entries(keys).map(([key,id])=>[id,key]));
   const byproductNames=new Map([[ZNSO4,'황산 아연 수용액'],[COSO4,'황산 코발트(II) 수용액'],[FESO4,'황산 철(II) 수용액'],[HYDROGEN,'수소'],[HELIUM,'헬륨'],[PLASMA,'플라스마'],
-    [PATINA,'녹청'],[CUPRITE,'산화 구리(I)'],[TARNISH,'변색된 은'],[QUICKLIME,'생석회'],
+    [GLOW_KRILL,'빛나는 크릴(상상)'],[GLOW_CILIATE,'빛나는 섬모충(상상)'],[PATINA,'녹청'],[CUPRITE,'산화 구리(I)'],[TARNISH,'변색된 은'],[QUICKLIME,'생석회'],
     [SLAKEDLIME,'소석회'],[ALGAE_SPORE,'조류 포자'],[CORPSE,'생물의 잔해']]);
-  const fields=()=>[grid,shade,life,vel,charge,temp,pres,PLASMA_SRC,airO2];
+  const fields=()=>[grid,shade,life,vel,charge,temp,pres,PLASMA_SRC,airO2,dose];
   const pack=arr=>{
     const bytes=new Uint8Array(arr.buffer,arr.byteOffset,arr.byteLength);
     let s='';
@@ -2972,7 +2973,7 @@
       const id=grid[i],molten=id===MOLTEN_METAL;
       const metal=molten?life[i]:id;
       const saline=id===BRINE||id===BRINE_ICE,units=saline||id===SALT?saltUnits(i):0;
-      return { id,brightness:id===BULB?clamp(life[i]/24,0,1):null,airPercent:airSpace(id)?airO2[i]/10:null,candleLit:id===WICK_FLAME,ambientKPa,specificHeat:specificHeat[id],saltUnits:units,freezeAt:saline||id===WATER?freezeAt[units]:null,
+      return { id,exposure:id===KRILL||id===CILIATE||id===GLOW_KRILL||id===GLOW_CILIATE?dose[i]:null,brightness:id===BULB?clamp(life[i]/24,0,1):null,airPercent:airSpace(id)?airO2[i]/10:null,candleLit:id===WICK_FLAME,ambientKPa,specificHeat:specificHeat[id],saltUnits:units,freezeAt:saline||id===WATER?freezeAt[units]:null,
         boilAt:saline||id===WATER||id===STEAM?boilAt(units):null,glowing:!!discharge[id]&&life[i]>0,key:probeKeys.get(id),name:id===WICK_FLAME?"촛불":id===WAX?"양초":id===BRINE_ICE?"얼음과 소금물":byproductNames.get(id),molten,
         metalKey:MELT_PT[metal]?probeKeys.get(metal):undefined,meltPoint:MELT_PT[metal],
         phase:id===WICK_FLAME||id===EMPTY||id===CLOUD||id===FIRE||id===SMOKE?'':id===PLASMA?'플라스마':['고체','고체','액체','기체'][TYPE[id]],
@@ -3009,8 +3010,9 @@
     snapshot(){return fields().map(pack);},
     validateAndRead(data){
       const refs=fields();
-      if(!Array.isArray(data)||(data.length!==8&&data.length!==refs.length))throw Error('format');
-      const values=refs.map((f,i)=>i===8&&data.length===8?new Uint8Array(N).fill(AIR):unpack(data[i],f));
+      if(!Array.isArray(data)||(![8,9,refs.length].includes(data.length)))throw Error('format');
+      const values=refs.map((f,i)=>i<data.length?unpack(data[i],f):new Uint8Array(N).fill(i===8?AIR:0));
+      if(values[9].some(v=>v>127))throw Error('exposure');
       if(values[8].some(v=>v>AIR))throw Error('oxygen');
       if(values[0].some(m=>!allowed(m)||[HEAT,COOL,SPARK].includes(m)) ||
          values[7].some(m=>!allowed(m)) ||
