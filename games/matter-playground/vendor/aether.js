@@ -16,7 +16,7 @@
    rather than by splitting into modules that would need a bundler to ship.
    ===================================================================== */
 
-// Modified by Kidscade: separate classroom UI, restricted palette, fixed-size board and local snapshots.
+// Modified by Kidscade: separate classroom UI, expanded palette, fixed-size board and local snapshots.
 (() => {
   "use strict";
   try { console.log("%cAether Sand%c — by Ori Iscovici · labs.iscovici.com",
@@ -462,10 +462,8 @@
       default: return 0;
     }
   }
-  const BLOCKED = new Set([GUNPOWDER,THERMITE,FUSE,NITRO,MERCURY,SALTPETER,AQUA,
-    CINNABAR,ANTIMATTER,SODIUM,CHLORINE,MAGNESIUM,
-    PHILOSOPHER,NIGREDO,ALBEDO,CITRINITAS,ALUMINUM,FIREWORK]);
-  function allowed(m) { return Number.isInteger(m) && !!M[m] && !BLOCKED.has(m); }
+  // Only defined material IDs may enter the board. Retired IDs remain invalid.
+  function allowed(m) { return Number.isInteger(m) && Object.hasOwn(M,m); }
   function convert(i,m){ if(!allowed(m)) m=EMPTY; grid[i]=m; shade[i]=r255(); life[i]=defaultLife(m); vel[i]=0; moved[i]=1; }
   function spawn(i,m){
     convert(i,m);temp[i]=BASET[m];charge[i]=0;dose[i]=0;
@@ -2499,6 +2497,7 @@
     // (in cloudBehavior); the storm DISCHARGES only once that charge crosses the breakdown field, then drops
     // and recharges. So strike frequency emerges from the storm's vigour — a vast storm crackles, a wisp
     // barely sparks — with a real build-and-release rhythm. Timers tick on the SIM step, so it's fps-independent.
+    if(fireworkCooldown>0) fireworkCooldown--;
     if(stormCooldown>0) stormCooldown--;
     if(stormThunderCD>0) stormThunderCD--;
     finalizeBox();
@@ -2621,7 +2620,7 @@
   let ppx0=0,ppy0=0,ppx1=-1,ppy1=-1;   // previous frame's particle bounding box
   function markRenderFull(){ renderFull=true; }
   // wipe every field to its empty/ambient default (the canonical "blank canvas" — one source of truth)
-  function clearWorld(){ airO2.fill(AIR);airClock=0;grid.fill(EMPTY); life.fill(0); charge.fill(0); temp.fill(AMBIENT); vel.fill(0); pres.fill(0); dose.fill(0); PLASMA_SRC.fill(0); pn=0; markRenderFull(); }
+  function clearWorld(){ fireworkCooldown=0;airO2.fill(AIR);airClock=0;grid.fill(EMPTY); life.fill(0); charge.fill(0); temp.fill(AMBIENT); vel.fill(0); pres.fill(0); dose.fill(0); PLASMA_SRC.fill(0); pn=0; markRenderFull(); }
   function scaleGlow(ge,lf){
     if(!ge||lf>=0.999) return ge;
     if(lf<=0) return 0;
@@ -2852,7 +2851,7 @@
     });
   }
   function paintDisc(cx,cy,mat){
-    if(mat===FIREWORK){ if(fireworkCooldown<=0){ launchRocket(cx,cy); fireworkCooldown=6; } return; }
+    if(mat===FIREWORK){ if(fireworkCooldown<=0){ launchRocket(cx,cy); fireworkCooldown=6; discoverRecipe('rocket_show'); } return; }
     if(mat===SPARK){ paintSpark(cx,cy); return; }
     if(mat===LIGHTNING){ if(lightningCooldown<=0){ strikeLightning(cx,cy); lightningCooldown=10; } return; }
     if(mat===HEAT){ paintTemp(cx,cy,1); return; }
@@ -2891,7 +2890,11 @@
   allocate(288,180);
   setGravity(0,1);
   syncLightUI();
-  const keys={eraser:EMPTY,wall:WALL,sand:SAND,rainbow:RAINBOW,soil:SOIL,water:WATER,
+  const keys={mold:MOLD,krillCyst:KRILL_CYST,ciliateCyst:CILIATE_CYST,corpse:CORPSE,glowKrill:GLOW_KRILL,glowCiliate:GLOW_CILIATE,
+    sodium:SODIUM,magnesium:MAGNESIUM,aluminum:ALUMINUM,chlorine:CHLORINE,mercury:MERCURY,saltpeter:SALTPETER,aqua:AQUA,cinnabar:CINNABAR,
+    firework:FIREWORK,gunpowder:GUNPOWDER,thermite:THERMITE,fuse:FUSE,nitro:NITRO,
+    slime:SLIME,antimatter:ANTIMATTER,nigredo:NIGREDO,albedo:ALBEDO,citrinitas:CITRINITAS,philosopher:PHILOSOPHER,
+    eraser:EMPTY,wall:WALL,sand:SAND,rainbow:RAINBOW,soil:SOIL,water:WATER,
     berry:BERRY,juice:JUICE,icepop:ICEPOP,jam:JAM,toast:TOAST,milk:MILK,creamice:CREAMICE,
     egg:EGG,cooked:COOKED,cake:CAKE,batter:BATTER,starice:STARICE,starmist:STARMIST,
     clay:CLAY,softclay:SOFTCLAY,pottery:POTTERY,glaze:GLAZE,spore:ALGAE_SPORE,
