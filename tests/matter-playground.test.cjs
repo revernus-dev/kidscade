@@ -7,7 +7,7 @@ const path=require('node:path');
 const base=path.resolve(__dirname,'../games/matter-playground');
 const source=fs.readFileSync(path.join(base,'vendor/aether.js'),'utf8');
 function makeGrid(capture){
-  const c2d={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(image){capture?.(image.data);}};
+  const c2d={save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillRect(){},createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(image){capture?.(image.data);}};
   const canvas={getContext:()=>c2d,style:{}};
   let seed=41;
   const math=Object.create(Math);
@@ -95,7 +95,7 @@ test('scene snapshots restore the fields and reject out-of-palette or malformed 
   assert.equal(g.read(88,66).temp,temp);
   assert.equal(g.count('water'),192);
   const tampered=[...snapshot];
-  const bytes=Buffer.from(tampered[0],'base64');bytes[0]=71;tampered[0]=bytes.toString('base64');
+  const bytes=Buffer.from(tampered[0],'base64');bytes[0]=50;tampered[0]=bytes.toString('base64');
   assert.throws(()=>g.restore(tampered),/value/);
   assert.throws(()=>g.restore(['bad']),/format/);
   assert.equal(g.count('water'),192);
@@ -536,12 +536,12 @@ test('thermometer samples a cell without painting or marking the scene dirty',()
   assert.equal(dirty.matter,false);
 });
 
-test('periodic table links eighteen classroom brushes, preserves restricted palette and finds elements',async()=>{
+test('periodic table links twenty-three brushes, preserves unavailable entries and finds elements',async()=>{
   const {elements,tools:elementTools,describe}=await import('../games/matter-playground/elements.mjs');
   assert.equal(elements.length,118);
   for(const field of [0,1])assert.equal(new Set(elements.map(row=>row[field])).size,118);
   assert.equal(new Set(elements.map(row=>row.slice(2,4).join(','))).size,118);
-  assert.deepEqual(elementTools,{U:'uranium',Pu:'plutonium',Zn:'zinc',Co:'cobalt',N:'nitrogen',Ne:'neon',Ar:'argon',Si:'silicon',He:'helium',C:'graphite',Ni:'nickel',Pt:'platinum',O:'oxygen',Fe:'metal',Cu:'copper',Sn:'tin',Ag:'silver',Au:'gold'});
+  assert.deepEqual(elementTools,{Na:'sodium',Mg:'magnesium',Al:'aluminum',Cl:'chlorine',Hg:'mercury',U:'uranium',Pu:'plutonium',Zn:'zinc',Co:'cobalt',N:'nitrogen',Ne:'neon',Ar:'argon',Si:'silicon',He:'helium',C:'graphite',Ni:'nickel',Pt:'platinum',O:'oxygen',Fe:'metal',Cu:'copper',Sn:'tin',Ag:'silver',Au:'gold'});
   const app=fs.readFileSync(path.join(base,'app.mjs'),'utf8');
   const el=()=>({style:{},children:[],append(...kids){this.children.push(...kids);},
     setAttribute(){},showModal(){},close(){},focus(){},click(){this.onclick();}});
@@ -552,7 +552,7 @@ test('periodic table links eighteen classroom brushes, preserves restricted pale
   vm.runInNewContext(app.slice(app.indexOf('const data='),app.indexOf('const parts='))+
     app.slice(app.indexOf('const table=')),ctx);
   $('periodic').click();
-  assert.equal($('element-shortcuts').children.length,18);
+  assert.equal($('element-shortcuts').children.length,23);
   const find=q=>{$('element-search').value=q;$('element-search').oninput();};
   for(const q of ['철','fe','Fe','26']){
     find(q);assert.equal($('element-title').textContent,'26번 · Fe 철');
@@ -561,12 +561,12 @@ test('periodic table links eighteen classroom brushes, preserves restricted pale
   for(const [symbol,key] of Object.entries(elementTools)){
     find(symbol);assert.equal($('element-use').disabled,false);
     $('element-use').click();assert.equal(selected.matter,key);
-    assert.equal(group.matter,['uranium','plutonium'].includes(key)?'방사능':['neon','argon','nitrogen','oxygen','helium'].includes(key)?'액체·기체':'도구·전기');
+    assert.equal(group.matter,['sodium','magnesium','aluminum','chlorine','mercury'].includes(key)?'원소·화합물':['uranium','plutonium'].includes(key)?'방사능':['neon','argon','nitrogen','oxygen','helium'].includes(key)?'액체·기체':'도구·전기');
     g.clear();g.paint(key,5,50,50);assert.ok(g.count(key)>0);
-    if(!['uranium','plutonium','neon','argon','nitrogen','oxygen','helium','graphite'].includes(key))assert.equal(g.read(50,50).meltPoint,elements.find(row=>row[0]===symbol)[4]);
+    if(!['sodium','magnesium','chlorine','mercury','uranium','plutonium','neon','argon','nitrogen','oxygen','helium','graphite'].includes(key))assert.equal(g.read(50,50).meltPoint,elements.find(row=>row[0]===symbol)[4]);
   }
   const previousTool=selected.matter;
-  for(const q of ['Na','Al','119']){
+  for(const q of ['Li','Xe','119']){
     find(q);assert.equal($('element-use').disabled,true);
     $('element-use').onclick();assert.equal(selected.matter,previousTool);
   }
@@ -1124,7 +1124,7 @@ test('copper sulfate stays blue against silver, gold and copper',()=>{
   }
 });
 
-test('radiation brushes round-trip without unlocking unrelated restricted materials',()=>{
+test('radiation brushes round-trip with the expanded palette',()=>{
   const g=makeGrid(),keys=['uranium','plutonium','neutron','fallout','controlRod'];
   keys.forEach((k,n)=>g.paint(k,3,20+n*32,30));
   const saved=g.snapshot();
@@ -1154,4 +1154,24 @@ test('krill exposure follows the organism and does not transfer to a replacement
   assert.ok(g.read(22,22).exposure>0);
   g.seedRect('krill',22,22,1,1);
   assert.equal(g.read(22,22).exposure,0);
+});
+
+test('expanded palette materials can be painted, restored and advanced',()=>{
+  const g=makeGrid(),app=fs.readFileSync(path.join(base,'app.mjs'),'utf8');
+  const ctx={};
+  vm.runInNewContext(app.slice(app.indexOf('const data='),app.indexOf('const parts='))+';this.palette=data',ctx);
+  const rows=['생태계 확장', '원소·화합물', '불꽃', '상상 실험'].flatMap(k=>ctx.palette[k]);
+  assert.equal(rows.length,27);
+  for(const [key,name] of rows){
+    if(key==='firework')continue;
+    g.clear();g.paint(key,3,30,30);assert.ok(g.count(key)>0,name);
+    const saved=g.snapshot();g.clear();g.restore(saved);
+    assert.equal(g.read(30,30).key,key);
+    ticks(g,12);g.draw(100);
+  }
+});
+test('fireworks launch repeatedly after cooldown and immediately after clearing',()=>{
+  const g=makeGrid(),launch=()=>{g.paint('firework',2,60,120);return g.drainDiscoveries().includes('rocket_show');};
+  assert.ok(launch());assert.ok(!launch());ticks(g,8);assert.ok(launch());
+  g.clear();assert.ok(launch());ticks(g,90);g.draw(100);
 });
