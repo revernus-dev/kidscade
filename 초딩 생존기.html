@@ -63,7 +63,18 @@ body{background:#eee8da}main{max-width:1320px;padding:16px 24px}.subtitle{margin
 @keyframes deskTalk{50%{transform:translateY(-3%)}}
 @keyframes deskLift{35%,65%{transform:translateY(-.14em)}}
 .school-prop.cover{transform:translateY(3%)}
-</style><script defer src="app/features/avatar/avatar-v4-runtime.js"></script><main><header><h1>🎒 초딩 시뮬레이터</h1><div><button id="sound" aria-pressed="false">소리 끔</button> <button id="help">규칙</button> <button id="restart">새 경기</button></div></header><p class="subtitle">즐거움과 성장, 내 방식으로 행복 100점을 먼저 채워요!</p><div class="phase" id="phase"></div><section class="table" aria-label="네 명의 학교생활 카드 테이블"><div class="seat north" id="seat1"></div><div class="seat west" id="seat2"></div><div class="board" id="board" aria-live="polite"></div><div class="seat east" id="seat3"></div><div class="seat south" id="seat0"></div></section><section class="hand-zone"><div class="hand-label">나의 선택 카드 <small>카드를 눌러 행동하세요</small></div><div id="controls"></div></section><details class="details"><summary>행사 준비 · 본능 확률 · 경기 소식</summary><div class="layout"><aside><div class="panel"><h3>🏆 나의 행사 준비</h3><div id="prep"></div></div><div class="panel"><h3>🎲 이번 페이즈의 본능</h3><div id="habits"></div><p style="font-size:12px">많이 한 행동일수록 자동으로 나올 확률이 높아요.</p></div><div class="panel"><h3>오늘의 소식</h3><div id="log" class="log" aria-live="polite"></div></div></aside></div></details><footer>24일까지 승자가 없으면 가장 행복한 학생이 우승해요. 진행 상황은 이 기기에 자동 저장돼요.</footer></main><dialog id="rules"><h2>행복 100점 먼저 채우기!</h2><div class="help">매일 등교·하교 중 하나는 직접 선택하고, 하나는 본능에 따라 자동으로 행동해요.<br><br>게임·SNS·장난·군것질은 행복 +1 보너스가 붙고, 같은 계열을 반복하면 보상이 줄어요. 같은 계열의 행동은 반복 단계를 공유해요.<br><br>공부·체육·음악·미술·식생활은 지금 행복을 조금 쓰고, 준비 네 칸을 채우면 하루 끝에 큰 보상을 받아요!<br><br>행복 100점을 먼저 채운 학생이 우승해요. 페이즈 행동과 상장 보상이 모두 해결된 직후 판정해요. 행복이 0점이 되면 5점으로 다시 시작해요.</div><button class="primary" id="close">알겠어요!</button></dialog><dialog id="historyDialog"><header><h2 id="historyTitle">선택한 카드</h2><button id="historyClose" aria-label="카드 기록 닫기">✕</button></header><div id="historyCards" class="history-cards"></div></dialog><dialog id="victoryScreen" class="victory-dialog" aria-labelledby="victoryTitle"><section class="victory-card"><div class="victory-medal" aria-hidden="true">🏆</div><p class="victory-eyebrow">초딩 시뮬레이터 · 오늘의 결산</p><h2 id="victoryTitle">행복 100점!</h2><p id="victoryNames" class="victory-names"></p><div class="victory-stats"><div class="victory-stat"><small>경기 일수</small><b id="victoryDay"></b></div><div class="victory-stat"><small>우승 행복</small><b id="victoryScore"></b></div><div class="victory-stat"><small>가장 많이 한 행동</small><b id="victoryFavorite"></b></div><div class="victory-stat"><small>받은 상장</small><b id="victoryAwards"></b></div></div><p id="victoryPersonal" class="victory-personal"></p><div class="victory-ranking"><h3>🏅 오늘의 행복 순위</h3><ol id="victoryStandings"></ol></div><div class="victory-actions"><button class="primary" id="victoryAgain">🎒 새 경기 시작</button><button id="victoryContinue">테이블과 카드 기록 보기</button></div></section></dialog><script src="kidscade-game-sdk.js" data-game-id="trivia_school_survival" data-title="초딩 시뮬레이터" data-shell="false"></script>
+
+.place{position:relative;width:100%;border:2px solid #70452f;border-bottom:0;overflow:hidden;border-radius:5px 5px 0 0}
+.place canvas.scenery{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.place>span{display:none}
+.table.town{background:linear-gradient(#f8ae89,#ffe3aa 145px,#9791aa 146px 178px,#5e657a 179px 188px,transparent 188px),repeating-linear-gradient(#d5bdab 0 25px,#baa296 25px 28px);border-color:#534458}
+.table.town .board{background:#37364f;border-color:#f4b469;box-shadow:0 0 0 3px #534458,0 6px #53445877}
+.table.town:before,.table.town:after{background:repeating-linear-gradient(90deg,transparent 0 9px,#776784 9px 15px),repeating-linear-gradient(#776784 0 9px,#ffdc92 9px 16px);border-color:#776784;box-shadow:none}
+.town .place{padding-top:24px;border-color:#534458}
+.town .place>span{display:block;position:absolute;top:2px;left:50%;transform:translateX(-50%);color:white;font-size:13px;line-height:20px;padding:0 10px;white-space:nowrap;border:2px solid #fff1ce;border-radius:3px;font-weight:800}
+.town .card-stack{background:#534458;border-color:#37364f;box-shadow:0 4px #37364f}
+.town .stack-top{background:#ffeed5;box-shadow:inset 0 -3px #eab791}
+</style><script defer src="app/features/avatar/avatar-v4-runtime.js"></script><main><header><h1>🎒 초딩 시뮬레이터</h1><div><button id="sound" aria-pressed="false">소리 끔</button> <button id="help">규칙</button> <button id="restart">새 경기</button></div></header><p class="subtitle">즐거움과 성장, 내 방식으로 행복 100점을 먼저 채워요!</p><div class="phase" id="phase"></div><section id="classroom" class="table" aria-label="네 명의 학교생활 카드 테이블"><div class="seat north" id="seat1"></div><div class="seat west" id="seat2"></div><div class="board" id="board" aria-live="polite"></div><div class="seat east" id="seat3"></div><div class="seat south" id="seat0"></div></section><section class="hand-zone"><div class="hand-label">나의 선택 카드 <small>카드를 눌러 행동하세요</small></div><div id="controls"></div></section><details class="details"><summary>행사 준비 · 본능 확률 · 경기 소식</summary><div class="layout"><aside><div class="panel"><h3>🏆 나의 행사 준비</h3><div id="prep"></div></div><div class="panel"><h3>🎲 이번 페이즈의 본능</h3><div id="habits"></div><p style="font-size:12px">많이 한 행동일수록 자동으로 나올 확률이 높아요.</p></div><div class="panel"><h3>오늘의 소식</h3><div id="log" class="log" aria-live="polite"></div></div></aside></div></details><footer>24일까지 승자가 없으면 가장 행복한 학생이 우승해요. 진행 상황은 이 기기에 자동 저장돼요.</footer></main><dialog id="rules"><h2>행복 100점 먼저 채우기!</h2><div class="help">매일 등교·하교 중 하나는 직접 선택하고, 하나는 본능에 따라 자동으로 행동해요.<br><br>게임·SNS·장난·군것질은 행복 +1 보너스가 붙고, 같은 계열을 반복하면 보상이 줄어요. 같은 계열의 행동은 반복 단계를 공유해요.<br><br>공부·체육·음악·미술·식생활은 지금 행복을 조금 쓰고, 준비 네 칸을 채우면 하루 끝에 큰 보상을 받아요!<br><br>행복 100점을 먼저 채운 학생이 우승해요. 페이즈 행동과 상장 보상이 모두 해결된 직후 판정해요. 행복이 0점이 되면 5점으로 다시 시작해요.</div><button class="primary" id="close">알겠어요!</button></dialog><dialog id="historyDialog"><header><h2 id="historyTitle">선택한 카드</h2><button id="historyClose" aria-label="카드 기록 닫기">✕</button></header><div id="historyCards" class="history-cards"></div></dialog><dialog id="victoryScreen" class="victory-dialog" aria-labelledby="victoryTitle"><section class="victory-card"><div class="victory-medal" aria-hidden="true">🏆</div><p class="victory-eyebrow">초딩 시뮬레이터 · 오늘의 결산</p><h2 id="victoryTitle">행복 100점!</h2><p id="victoryNames" class="victory-names"></p><div class="victory-stats"><div class="victory-stat"><small>경기 일수</small><b id="victoryDay"></b></div><div class="victory-stat"><small>우승 행복</small><b id="victoryScore"></b></div><div class="victory-stat"><small>가장 많이 한 행동</small><b id="victoryFavorite"></b></div><div class="victory-stat"><small>받은 상장</small><b id="victoryAwards"></b></div></div><p id="victoryPersonal" class="victory-personal"></p><div class="victory-ranking"><h3>🏅 오늘의 행복 순위</h3><ol id="victoryStandings"></ol></div><div class="victory-actions"><button class="primary" id="victoryAgain">🎒 새 경기 시작</button><button id="victoryContinue">테이블과 카드 기록 보기</button></div></section></dialog><script src="kidscade-game-sdk.js" data-game-id="trivia_school_survival" data-title="초딩 시뮬레이터" data-shell="false"></script>
 <script>const TARGET=100,FIELDS=['study','sports','music','art','food'];
 const EVENTS={study:['탐구 발표 상장',22],sports:['학교 대항전 우승',24],music:['학교 공연 앙코르',22],art:['내 작품 전시',22],food:['운동회 끝까지 완주',16]};
 const ACTIONS=[
@@ -82,11 +93,94 @@ if(typeof module!=='undefined')module.exports={ACTIONS,EVENTS,FIELDS,TARGET,crea
 const $=id=>document.getElementById(id),KEY='kidscade-school-happiness-v3',labels={study:'공부',sports:'체육',music:'음악',art:'미술',food:'식생활'},styles={fun70:'즐거움 70% · 성장 30%',balanced:'즐거움 50% · 성장 50%',growth70:'즐거움 30% · 성장 70%',player:'내 학생'};
 const meals=['잡곡밥 · 달걀찜 · 시금치나물','생선구이 · 밥 · 브로콜리','두부조림 · 미역국 · 밥','닭고기 채소볶음 · 밥'];let state,last=[],showResult=false,victoryShownKey='';try{state=JSON.parse(localStorage.getItem(KEY));if(state?.version!==3||!Array.isArray(state.students)||state.students.length!==4)state=null}catch{}state=state||create();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
-function render(){const p=state.students[0];renderSeats();paintPupils();$('phase').innerHTML=`<span class="badge">${state.day}일째</span><span class="badge">${state.phase==='school'?'🏫 등교':'🏠 하교'} 페이즈</span><span class="badge">오늘 자동: ${state.auto==='school'?'등교':'하교'}</span>`;$('prep').innerHTML=FIELDS.map(f=>`<div class="prep"><span>${labels[f]}</span><strong>${'●'.repeat(p.prep[f])}${'○'.repeat(4-p.prep[f])}</strong></div>`).join('')+`<small>네 칸 완성 → 하루 끝 행복 +16~24</small>`;const options=ACTIONS.filter(a=>a.phase===state.phase),total=options.reduce((sum,a)=>sum+1+(p.bags[state.phase][a.id]||0),0);$('habits').innerHTML=options.map(a=>`<span class="habit">${a.icon} ${a.name} ${Math.round((1+(p.bags[state.phase][a.id]||0))/total*100)}%</span>`).join('');$('log').innerHTML=state.log.slice(-12).reverse().map(e=>`<div class="entry">${e.icon} <b>${e.name}</b> ${e.text} <strong class="${e.delta>=0?'positive':'negative'}">${e.delta>0?'+':''}${e.delta}</strong>${e.automatic?' · 본능 행동':''}</div>`).join('');
+
+const destinations={
+ homework:['내 방','#4a89b0'],academy:['학원','#386386'],training:['동네 운동장','#307d5d'],
+ piano:['음악학원','#764882'],paint:['미술학원','#ba5643'],meal:['우리 집','#996141'],
+ pc:['PC방','#493b8c'],sns:['내 방','#4a89b0'],karaoke:['노래방','#a43770'],
+ mala:['마라탕집','#aa3d33'],store:['편의점','#21776d']
+};
+function currentScene(){
+ const event=showResult&&last.find(e=>e.name==='나');
+ const action=ACTIONS.find(a=>a.name===event?.text);
+ return {phase:action?.phase||state.phase,day:action?historyOf(state.students[0]).at(-1)?.day||state.day:state.day};
+}
+function paintPlace(canvas,id){
+ const c=canvas.getContext('2d');
+ const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+ const dark='#393752',cream='#fff1ce',glass='#82b7c8',leaf='#48876d';
+ const spot=destinations[id],accent=spot?.[1]||'#367780';
+ const night=['pc','karaoke'].includes(id);
+ function pot(x,y){
+  rect(x+2,y,8,7,'#a64e39');rect(x,y,12,2,'#e99053');
+  rect(x+5,y-10,2,10,leaf);rect(x,y-8,6,4,leaf);rect(x+6,y-12,6,6,'#69ab69');
+ }
+ function books(x,y){
+  rect(x,y,20,2,dark);
+  for(let k=0;k<5;k++)rect(x+2+k*3,y-7-k%3,3,7+k%3,['#ea8265',glass,cream,leaf,'#e8b454'][k]);
+ }
+ rect(0,0,112,72,night?'#574274':'#ffcc9c');
+ rect(0,58,112,14,'#d39c76');
+ if(id==='class'||['homework','sns','meal'].includes(id)){
+  rect(0,0,112,57,'#f9dfad');rect(0,42,112,15,'#87a88f');rect(0,41,112,2,'#735244');
+  rect(5,5,34,31,'#875837');rect(7,7,30,27,id==='class'?'#88d6ed':'#ffb785');
+  rect(8,28,28,6,leaf);rect(12,24,9,6,'#89bd71');rect(21,7,2,27,cream);rect(7,18,30,2,cream);
+  rect(3,35,38,3,'#bb7544');pot(10,31);
+  rect(76,7,31,46,'#8f583f');rect(78,9,27,42,'#ba7953');
+  books(81,22);books(81,36);rect(78,39,27,12,'#e7a562');rect(90,42,4,2,dark);
+  if(id==='meal'){rect(77,8,29,44,cream);rect(77,21,29,2,dark);rect(80,26,2,9,dark);rect(95,12,5,5,'#de6256')}
+  return;
+ }
+ if(!spot||id==='training'){
+  for(let j=0;j<8;j++){
+   const x=j*15,y=12+(j*17)%19;
+   rect(x,y,14,40,'#aa8291');for(let n=0;n<3;n++)rect(x+2+n*4,y+4,2,5,cream);
+   rect(x,40,16,15,leaf);rect(x+2,36,11,8,'#74ab62');
+  }
+  rect(0,54,112,18,'#e8b772');rect(0,61,112,2,cream);
+  if(id==='training'){rect(12,20,3,39,dark);rect(5,16,22,16,cream);rect(10,28,14,2,'#ce4e30');rect(13,30,8,5,'#efdec0')}
+  else{rect(80,30,2,30,dark);rect(71,31,21,7,accent);rect(75,40,20,6,'#a64e39')}
+  return;
+ }
+ rect(3,6,106,52,dark);rect(5,8,102,48,night?'#392d63':cream);
+ for(const x of [9,75]){
+  rect(x,19,28,33,dark);rect(x+2,21,24,28,night?'#24557b':glass);
+  rect(x+4,22,3,14,'#ffffff66');rect(x+13,21,2,28,dark);
+  if(id==='store')for(let j=0;j<3;j++)books(x+4,31+j*9);
+  if(id==='piano')for(let j=0;j<7;j++){rect(x+3*j+3,32,2,11,cream);if(j%3)rect(x+3*j+4,32,2,5,dark)}
+  if(id==='paint')for(let j=0;j<3;j++)rect(x+4+j*7,30-j*2,6,13,['#e56558','#f3c65b',leaf][j]);
+  if(id==='academy'){books(x+4,33);books(x+4,46)}
+  if(id==='mala'){rect(x+10,16,2,10,dark);rect(x+5,23,13,15,'#ed5540');rect(x+8,24,3,12,'#ffba58')}
+  if(id==='karaoke'){
+   rect(x+3,23,12,24,dark);
+   for(const y of [25,36]){rect(x+5,y,8,8,'#dc81da');rect(x+7,y+2,4,4,dark)}
+   rect(x+19,25,2,10,cream);rect(x+19,25,5,3,cream);rect(x+16,33,5,4,cream);
+  }
+  if(id==='pc'){rect(x+3,24,22,14,dark);rect(x+5,26,18,10,'#54dcec');rect(x+11,38,6,5,dark)}
+ }
+ for(let j=0;j<14;j++)rect(j*8,5,8,12+j%2*2,j%2?accent:night?'#c9affe':cream);
+ pot(4,53);pot(94,53);
+}
+function renderPlaces(phase){
+ const town=phase==='home';
+ $('classroom').classList.toggle('town',town);
+ state.students.forEach((p,i)=>{
+  const e=showResult&&last.find(item=>item.name===p.name);
+  const id=town?ACTIONS.find(a=>a.name===e?.text)?.id:'class';
+  const place=$('seat'+i).querySelector('.place');
+  paintPlace(place.querySelector('canvas'),id);
+  if(town){
+   const [name,color]=destinations[id]||['우리 동네','#367780'];
+   const sign=place.querySelector('span');
+   sign.textContent=name;sign.style.background=color;
+  }
+ });
+}
+function render(){const scene=currentScene(),p=state.students[0];renderSeats();renderPlaces(scene.phase);paintPupils();$('phase').innerHTML=`<span class="badge">${scene.day}일째</span><span class="badge">${scene.phase==='school'?'🏫 등교':'🏠 하교'} 페이즈</span><span class="badge">${showResult?(last[0]?.automatic?"본능 행동 결과":"직접 선택 결과"):("오늘 자동 "+(state.auto==="school"?"등교":"하교"))}</span>`;$('prep').innerHTML=FIELDS.map(f=>`<div class="prep"><span>${labels[f]}</span><strong>${'●'.repeat(p.prep[f])}${'○'.repeat(4-p.prep[f])}</strong></div>`).join('')+`<small>네 칸 완성 → 하루 끝 행복 +16~24</small>`;const options=ACTIONS.filter(a=>a.phase===state.phase),total=options.reduce((sum,a)=>sum+1+(p.bags[state.phase][a.id]||0),0);$('habits').innerHTML=options.map(a=>`<span class="habit">${a.icon} ${a.name} ${Math.round((1+(p.bags[state.phase][a.id]||0))/total*100)}%</span>`).join('');$('log').innerHTML=state.log.slice(-12).reverse().map(e=>`<div class="entry">${e.icon} <b>${e.name}</b> ${e.text} <strong class="${e.delta>=0?'positive':'negative'}">${e.delta>0?'+':''}${e.delta}</strong>${e.automatic?' · 본능 행동':''}</div>`).join('');
 if(state.winner){$('board').innerHTML=`<div class="emoji">🏆</div><h2>${state.winner.join(' · ')} 우승!</h2><p>${state.day}일 동안의 행복 경쟁이 끝났어요.</p><p>나의 기록: 행복 ${p.happy} · 행사 ${p.awards.length}회</p>`;$('controls').innerHTML='<button class="primary" id="again">다른 친구들과 다시 하기</button>';$('again').onclick=reset;presentVictory();return}
-if(showResult){const mine=last.filter(e=>e.name==='나');$('board').innerHTML=`<div class="emoji">${mine.at(-1)?.icon||'🎒'}</div><h2>${mine.map(e=>e.text==='건강한 집밥'?meals[(state.day-1)%meals.length]:e.text).join(' · ')}</h2><p>${mine.map(e=>`행복 ${e.delta>0?'+':''}${e.delta}`).join(' / ')}</p><p>${last.some(e=>e.award)?'준비한 노력이 큰 행복으로 돌아왔어요!':'다른 친구들의 소식도 확인해 보세요.'}</p>`;$('controls').innerHTML='<button class="primary" id="next">다음 페이즈로 →</button>';$('next').onclick=()=>{showResult=false;render()};return}
-const automatic=state.auto===state.phase;$('board').innerHTML=`<div class="emoji">${automatic?'🎲':state.phase==='school'?'🏫':'🏠'}</div><h2>${automatic?'초딩의 본능에 따라 움직입니다!':'지금 무엇을 할까?'}</h2><p>${automatic?'내가 쌓은 습관에서 행동 하나가 나와요.':'행복을 바로 얻거나, 큰 보상을 준비해 보세요.'}</p>`;
-if(automatic){$('controls').innerHTML='<button class="primary" id="auto">🎲 본능 행동 확인하기</button>';$('auto').onclick=()=>play()}else{$('controls').innerHTML=`<div class="actions">${options.map(a=>`<button class="action" data-action="${a.id}"><em class="card-corner">${a.icon}</em><span>${a.icon}</span><b>${a.name}</b><small>♥ ${value(p,a)>0?'+':''}${value(p,a)}${a.field?' · '+labels[a.field]+' 준비 +1':''}</small></button>`).join('')}</div>`;document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>play(b.dataset.action))}}
+if(showResult){const mine=last.filter(e=>e.name==='나');$('board').innerHTML=`<div class="emoji">${mine.at(-1)?.icon||'🎒'}</div><h2>${mine.map(e=>e.text==='건강한 집밥'?meals[(scene.day-1)%meals.length]:e.text).join(' · ')}</h2><p>${mine.map(e=>`행복 ${e.delta>0?'+':''}${e.delta}`).join(' / ')}</p><p>${last.some(e=>e.award)?'준비한 노력이 큰 행복으로 돌아왔어요!':'다른 친구들의 소식도 확인해 보세요.'}</p>`;$('controls').innerHTML='<button class="primary" id="next">다음 페이즈로 →</button>';$('next').onclick=()=>{showResult=false;render()};return}
+const automatic=state.auto===state.phase;$('board').innerHTML=`<div class="emoji">${automatic?'🎲':state.phase==='school'?'🏫':'🏠'}</div><h2>${automatic?'초딩의 본능에 따라 움직입니다!':state.phase==='home'?'방과 후, 어디로 갈까?':'교실에서 무엇을 할까?'}</h2><p>${automatic?'내가 쌓은 습관에서 행동 하나가 나와요.':'행복을 바로 얻거나, 큰 보상을 준비해 보세요.'}</p>`;
+if(automatic){$('controls').innerHTML='<button class="primary" id="auto">🎲 본능 행동 확인하기</button>';$('auto').onclick=()=>play()}else{$('controls').innerHTML=`<div class="actions">${options.map(a=>`<button class="action" data-action="${a.id}"><em class="card-corner">${a.icon}</em><span>${a.icon}</span><b>${a.name}</b><small>${destinations[a.id]?destinations[a.id][0]+" · ":""}♥ ${value(p,a)>0?'+':''}${value(p,a)}${a.field?' · '+labels[a.field]+' 준비 +1':''}</small></button>`).join('')}</div>`;document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>play(b.dataset.action))}}
 let dealing=false,animationEpoch=0,soundOn=false,audioContext=null;
 const reduceMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,reduceMotion()?0:ms));
@@ -188,7 +282,7 @@ function paintPupils(){
  });
 }
 window.addEventListener('DOMContentLoaded',()=>window.KidscadeAvatarV4?.init().then(paintPupils).catch(()=>{}));
-function renderSeats(){state.students.forEach((p,i)=>{const h=historyOf(p),e=h.at(-1),ledger={};for(const item of h){const c=categoryOf(item);ledger[c]=(ledger[c]||0)+item.delta}const chips=Object.entries(ledger).map(([c,n])=>`<span class="heart-chip ${n<0?'loss':''}">${categoryLabels[c]} <b>♥ ${signed(n)}</b></span>`).join('');$('seat'+i).innerHTML=`<div class="pupil" aria-hidden="true">${["🧒","👧","👦","🧑"][i]}</div><div class="nameplate ${i===0?'mine':''}"><div class="seat-heading"><strong>${i===0?'🎒 ':''}${p.name}</strong><b class="total-heart">♥ ${p.happy}<small>/100</small></b></div><small class="style-tag">${i===0?'직접 선택':styles[p.style]||'혼합형'}</small><div class="heart-chips" aria-label="행동 계열별 누적 행복 변화">${chips||'<span class="heart-chip">시작 ♥ 10</span>'}</div></div><button class="card-stack ${e?'':'empty'}" data-history="${i}" aria-label="${p.name}의 선택 카드 ${h.length}장 펼치기"><i class="stack-layer layer2"></i><i class="stack-layer layer1"></i><span class="stack-top"><small>${e?'최근 선택':'아직 선택 전'}</small><span class="stack-icon">${e?.icon||'🎒'}</span><strong>${e?.text||'첫 카드를 기다려요'}</strong><b class="${e?.delta<0?'negative':'positive'}">${e?'♥ '+signed(e.delta):'—'}</b></span><span class="stack-count">${h.length}장 · 펼쳐보기</span></button>`});document.querySelectorAll('[data-history]').forEach(b=>b.onclick=()=>openHistory(Number(b.dataset.history)))}
+function renderSeats(){state.students.forEach((p,i)=>{const h=historyOf(p),e=h.at(-1),ledger={};for(const item of h){const c=categoryOf(item);ledger[c]=(ledger[c]||0)+item.delta}const chips=Object.entries(ledger).map(([c,n])=>`<span class="heart-chip ${n<0?'loss':''}">${categoryLabels[c]} <b>♥ ${signed(n)}</b></span>`).join('');$('seat'+i).innerHTML=`<div class="place"><canvas class="scenery" width="112" height="72" aria-hidden="true"></canvas><span></span><div class="pupil" aria-hidden="true">${["🧒","👧","👦","🧑"][i]}</div></div><div class="nameplate ${i===0?'mine':''}"><div class="seat-heading"><strong>${i===0?'🎒 ':''}${p.name}</strong><b class="total-heart">♥ ${p.happy}<small>/100</small></b></div><small class="style-tag">${i===0?'직접 선택':styles[p.style]||'혼합형'}</small><div class="heart-chips" aria-label="행동 계열별 누적 행복 변화">${chips||'<span class="heart-chip">시작 ♥ 10</span>'}</div></div><button class="card-stack ${e?'':'empty'}" data-history="${i}" aria-label="${p.name}의 선택 카드 ${h.length}장 펼치기"><i class="stack-layer layer2"></i><i class="stack-layer layer1"></i><span class="stack-top"><small>${e?'최근 선택':'아직 선택 전'}</small><span class="stack-icon">${e?.icon||'🎒'}</span><strong>${e?.text||'첫 카드를 기다려요'}</strong><b class="${e?.delta<0?'negative':'positive'}">${e?'♥ '+signed(e.delta):'—'}</b></span><span class="stack-count">${h.length}장 · 펼쳐보기</span></button>`});document.querySelectorAll('[data-history]').forEach(b=>b.onclick=()=>openHistory(Number(b.dataset.history)))}
 function openHistory(i){const p=state.students[i],h=historyOf(p);$('historyTitle').textContent=p.name+'의 선택 카드 · '+h.length+'장';$('historyCards').innerHTML=h.length?h.slice().reverse().map((e,j)=>`<article class="history-card" style="--delay:${Math.min(j,12)*25}ms"><small>${e.day?e.day+'일째 · ':''}${e.award?'행사 보상':e.automatic?'본능 행동':'직접 선택'}</small><span>${e.icon}</span><strong>${e.text}</strong><b class="${e.delta<0?'negative':'positive'}">♥ ${signed(e.delta)}</b></article>`).join(''):'<p>행동을 선택하면 카드가 여기에 쌓여요.</p>';$('historyDialog').showModal()}
 $('historyClose').onclick=()=>$('historyDialog').close();$('victoryAgain').onclick=reset;$('victoryContinue').onclick=()=>$('victoryScreen').close();
 
