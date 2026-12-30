@@ -44,3 +44,9 @@
 - node --test tests/school-*.test.cjs 6/6 통과(신규 tests/school-friends.test.cjs 포함). 임시 node four.cjs 455회 전환, integration.cjs, dom4.cjs, dom5.cjs, dom6.cjs 모의 렌더 통과. 시드 1~1000에서 즉시 행복 6 이상 우선 후 체육 전략의 공동 포함 승률은 혼자 29.5%, 모든 초대 수락 19.2%(6005회 동행). 전략에 따른 차이로 일반화 불가.
 - node school.cjs Chromium 본체 누락으로 실패. 실제 모바일 초대창, CI 미확인. 다음은 동행 시 행사 준비 진척 안내 및 화면 확인. 외부 API·DB 변경 없음.
 - feat/school-classroom-v45 · [PR #896](https://github.com/revernus-dev/kidscade/pull/896) 미병합·미배포.
+
+### 2026-12-31 — 학교 행사와 방학식
+- 초딩 생존기.html에 3·6·9일 하교 후 누적 준비(최대 3)와 해당 분야 동행(1) 정산, 예상 행복과 방학식 기록 추가. 기존 저장의 지난 행사를 소급 지급하지 않음.
+- node --test tests/school-*.test.cjs 10/10 통과(신규 tests/school-calendar.test.cjs 4건). 임시 bench7.cjs 여섯 전략 각 시드 1~1000, 변경 전후 각각 6000판 모두 9일 하교 도달. 변경 후 전략별 평균 10.897~11.06일. four.cjs 434회 전환 및 integration·dom4~7 모의 검사 통과. 방학식 친구 이름 조사 오류 수정 후 dom7 재확인.
+- node school.cjs Chromium 본체 누락으로 실패. 모바일 방학식 스크롤·운영 지급·전체 CI 미확인. 다음은 실기 확인. 외부 API·DB 변경 없음.
+- feat/school-classroom-v45 · [PR #896](https://github.com/revernus-dev/kidscade/pull/896) 미병합·미배포.
