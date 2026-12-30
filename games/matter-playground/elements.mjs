@@ -124,7 +124,7 @@ export const elements=[
   ["Og","오가네손",18,7,null,null]
 ];
 
-export const tools={U:'uranium',Pu:'plutonium',Zn:'zinc',Co:'cobalt',N:'nitrogen',Ne:'neon',Ar:'argon',Si:'silicon',He:'helium',C:'graphite',Ni:'nickel',Pt:'platinum',O:'oxygen',Fe:'metal',Cu:'copper',Sn:'tin',Ag:'silver',Au:'gold'};
+export const tools={Na:'sodium',Mg:'magnesium',Al:'aluminum',Cl:'chlorine',Hg:'mercury',U:'uranium',Pu:'plutonium',Zn:'zinc',Co:'cobalt',N:'nitrogen',Ne:'neon',Ar:'argon',Si:'silicon',He:'helium',C:'graphite',Ni:'nickel',Pt:'platinum',O:'oxygen',Fe:'metal',Cu:'copper',Sn:'tin',Ag:'silver',Au:'gold'};
 export function describe(index){
   const [symbol,name,,,melt,boil]=elements[index];
   const degrees=t=>t===null?'—':t+'°C';
