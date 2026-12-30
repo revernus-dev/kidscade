@@ -20,3 +20,9 @@
 - 초딩 생존기.html에 외부 파일 없이 Canvas 도트 소품을 추가. 결과 화면에서만 20개 행동에 따라 표시하고 동작 줄이기를 지원. 등교 SNS는 책 뒤에 휴대폰을 배치. 기존 판정 로직 유지.
 - node school.cjs 실행 실패(Chromium 본체 없음). node check2.cjs 통과, 20개 행동 합성 이미지 육안 확인 후 책 레이어 추가. node integration.cjs 통과(모의 DOM, 수상 동시 발생 시 행동 소품 및 다음 화면 제거, 100판 JSON 왕복). 실제 브라우저 동작 및 모바일 배치, CI 미확인. 다음은 모바일에서 손과 소품 위치 확인.
 - feat/school-classroom-v45 · [PR #896](https://github.com/revernus-dev/kidscade/pull/896) 미병합·미배포.
+
+### 2026-12-31 — 교실과 방과 후 동네
+- 초딩 생존기.html에서 기존 도트 학생과 카드 흐름을 유지하고 Canvas로 창가·책장과 동네 배경을 그림. 방과 후 11개 행동을 10개 장소에 연결. 결과의 날짜와 시간대, 집밥 메뉴를 실제 행동일 기준으로 표시.
+- node scenes.cjs 임시 검사에서 20판 468회 전환과 학생별 장소 대조 통과. 배경 합성본에서 PC방과 노래방 구분이 약해 스피커와 음표 추가 후 재검사 통과. node integration.cjs 모의 DOM 20행동 및 100판 저장 형식 검사 통과. 기존 게임 모델 동일.
+- node school.cjs는 Chromium 본체 누락으로 실패. 실제 모바일 카드 높이와 배경 겹침 검수가 다음 단계. 전체 CI 미확인. 외부 에셋·유료 API·DB 변경 없음.
+- feat/school-classroom-v45 · [PR #896](https://github.com/revernus-dev/kidscade/pull/896) 미병합·미배포.
