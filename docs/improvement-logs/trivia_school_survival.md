@@ -26,3 +26,9 @@
 - node scenes.cjs 임시 검사에서 20판 468회 전환과 학생별 장소 대조 통과. 배경 합성본에서 PC방과 노래방 구분이 약해 스피커와 음표 추가 후 재검사 통과. node integration.cjs 모의 DOM 20행동 및 100판 저장 형식 검사 통과. 기존 게임 모델 동일.
 - node school.cjs는 Chromium 본체 누락으로 실패. 실제 모바일 카드 높이와 배경 겹침 검수가 다음 단계. 전체 CI 미확인. 외부 에셋·유료 API·DB 변경 없음.
 - feat/school-classroom-v45 · [PR #896](https://github.com/revernus-dev/kidscade/pull/896) 미병합·미배포.
+
+### 2026-12-31 — 공유 교실과 행동 선택 개선
+- 초딩 생존기.html에서 교실 배경을 공통 Canvas로 교체. 방과 후 개인별 장소 유지. 행동 버튼을 격자로 배치하고 선택 후 준비도, 보상 시점과 반복 감소 표시. 성향과 누적 변화는 책상 기록으로 이동.
+- node four.cjs (임시) 20개 행동의 수치·준비·반복 및 20판 468회 전환 통과. 교실 벽면 단독 렌더 확인. node integration.cjs 모의 DOM 소품 20종 및 100판 JSON 왕복 통과. node dom4.cjs 모의 DOM에서 등교 9개·하교 11개 선택지와 결과→다음 전환 통과. 게임 모델 원문 동일.
+- node school.cjs Chromium 실행 파일 누락으로 실패. 모바일 실제 배치·기록창·CI 미확인. 다음은 실기 화면 확인 및 체육·학원 밸런스 검토. 유료 API, 외부 그림, DB 변경 없음.
+- feat/school-classroom-v45 · [PR #896](https://github.com/revernus-dev/kidscade/pull/896) 미병합·미배포.
