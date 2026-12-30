@@ -39,6 +39,30 @@ body{background:#eee8da}main{max-width:1320px;padding:16px 24px}.subtitle{margin
 .table .heart-chips{max-height:27px}
 }
 .table .stack-top b{white-space:nowrap;font-size:12px}.table .seat-heading{flex-wrap:wrap}.table .stack-top{flex-wrap:wrap}
+
+.pupil{position:relative;isolation:isolate}
+.pupil img,.school-prop{position:absolute;top:-10%;height:124%;width:auto;left:50%;margin:0;translate:-50% 0;image-rendering:pixelated;pointer-events:none}
+.school-prop{z-index:1}
+.pupil[data-act]:after{content:"";position:absolute;z-index:2;left:calc(50% + .14em);top:75%;width:.16em;height:.13em;border:2px solid #492f37;background:#ffcd9e;box-shadow:inset 0 -2px #e68e70}
+.pupil[data-act=read]:after{box-shadow:2px -7px #ec9540,2px -10px #463045;rotate:30deg}
+.pupil[data-act=eat]:after{box-shadow:-3px -4px #f8ae32}
+.pupil[data-act=sing]:after,.pupil[data-act=bounce]:after{display:none}
+@media(max-width:760px){.pupil{font-size:43px}}
+@media(prefers-reduced-motion:no-preference){
+ .pupil[data-act] img{animation:deskNod .48s steps(4) 2;transform-origin:50% 80%}
+ .pupil[data-act=read]:after,.pupil[data-act=type]:after{animation:deskWrite .36s steps(4) 3}
+ .pupil[data-act=eat]:after{animation:deskBite .65s steps(6) 2}
+ .school-prop.bounce{animation:deskBall .65s ease-out 2}
+ .school-prop.sing{animation:deskTalk .5s steps(4) 2}
+ .school-prop.peek,.school-prop.sip,.pupil[data-act=peek]:after,.pupil[data-act=sip]:after{animation:deskLift .95s steps(7) 1}
+}
+@keyframes deskNod{50%{transform:rotate(3deg) translateY(2%)}}
+@keyframes deskWrite{50%{transform:translate(-.14em,.08em)}}
+@keyframes deskBite{50%{transform:translate(-.17em,-.31em)}}
+@keyframes deskBall{50%{transform:translateY(-23%)}}
+@keyframes deskTalk{50%{transform:translateY(-3%)}}
+@keyframes deskLift{35%,65%{transform:translateY(-.14em)}}
+.school-prop.cover{transform:translateY(3%)}
 </style><script defer src="app/features/avatar/avatar-v4-runtime.js"></script><main><header><h1>🎒 초딩 시뮬레이터</h1><div><button id="sound" aria-pressed="false">소리 끔</button> <button id="help">규칙</button> <button id="restart">새 경기</button></div></header><p class="subtitle">즐거움과 성장, 내 방식으로 행복 100점을 먼저 채워요!</p><div class="phase" id="phase"></div><section class="table" aria-label="네 명의 학교생활 카드 테이블"><div class="seat north" id="seat1"></div><div class="seat west" id="seat2"></div><div class="board" id="board" aria-live="polite"></div><div class="seat east" id="seat3"></div><div class="seat south" id="seat0"></div></section><section class="hand-zone"><div class="hand-label">나의 선택 카드 <small>카드를 눌러 행동하세요</small></div><div id="controls"></div></section><details class="details"><summary>행사 준비 · 본능 확률 · 경기 소식</summary><div class="layout"><aside><div class="panel"><h3>🏆 나의 행사 준비</h3><div id="prep"></div></div><div class="panel"><h3>🎲 이번 페이즈의 본능</h3><div id="habits"></div><p style="font-size:12px">많이 한 행동일수록 자동으로 나올 확률이 높아요.</p></div><div class="panel"><h3>오늘의 소식</h3><div id="log" class="log" aria-live="polite"></div></div></aside></div></details><footer>24일까지 승자가 없으면 가장 행복한 학생이 우승해요. 진행 상황은 이 기기에 자동 저장돼요.</footer></main><dialog id="rules"><h2>행복 100점 먼저 채우기!</h2><div class="help">매일 등교·하교 중 하나는 직접 선택하고, 하나는 본능에 따라 자동으로 행동해요.<br><br>게임·SNS·장난·군것질은 행복 +1 보너스가 붙고, 같은 계열을 반복하면 보상이 줄어요. 같은 계열의 행동은 반복 단계를 공유해요.<br><br>공부·체육·음악·미술·식생활은 지금 행복을 조금 쓰고, 준비 네 칸을 채우면 하루 끝에 큰 보상을 받아요!<br><br>행복 100점을 먼저 채운 학생이 우승해요. 페이즈 행동과 상장 보상이 모두 해결된 직후 판정해요. 행복이 0점이 되면 5점으로 다시 시작해요.</div><button class="primary" id="close">알겠어요!</button></dialog><dialog id="historyDialog"><header><h2 id="historyTitle">선택한 카드</h2><button id="historyClose" aria-label="카드 기록 닫기">✕</button></header><div id="historyCards" class="history-cards"></div></dialog><dialog id="victoryScreen" class="victory-dialog" aria-labelledby="victoryTitle"><section class="victory-card"><div class="victory-medal" aria-hidden="true">🏆</div><p class="victory-eyebrow">초딩 시뮬레이터 · 오늘의 결산</p><h2 id="victoryTitle">행복 100점!</h2><p id="victoryNames" class="victory-names"></p><div class="victory-stats"><div class="victory-stat"><small>경기 일수</small><b id="victoryDay"></b></div><div class="victory-stat"><small>우승 행복</small><b id="victoryScore"></b></div><div class="victory-stat"><small>가장 많이 한 행동</small><b id="victoryFavorite"></b></div><div class="victory-stat"><small>받은 상장</small><b id="victoryAwards"></b></div></div><p id="victoryPersonal" class="victory-personal"></p><div class="victory-ranking"><h3>🏅 오늘의 행복 순위</h3><ol id="victoryStandings"></ol></div><div class="victory-actions"><button class="primary" id="victoryAgain">🎒 새 경기 시작</button><button id="victoryContinue">테이블과 카드 기록 보기</button></div></section></dialog><script src="kidscade-game-sdk.js" data-game-id="trivia_school_survival" data-title="초딩 시뮬레이터" data-shell="false"></script>
 <script>const TARGET=100,FIELDS=['study','sports','music','art','food'];
 const EVENTS={study:['탐구 발표 상장',22],sports:['학교 대항전 우승',24],music:['학교 공연 앙코르',22],art:['내 작품 전시',22],food:['운동회 끝까지 완주',16]};
@@ -80,6 +104,71 @@ function historyOf(p){return p.history||state.log.filter(e=>e.name===p.name)}fun
 function categoryOf(e){const a=ACTIONS.find(a=>a.name===e.text);if(a)return a.category;const f=FIELDS.find(f=>EVENTS[f][0]===e.text);return f||'recovery'}
 function signed(n){return n>0?'+'+n:String(n)}
 
+
+// Draw at half resolution in the avatar's 128px coordinate space.
+function schoolProp(id){
+ const canvas=document.createElement('canvas');
+ canvas.width=canvas.height=64;
+ const c=canvas.getContext('2d'),ink='#392c42',paper='#fff6d8',gold='#ffbf43',red='#e6574c',blue='#438cc9',mint='#6cdbca';
+ const box=(x,y,w,h,color=ink)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+ function tile(x,y,w,h,color){box(x,y,w,h);box(x+1,y+1,w-2,h-2,color)}
+ let move='read';
+ switch(id){
+ case 'study':case 'homework':case 'academy':case 'draw':case 'art':case 'paint':
+  tile(20,43,24,10,id==='academy'?mint:blue);
+  for(const x of [22,33]){
+   box(x,42,9,9);box(x+1,43,7,7,paper);
+   box(x+2,45,5,1,blue);box(x+2,47,4,1,blue);
+  }
+  if(['art','paint','draw'].includes(id)){
+   box(34,43,7,7,paper);box(35,46,5,3,mint);box(36,45,3,1,mint);box(38,44,2,2,red);
+  }
+  break;
+ case 'sports':case 'training':
+  move='bounce';
+  box(39,39,9,13);box(37,41,13,9);box(38,40,11,11);
+  box(40,40,7,11,id==='sports'?paper:gold);box(38,42,11,7,id==='sports'?paper:gold);
+  if(id==='sports'){box(42,44,4,3);box(40,40,2,3);box(47,42,2,2);box(39,47,2,2);box(45,49,2,2)}
+  else{box(43,40,1,11);box(38,45,11,1);box(40,42,1,7);box(46,42,1,7)}
+  break;
+ case 'phone':case 'sns':
+  move='peek';tile(34,38,8,13,ink);box(35,40,6,8,mint);box(36,41,4,2,paper);box(37,45,3,2,blue);box(37,49,2,1,paper);break;
+ case 'pc':
+  move='type';tile(21,40,22,12,'#647397');box(23,42,18,8,'#242746');box(25,47,14,2,mint);box(32,44,3,3,gold);box(19,52,26,2);break;
+ case 'piano':
+  move='type';tile(18,44,28,9,red);
+  for(let x=20;x<45;x+=3){box(x,46,2,6,paper);if(x%12)box(x+1,46,2,3)}
+  break;
+ case 'music':case 'karaoke':case 'chat':
+  move='sing';
+  if(id==='chat'){tile(39,30,16,9,paper);box(41,39,3,2);for(let x=42;x<53;x+=4)box(x,34,2,2,blue)}
+  else if(id==='music'){tile(23,39,19,5,paper);for(let x=27;x<41;x+=3)box(x,41,1,1)}
+  else{tile(35,38,4,12,blue);tile(33,35,8,7,'#afbcd3');box(34,38,6,1)}
+  break;
+ case 'milk':case 'store':
+  move='sip';tile(32,39,9,12,paper);box(33,41,7,4,id==='milk'?blue:red);box(34,36,2,4);box(32,36,3,1);break;
+ case 'meal':case 'mala':
+  move='eat';tile(23,44,18,7,id==='mala'?red:blue);box(26,50,12,2);box(24,44,16,2,id==='mala'?gold:paper);box(28,43,8,2,paper);box(33,43,3,2,red);box(26,43,3,2,mint);break;
+ case 'snack':
+  move='eat';tile(25,42,13,10,red);box(26,44,11,2,gold);box(29,46,5,4,paper);break;
+ default:return null;
+ }
+ canvas.className='school-prop '+move;
+ return canvas;
+}
+function actAtDesk(slot,e){
+ const action=ACTIONS.find(a=>a.name===e?.text);
+ if(!action)return;
+ const prop=schoolProp(action.id);
+ if(!prop)return;
+ slot.append(prop);
+ if(action.id==='phone'){
+  const cover=schoolProp('study');
+  cover.className='school-prop cover';
+  slot.append(cover);
+ }
+ slot.dataset.act=prop.className.split(' ')[1];
+}
 function paintPupils(){
  const v=window.KidscadeAvatarV4;
  if(!v?.ready)return;
@@ -95,7 +184,7 @@ function paintPupils(){
   const e=historyOf(p).at(-1);
   const mood=state.winner?.includes(p.name)||e?.award?'victory':e?.delta>0?'smile':e?.delta<0?'sad':'stand';
   const src=v.frame(code,mood,.25);
-  if(src){const img=new Image();img.alt='';img.src=src;slot.replaceChildren(img)}
+  if(src){const img=new Image();img.alt='';img.src=src;slot.replaceChildren(img);if(showResult)actAtDesk(slot,last.find(item=>item.name===p.name&&!item.award))}
  });
 }
 window.addEventListener('DOMContentLoaded',()=>window.KidscadeAvatarV4?.init().then(paintPupils).catch(()=>{}));
