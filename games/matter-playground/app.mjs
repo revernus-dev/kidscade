@@ -14,6 +14,13 @@ const data={
   '액체·기체':[['water','물','낮은 곳으로 흐르고 온도에 따라 모습이 바뀌어요.'],['oil','기름','물 위에 떠요.'],['ice','얼음'],['steam','수증기'],['lava','용암','물과 만나면 흑요석, 모래와 만나면 유리가 될 수 있어요.'],['honey','꿀'],['brine','소금물','물과 섞어 농도를 낮춰 보세요. 온도계로 어는점과 끓는점을 비교할 수 있어요.'],['smoke','연기'],['cloud','비구름','시간이 지나면 빗방울이 떨어져요.'],['oxygen','산소'],['nitrogen','질소','전기 도구로 누르면 분홍빛이 나요.'],['neon','네온','전기 도구로 누르면 주황빛이 나요.'],['argon','아르곤','전기 도구로 누르면 보랏빛이 나요.'],['helium','헬륨','천장을 그려 헬륨이 위로 빠져나가는 것을 막아 보세요.'],['co2','이산화탄소'],['cuso4','황산 구리 수용액','실험판에서 아연·철·코발트·은에 떨어뜨려 보세요. 상온의 표면 반응만 비교해요.'],['salt','소금']],
   '도구·전기':[['eraser','지우개'],['wall','벽','흐르는 물을 막는 벽을 그려 보세요.'],['inspect','온도계','재료를 바꾸지 않고 한 곳의 온도와 상태를 관찰해요.','#59e1dd'],['heat','데우기','누르고 있으면 최대 1,800°C까지 가열해요. 철의 녹는점은 1,538°C예요.'],['cool','식히기'],['fire','불'],['glass','유리'],['metal','철'],['zinc','아연','황산 구리 수용액과 만나면 표면에 구리가 생겨요.'],['cobalt','코발트','자석에 끌려요. 황산 구리 수용액과도 반응해요.'],['silicon','규소','녹는점이 1,414°C예요. 니켈과 비교해 보세요.'],['nickel','니켈','철보다 낮은 1,455°C에서 녹아요.'],['platinum','백금','멈춘 상태에서 1,800°C까지 데운 뒤 다시 시작해 보세요.'],['graphite','흑연','탄소로 된 흑연이에요. 실험판에서 700°C 이상으로 데우고 산소를 놓아 보세요.'],['copper','구리선','선을 그려 전구를 연결하고, 선 끝에 전기를 찍어 보세요.'],['bulb','전구'],['spark','전기','구리선 위에 잠깐 찍으면 전기가 흘러요.'],['tin','주석'],['bronze','청동'],['steel','강철'],['gold','금'],['silver','은'],['coal','석탄'],['ironOre','철광석'],['obsidian','흑요석'],['rust','녹']],
   '요리':[['berry','딸기','물에 섞어 주스를 만들거나 설탕과 함께 데워 보세요.'],['milk','우유','밀가루에 섞거나 식혀 보세요.'],['egg','달걀','밀가루와 섞어 반죽을 만든 뒤 데워 보세요.'],['flour','밀가루','물을 조금 부어 반죽해 보세요.'],['sugar','설탕','물을 섞거나 데워 보세요.'],['corn','옥수수','데우기로 팝콘을 만들어 보세요.']],
+  '방사능':[
+    ['uranium','우라늄','방사성 금속이에요. 빛과 반응 속도는 게임에서 과장했어요.'],
+    ['plutonium','플루토늄','온도계로 열 변화를 관찰해요. 색과 온도는 게임 속 표현이에요.'],
+    ['neutron','중성자','눈에 보이지 않는 중성자를 밝은 점으로 표시했어요.'],
+    ['controlRod','제어봉','중성자를 흡수하는 모습을 관찰해 보세요.'],
+    ['fallout','방사성 낙진','크릴과 섬모충의 피폭을 온도계로 확인해요. 발광과 재로 변하는 모습은 상상이에요.']
+  ],
   '생태계':[['algae','조류','물과 빛이 있는 곳에서 자라요.'],['krill','크릴','물속에 놓으면 조류를 먹어요.'],['ciliate','섬모충','크릴을 먹는 작은 생물이에요.'],['bacillus','분해균','죽은 생물을 분해해요.'],['nutrient','영양분','조류가 자라는 데 쓰여요.']]
 };
 const parts={
@@ -197,7 +204,7 @@ function observe(p){
   const spec=grid.electrical(v.key,v.saltUnits);
   const conduction=spec?(!Number.isFinite(spec.resistance)?'절연체':
     '전도성 '+(spec.resistance<.2?'매우 높음':spec.resistance<1?'높음':spec.resistance<6?'보통':'낮음')):'';
-  const text=[v.id===0?'빈 칸':name,v.phase,v.glowing?'방전 중':'',v.temp+'°C',point,conduction,spec?.magnetic?'자석에 끌림':'',v.brightness!=null?'밝기 '+Math.round(100*v.brightness)+'%':'',v.airPercent!=null?'공기 중 산소 약 '+v.airPercent.toFixed(1)+'%':'',v.specificHeat?'비열 약 '+v.specificHeat+' J/(g·K)':'',v.boilAt!=null?Number(v.ambientKPa.toFixed(1))+' kPa':'',settings.view==='pressure'?'상대 압력 '+v.pressure:''].filter(Boolean).join(' · ');
+  const text=[v.id===0?'빈 칸':name,v.key==='neutron'?'입자':v.phase,v.exposure!=null?'피폭 지수 '+v.exposure+'(게임 값)':'',v.glowing?'방전 중':'',v.temp+'°C',point,conduction,spec?.magnetic?'자석에 끌림':'',v.brightness!=null?'밝기 '+Math.round(100*v.brightness)+'%':'',v.airPercent!=null?'공기 중 산소 약 '+v.airPercent.toFixed(1)+'%':'',v.specificHeat?'비열 약 '+v.specificHeat+' J/(g·K)':'',v.boilAt!=null?Number(v.ambientKPa.toFixed(1))+' kPa':'',settings.view==='pressure'?'상대 압력 '+v.pressure:''].filter(Boolean).join(' · ');
   if($('probe').value!==text)$('probe').value=text;
 }
 function mark(p) {
