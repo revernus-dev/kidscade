@@ -259,7 +259,7 @@ test('V4 browser: mixed outfits, gestures and persisted selection', {timeout:130
     const file=path.join(tmp,'avatar-v4.html');
     const inlineRuntime=runtimeSource.replace(/const atlasSource=.*?;\n/,()=> 'const atlasSource="data:image/png;base64,'+png.toString('base64')+'";\n');
     // A file: canvas needs an embedded image to stay origin-clean.
-    fs.writeFileSync(file,html.replace('<script src="'+runtimePath+'?v=3"></script>',()=>'<script>'+inlineRuntime+'</script>')
+    fs.writeFileSync(file,html.replace('<script src="'+runtimePath+'?v=4"></script>',()=>'<script>'+inlineRuntime+'</script>')
       + '<script>addEventListener("load",async()=>{await bootTask;('+check.toString()+')()})</script>');
     for (const size of ['1024,720','600,960','390,844']) {
       const result=spawnSync(chrome,['--headless=new','--no-first-run','--disable-gpu',
@@ -353,4 +353,27 @@ test('V4 expressions are transient and distinct from the selected wink', () => {
   assert.equal(motionPose('smile',3).wink,false);
   assert.equal(motionPose('victory',3).wink,true);
   for (const mode of ['smile','sad','surprise']) assert.ok(html.includes('value="'+mode+'"'));
+});
+
+
+test('V4 idle glances, staggered blinks and shared motion samples',()=>{
+  const window = {};
+  const document = {baseURI:'https://example.invalid/',createElement:()=>({})};
+  require('node:vm').runInNewContext(runtimeSource,{window,document,URL});
+  const {motionPose,idlePose,previewPose,stopPose}=window.KidscadeAvatarV4;
+  assert.deepEqual(idlePose(0),idlePose(12));
+  assert.ok(idlePose(2.4).look>0 && idlePose(8.1).look<0);
+  assert.deepEqual([4.5,4.625,4.75,5].map(t=>idlePose(t).blink),[true,false,true,false]);
+  for(const mode of ['wave','jump','bow','wink','walk','run']){
+    for(let step=0;step<8;step++){
+      const exact=motionPose(mode,step),large=previewPose(mode,step/8);
+      for(const key of Object.keys(exact))assert.ok(exact[key]===large[key],mode+' '+step+' '+key);
+    }
+  }
+  assert.ok(motionPose('jump',6).flare>motionPose('jump',2).flare);
+  for(const mode of ['run','walk']){
+    const end=stopPose(mode,1);
+    for(const key of ['lean','gaitBend','hairDrift','capeDrift','tilt'])assert.ok(end[key]===0);
+    assert.ok(stopPose(mode,.45).capeDrift<0)
+  }
 });

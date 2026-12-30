@@ -147,3 +147,11 @@
 - 1차 임시 node faces.cjs로 눈 24종과 입·얼굴 장식 조합을 검토. app/features/avatar/avatar-v4-runtime.js에서 윙크 시 선택한 눈 유지, 안경 반사광과 볼 장식 조정. 미소·승리·피격 표정 구분 및 깜짝·시무룩 추가. 임시 node mood.cjs 4가지 코디로 비교.
 - 2차 avatar-v4.html 동작 미리보기에 미소·깜짝·시무룩 연결. node expressions.cjs 0, 8, 16 세 묶음 192회 렌더링. 24개 착장의 표정 전후 얼굴 영역과 저장 코드 일치, 기본형 7종 프레임 PNG 구분 확인. node finalm.cjs 비교 이미지 검토.
 - node --test tests/avatar-v4.test.cjs 4건 통과. 브라우저 1건 google-chrome ENOENT. 다음은 실제 옷장과 게임별 결과 화면 검증. 개별 게임의 표정 호출 변경 및 병합·배포 미실시.
+
+### 2026-12-30 · V4.5 동작 개선 [#895](https://github.com/revernus-dev/kidscade/pull/895)
+
+- main 9b90450 기반 chat/v45-avatar-motion. app/features/avatar/avatar-v4-runtime.js, avatar-v4.html, tests/avatar-v4.test.cjs 수정. 저장 형식 유지.
+- 1차 옷장 전용 점프·손인사 등을 공용 자세 보간으로 전환. 대기 중 호흡·시선·간격이 다른 깜빡임과 뒷머리·망토 반동 추가. 임시 node validate.cjs에서 점프 320ms 정강이 세 구간 불투명도 미달 확인.
+- 2차 정점 무릎 각도 및 시즌 왕관 위치 보정. 동일 검사 재실행 시 두 기본 착장 모두 손인사 반대손 고정, 손목 변화, 정강이 연결 확인. 임시 node edges.cjs 0, 6, 12, 18로 24착장 216표본 네 변의 알파 10 초과 없음.
+- 3차 옷장 걷기·달리기 종료 320ms 반동과 공유 자세 검사 추가. node --test tests/avatar-v4.test.cjs 중 5건 통과, 브라우저 1건 google-chrome ENOENT. 해당 5건만 재실행 통과. 임시 node gif.cjs로 기존·수정 옷장 자세와 원본 시트 48프레임 비교. 별도 API·결제·DB·배포 작업 없음.
+- 미병합. 다음은 CI 브라우저 검사와 모바일 실기기, 꾀꼬리의 별도 직업 레이어 확인. 시즌 왕관은 일반 머리 장식과 겹치는 조합 추가 점검 필요.

@@ -1,4 +1,4 @@
-/* Shared V4.4 renderer; same fitting-room artwork, no account or wallet writes. */
+/* Shared V4.5 renderer; same fitting-room artwork, no account or wallet writes. */
 (function(root){
 'use strict';
 const atlasSource=new URL('../../../assets/avatar-v4/seed-pair.png',document.currentScript?.src||document.baseURI).href;
@@ -602,7 +602,7 @@ function wings(c,id,p={}){
   if(id===5){
    c.scale(1,1-.15*((p.drop||0)/100));
    c.translate(95,74);
-   c.transform(1,0,.06*lift-side*(p.stride||0)*.08,1,0,0)
+   c.transform(1,0,.06*lift+side*(p.capeDrift||0),1-(p.flare||0),0,0)
   }else{
    c.translate(98,63);
    c.rotate((variant?-.1:0)-.1*lift);
@@ -803,9 +803,9 @@ function expressionMouth(c,m,mood){
   c.restore()
  }
 }
-function portrait(c,h,f,m,blink,wink,hatId=0,mood=''){
+function portrait(c,h,f,m,blink,wink,hatId=0,mood='',look=0){
  baseHead(c);
- expressionEyes(c,f,blink,wink,mood);
+ c.save();c.translate(blink?0:look,0);expressionEyes(c,f,blink,wink,mood);c.restore();
  expressionMouth(c,m,mood);
  styleHair(c,h,false,hatId)
 }
@@ -1157,10 +1157,20 @@ function render(ctx,state,p,shadow=true){
   ctx.save();ctx.translate(lean,neck+11*p.bow);ctx.rotate(-.12*p.bow+(p.tilt||0));
   // Some games use right-facing body coordinates. Mirror both hair layers and headwear together.
   if(p.mirrorHead)ctx.scale(-1,1);
-  if(back)styleHair(ctx,h,true);else{portrait(ctx,h,f,m,p.blink,p.wink,state[6],p.mood);facewear(ctx,state[7]);fittedHat(ctx,state[6],h)}ctx.restore()
+  if(back){
+   // Only the rear locks move. Pin the roots behind the fringe.
+   if((h<16&&h%2)||[17,18,21,23].includes(h)){
+    ctx.translate(0,-175);
+    ctx.transform(1,0,p.hairDrift||0,1+(p.hairStretch||0),0,0);
+    ctx.translate(0,175)
+   }
+   styleHair(ctx,h,true)
+  }else{portrait(ctx,h,f,m,p.blink,p.wink,state[6],p.mood,p.look);facewear(ctx,state[7]);fittedHat(ctx,state[6],h)}ctx.restore()
  }
  const backLean=lean*.55;
- ctx.save();ctx.translate(lean,neck);seasonalLayer(ctx,p.seasonGear,false);ctx.restore();
+ ctx.save();ctx.translate(lean,neck);
+ if(p.seasonGear?.id==='cape')ctx.transform(1,0,p.capeDrift||0,1-(p.flare||0),0,0);
+ seasonalLayer(ctx,p.seasonGear,false);ctx.restore();
  ctx.save();ctx.translate(backLean,neck);wings(ctx,state[8],p);ctx.restore();
  drawHead(true);
  // Front half of the orbit passes over the back hair, behind both arms.
@@ -1177,7 +1187,12 @@ function render(ctx,state,p,shadow=true){
  const bodyMatrix=ctx.getTransform();ctx.restore();
  s>=16?footwear(ctx,s,(-neck-17)/430,p.lift/110,p):dyed(ctx,s,k=>footwear(ctx,k,(-neck-17)/430,p.lift/110,p));
  drawHead(false);
- if(p.seasonGear){ctx.save();ctx.translate(lean,neck);seasonalLayer(ctx,p.seasonGear,true);ctx.restore()}
+ if(p.seasonGear){
+  ctx.save();ctx.translate(lean,neck);
+  // Seat the crown just above the hair and keep its top inside the jump frame.
+  if(p.seasonGear.id==='crown')ctx.translate(0,90);
+  seasonalLayer(ctx,p.seasonGear,true);ctx.restore()
+ }
  if(p.raise||p.reach){ctx.setTransform(bodyMatrix);shirt(ctx,b,p,true)}
  ctx.restore()
 }
@@ -1236,13 +1251,28 @@ function init(){
  return pending;
 }
 const rest=()=>({raise:0,swing:0,breath:0,bow:0,lift:0,blink:false,wink:false});
+// Time is in seconds, with no shared mutable animation clock between avatars.
+function idlePose(seconds){
+ const p=rest(),t=seconds%12,cycle=t*Math.PI/2;
+ const glance=(center,width)=>Math.max(0,1-Math.abs(t-center)/width);
+ const ease=x=>x*x*(3-2*x);
+ const attention=ease(glance(2.4,1.1))-ease(glance(8.1,1.45));
+ p.blink=[1.25,4.5,4.75,9.625].some(start=>t>=start&&t<start+.115);
+ p.breath=5*Math.sin(cycle);
+ p.look=4*attention;
+ p.tilt=.055*attention+.008*Math.sin(cycle);
+ p.lean=6*attention+2*Math.sin(cycle);
+ p.hairDrift=.018*Math.sin(cycle-.65)-.024*attention;
+ p.capeDrift=.023*Math.sin(cycle-.9);
+ return p
+}
 function motionPose(mode,step){
  const p=rest(),phase=step/8,arc=Math.sin(Math.PI*phase);
- if(mode==='idle'){p.breath=4*Math.sin(phase*Math.PI*2);p.blink=step===7}
+ if(mode==='idle')return idlePose(phase*4);
  else if(mode==='wave'){
   p.raise=[0,.54,.91,1,.98,.96,.72,.31][step];
   p.swing=[0,-.1,-.32,.32,-.36,.31,-.11,0][step];
-  p.tilt=-.048*arc;p.lean=-9*arc
+  p.tilt=-.048*arc;p.hairDrift=.036*arc
  }
  else if(mode==='walk'||mode==='run'){
   const fast=mode==='run',cycle=phase*2*Math.PI,s=Math.sin(cycle);
@@ -1250,13 +1280,20 @@ function motionPose(mode,step){
   p.gaitBend=fast ? .39 : .16;
   p.lean=(fast?-22:-6)+s*(fast?10:7);
   p.tilt=.018*s;
+  p.hairDrift=(fast ? .063:.032)*Math.sin(cycle-.8)+(fast ? .041:.012);
+  p.hairStretch=.018*Math.cos(2*cycle-.7);
+  p.capeDrift=(fast ? .064:.035)*Math.sin(cycle-1)+(fast ? .044:.015);
+  p.flare=(fast ? .1:.04)+.027*Math.sin(cycle*2-.8);
   p.breath=(fast?10:6)*Math.cos(cycle*2);
   p.lift=fast?16*Math.max(0,-Math.cos(cycle*2)):0
  }
  else if(mode==='jump'){
   p.lift=[0,0,50,95,110,90,42,0][step];
-  p.fold=[0,.48,.13,.32,.52,.35,.1,.58][step];
+  p.fold=[0,.48,.13,.22,.25,.23,.1,.58][step];
   p.drop=[0,31,0,0,0,0,0,37][step];
+  p.flare=[0,.02,.03,.055,.09,.16,.18,.06][step];
+  p.hairStretch=[0,-.03,.045,.05,.01,-.05,-.08,.035][step];
+  p.hairDrift=[0,.01,.036,.052,.04,.005,-.035,-.018][step];
   p.jumpArms=[0,-.08,.12,.3,.38,.28,.14,-.06][step]
  }
  else if(mode==='attack'){
@@ -1281,6 +1318,29 @@ function motionPose(mode,step){
 
  return p;
 }
+// Interpolate the same eight game poses for the larger wardrobe canvas.
+function previewPose(mode,phase){
+ const t=Math.min(8,Math.max(0,phase*8));
+ const index=Math.floor(t),mix=t-index;
+ const a=motionPose(mode,index%8),b=motionPose(mode,(index+1)%8);
+ for(const key of new Set([...Object.keys(a),...Object.keys(b)])){
+  if(typeof a[key]==='number'||typeof b[key]==='number'){
+   a[key]=(a[key]||0)*(1-mix)+(b[key]||0)*mix
+  }
+ }
+ return a
+}
+// Let the cloth swing past the resting position as the feet settle.
+function stopPose(mode,phase){
+ const t=Math.min(1,Math.max(0,phase));
+ const p=motionPose(mode,0),weight=(1-t)*(1-t);
+ const recoil=Math.sin(t*Math.PI)*(1-t)*(mode==='run'?1:.55);
+ for(const key of ['lean','breath','gaitBend','flare','hairStretch','hairDrift','capeDrift'])p[key]*=weight;
+ p.hairDrift-=.075*recoil;
+ p.capeDrift-=.11*recoil;
+ p.tilt=-.034*recoil;
+ return p
+}
 const frameCache=new Map();let scratch=null,output=null;
 function frame(code,mode='stand',time=0,options={}){
  const parts=decode(code);if(!loaded||!parts)return '';
@@ -1288,17 +1348,17 @@ function frame(code,mode='stand',time=0,options={}){
  const actual=['idle','wave','attack','jump','bow','hurt','pickup','sit','wink','smile','surprise','sad','walk','run','dead','death','victory'].includes(name)?name:'stand';
  const held=['dead','death','sit'].includes(actual);
  const durations={attack:.42,hurt:.29,pickup:.46,dead:.6,death:.6,sit:.45};
- const step=options?.elapsed&&durations[actual]?Math.min(7,Math.floor(seconds*8/durations[actual])):held?7:Math.floor(seconds*(actual==='run'?12:8))%8;
+ const step=actual==='idle'?Math.floor((seconds%12)*8):options?.elapsed&&durations[actual]?Math.min(7,Math.floor(seconds*8/durations[actual])):held?7:Math.floor(seconds*(actual==='run'?12:8))%8;
  const props=options?.combatGear;
  const key=encode(parts)+':'+actual+':'+(actual==='stand'?0:step)+':'+Number(!!props?.weapon)+Number(!!props?.shield);
  if(frameCache.has(key))return frameCache.get(key);
  if(!scratch){scratch=document.createElement('canvas');scratch.width=688;scratch.height=1080;output=document.createElement('canvas');output.width=output.height=128}
- render(scratch.getContext('2d'),parts,{...motionPose(actual,step),props},false);
+ render(scratch.getContext('2d'),parts,{...(actual==='idle'?idlePose(step/8):motionPose(actual,step)),props},false);
  const c=output.getContext('2d');c.clearRect(0,0,128,128);c.imageSmoothingEnabled=true;
  const w=688/1080*128;c.drawImage(scratch,(128-w)/2,0,w,128);
  const src=output.toDataURL('image/png');
  if(frameCache.size>=32)frameCache.delete(frameCache.keys().next().value);
  frameCache.set(key,src);return src;
 }
-root.KidscadeAvatarV4=Object.freeze({VERSION,CODE_KEY,groups,blank,atlas:baseSheet,boxes,decode,encode,prepare,init,render,frame,motionPose,drawSeasonIcon,styleHair,glove,boot,shirt,dyed,hair,portrait,facewear,hat,fittedHat,wings,upperGarment,bottom,shoes,get ready(){return loaded}});
+root.KidscadeAvatarV4=Object.freeze({VERSION,CODE_KEY,groups,blank,atlas:baseSheet,boxes,decode,encode,prepare,init,render,frame,motionPose,idlePose,previewPose,stopPose,drawSeasonIcon,styleHair,glove,boot,shirt,dyed,hair,portrait,facewear,hat,fittedHat,wings,upperGarment,bottom,shoes,get ready(){return loaded}});
 })(window);
