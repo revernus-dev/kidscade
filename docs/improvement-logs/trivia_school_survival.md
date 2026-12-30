@@ -32,3 +32,9 @@
 - node four.cjs (임시) 20개 행동의 수치·준비·반복 및 20판 468회 전환 통과. 교실 벽면 단독 렌더 확인. node integration.cjs 모의 DOM 소품 20종 및 100판 JSON 왕복 통과. node dom4.cjs 모의 DOM에서 등교 9개·하교 11개 선택지와 결과→다음 전환 통과. 게임 모델 원문 동일.
 - node school.cjs Chromium 실행 파일 누락으로 실패. 모바일 실제 배치·기록창·CI 미확인. 다음은 실기 화면 확인 및 체육·학원 밸런스 검토. 유료 API, 외부 그림, DB 변경 없음.
 - feat/school-classroom-v45 · [PR #896](https://github.com/revernus-dev/kidscade/pull/896) 미병합·미배포.
+
+### 2026-12-31 — 선생님 부탁과 전략 조정
+- 초딩 생존기.html에 짝수 날 직접 행동에만 나오는 부탁 6종(모두 +3 적용 대상), 기존 V4.5 선생님 초상, 체육 +22와 학원 공부 두 칸 시 집중 수업 추가. 별도 API·DB 변경 없음.
+- 임시 node bench5.cjs 시드 1~1000, 공동 포함. 1차 학원 비용 3에서 공부+학원 11.2%로 상승. 2차 집중 비용 4와 부탁 순서 섞기 후 기존→최종 체육 11.8→4.9%, 공부+숙제 5.1→5.5%, 공부+학원 1.9→8.4%, 즉시 행복 6 이상 우선 후 체육 36.2→29.5%. 무작위 0.8→1.6%로 여전히 어려움.
+- node --test tests/school-teacher.test.cjs 3/3 통과. 이전 PR 모델로 5턴 진행한 저장 100개를 새 모델로 완주. 임시 node four.cjs 20행동 및 455회 전환, integration.cjs, dom4.cjs, dom5.cjs 모의 렌더 통과. node school.cjs는 Chromium 실행 파일 누락으로 실패. 실기 버튼·초상 배치, 지급, 전체 CI 미확인. 다음은 모바일 검수와 초보자 선택 안내.
+- feat/school-classroom-v45 · [PR #896](https://github.com/revernus-dev/kidscade/pull/896) 미병합·미배포.
