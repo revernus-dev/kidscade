@@ -50,3 +50,9 @@
 - node --test tests/school-*.test.cjs 10/10 통과(신규 tests/school-calendar.test.cjs 4건). 임시 bench7.cjs 여섯 전략 각 시드 1~1000, 변경 전후 각각 6000판 모두 9일 하교 도달. 변경 후 전략별 평균 10.897~11.06일. four.cjs 434회 전환 및 integration·dom4~7 모의 검사 통과. 방학식 친구 이름 조사 오류 수정 후 dom7 재확인.
 - node school.cjs Chromium 본체 누락으로 실패. 모바일 방학식 스크롤·운영 지급·전체 CI 미확인. 다음은 실기 확인. 외부 API·DB 변경 없음.
 - feat/school-classroom-v45 · [PR #896](https://github.com/revernus-dev/kidscade/pull/896) 미병합·미배포.
+
+### 2026-12-31 — 브라우저 종합 검수
+- 초딩 생존기.html에서 교실 벽에 내 머리가 가려지는 레이어 순서, 공동 우승 1·2위 오표기, 개인 통계에 우승자 기록이 표시되는 문제, 방학식 하단 자동 초점과 화면 밖 결과 안내 수정. 벽의 order 변경만으로 가림이 해소되지 않아 좌석 z-index로 수정 후 재촬영.
+- 기본 브라우저 누락 및 Chromium 133 종료 후 프로젝트 밖에 준비한 Chromium 158로 로컬 PR 파일을 Playwright에서 실행. node review.cjs로 320/360/1100px 가로 넘침 없음. 360×740 동작 줄이기, 시드 8에서 초대 수락·선생님 부탁·자동 선택·중간 새로고침·행사 3개·10일 방학식·기록창·재시작 통과. 방학식 scrollTop 186→0, 공동 1위 두 명 확인. 1100px 기본 동작에서 1턴 및 소품 4개 확인. node --test tests/school-*.test.cjs 10/10 통과.
+- 실제 iOS Safari, 배포본, 계정 지급 미확인. 다음은 CI 및 실기 확인. 임시 브라우저만 사용, 저장소 의존성·유료 API·DB 변경 없음.
+- feat/school-classroom-v45 · [PR #896](https://github.com/revernus-dev/kidscade/pull/896) 미병합·미배포.
