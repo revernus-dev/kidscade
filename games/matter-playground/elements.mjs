@@ -124,11 +124,11 @@ export const elements=[
   ["Og","오가네손",18,7,null,null]
 ];
 
-export const tools={Zn:'zinc',Co:'cobalt',N:'nitrogen',Ne:'neon',Ar:'argon',Si:'silicon',He:'helium',C:'graphite',Ni:'nickel',Pt:'platinum',O:'oxygen',Fe:'metal',Cu:'copper',Sn:'tin',Ag:'silver',Au:'gold'};
+export const tools={U:'uranium',Pu:'plutonium',Zn:'zinc',Co:'cobalt',N:'nitrogen',Ne:'neon',Ar:'argon',Si:'silicon',He:'helium',C:'graphite',Ni:'nickel',Pt:'platinum',O:'oxygen',Fe:'metal',Cu:'copper',Sn:'tin',Ag:'silver',Au:'gold'};
 export function describe(index){
   const [symbol,name,,,melt,boil]=elements[index];
   const degrees=t=>t===null?'—':t+'°C';
-  const note=({Zn:'황산 구리 수용액에 닿으면 표면에 구리가 생기고 파란색이 옅어져요.',Co:'자석에 끌리는 금속이에요. 황산 구리 수용액과 만나면 분홍빛 용액이 생겨요.',N:'질소 분자(N₂)로 놓여요. 전기 도구로 분홍빛을 관찰해 보세요.',Ne:'전기 도구로 네온을 눌러 주황빛을 내 보세요.',Ar:'아르곤은 공기보다 무거워요. 전기 도구를 쓰면 보랏빛이 나요.',Si:'규소는 반도체 재료예요. 여기서는 녹고 굳는 변화를 실험해요.',He:'헬륨은 위로 떠요. 천장이 있을 때와 없을 때를 비교해 보세요.',C:'흑연으로 그려요. 실험판에서 700°C 이상인 흑연에 산소가 닿으면 이산화탄소가 돼요.',As:'보통 기압에서 승화해요.',Ni:'철과 나란히 놓고 어느 쪽이 먼저 녹는지 살펴보세요.',Pt:'멈추기를 누르고 충분히 데운 뒤 다시 시작해 보세요.',Cu:'실험판에서는 구리선으로 그려요.',O:'실험판에는 산소 분자(O₂)로 놓여요.'})[symbol];
+  const note=({U:'방사성 금속이에요. 빛과 반응 속도는 게임에서 과장했어요.',Pu:'방사성 금속이에요. 게임의 발열과 색은 실제와 달라요.',Zn:'황산 구리 수용액에 닿으면 표면에 구리가 생기고 파란색이 옅어져요.',Co:'자석에 끌리는 금속이에요. 황산 구리 수용액과 만나면 분홍빛 용액이 생겨요.',N:'질소 분자(N₂)로 놓여요. 전기 도구로 분홍빛을 관찰해 보세요.',Ne:'전기 도구로 네온을 눌러 주황빛을 내 보세요.',Ar:'아르곤은 공기보다 무거워요. 전기 도구를 쓰면 보랏빛이 나요.',Si:'규소는 반도체 재료예요. 여기서는 녹고 굳는 변화를 실험해요.',He:'헬륨은 위로 떠요. 천장이 있을 때와 없을 때를 비교해 보세요.',C:'흑연으로 그려요. 실험판에서 700°C 이상인 흑연에 산소가 닿으면 이산화탄소가 돼요.',As:'보통 기압에서 승화해요.',Ni:'철과 나란히 놓고 어느 쪽이 먼저 녹는지 살펴보세요.',Pt:'멈추기를 누르고 충분히 데운 뒤 다시 시작해 보세요.',Cu:'실험판에서는 구리선으로 그려요.',O:'실험판에는 산소 분자(O₂)로 놓여요.'})[symbol];
   return {title:(index+1)+'번 · '+symbol+' '+name,
     values:'녹는점 '+degrees(melt)+' · 끓는점 '+degrees(boil),
     note:note||(tools[symbol]?'실험판에 그린 뒤 온도계로 살펴보세요.':'정보만 볼 수 있는 원소예요.')};
