@@ -38,3 +38,9 @@
 - 임시 node bench5.cjs 시드 1~1000, 공동 포함. 1차 학원 비용 3에서 공부+학원 11.2%로 상승. 2차 집중 비용 4와 부탁 순서 섞기 후 기존→최종 체육 11.8→4.9%, 공부+숙제 5.1→5.5%, 공부+학원 1.9→8.4%, 즉시 행복 6 이상 우선 후 체육 36.2→29.5%. 무작위 0.8→1.6%로 여전히 어려움.
 - node --test tests/school-teacher.test.cjs 3/3 통과. 이전 PR 모델로 5턴 진행한 저장 100개를 새 모델로 완주. 임시 node four.cjs 20행동 및 455회 전환, integration.cjs, dom4.cjs, dom5.cjs 모의 렌더 통과. node school.cjs는 Chromium 실행 파일 누락으로 실패. 실기 버튼·초상 배치, 지급, 전체 CI 미확인. 다음은 모바일 검수와 초보자 선택 안내.
 - feat/school-classroom-v45 · [PR #896](https://github.com/revernus-dev/kidscade/pull/896) 미병합·미배포.
+
+### 2026-12-31 — 친구 관계와 공동 행동
+- 초딩 생존기.html에 홀수 날 직접 행동 때 세 친구가 돌아가며 제안하는 활동 6종과 재회 대사 추가. 동행 시 두 학생에게만 +1~3을 적용하고 기록과 관계를 경기 안에서 저장. 일반 선택은 기존대로 처리.
+- node --test tests/school-*.test.cjs 6/6 통과(신규 tests/school-friends.test.cjs 포함). 임시 node four.cjs 455회 전환, integration.cjs, dom4.cjs, dom5.cjs, dom6.cjs 모의 렌더 통과. 시드 1~1000에서 즉시 행복 6 이상 우선 후 체육 전략의 공동 포함 승률은 혼자 29.5%, 모든 초대 수락 19.2%(6005회 동행). 전략에 따른 차이로 일반화 불가.
+- node school.cjs Chromium 본체 누락으로 실패. 실제 모바일 초대창, CI 미확인. 다음은 동행 시 행사 준비 진척 안내 및 화면 확인. 외부 API·DB 변경 없음.
+- feat/school-classroom-v45 · [PR #896](https://github.com/revernus-dev/kidscade/pull/896) 미병합·미배포.
