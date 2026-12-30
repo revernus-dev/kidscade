@@ -15,3 +15,8 @@
 - 임시 Node 검사(node check.cjs)로 인라인 JS 구문, Canvas 네 명 및 표정, 저장 접근 실패, 100개 시드 매 턴 JSON 왕복 및 종료 확인. Node 모의 승리창에서 패배·단독·공동 우승 보상 신호 누적 0/1/2 확인. Chromium 본체 누락으로 브라우저 검수 실패. 모바일 배치, 계정 지급, 전체 빌드 및 CI 미확인. 유료 API, 키, 과금, DB, 배포 변경 없음.
 - 다음은 모바일 카드 배치와 기록 열기 확인 후 행동별 소품 추가.
 - feat/school-classroom-v45 · [PR #896](https://github.com/revernus-dev/kidscade/pull/896) 미병합·미배포.
+
+### 2026-12-31 — 행동 소품과 동작
+- 초딩 생존기.html에 외부 파일 없이 Canvas 도트 소품을 추가. 결과 화면에서만 20개 행동에 따라 표시하고 동작 줄이기를 지원. 등교 SNS는 책 뒤에 휴대폰을 배치. 기존 판정 로직 유지.
+- node school.cjs 실행 실패(Chromium 본체 없음). node check2.cjs 통과, 20개 행동 합성 이미지 육안 확인 후 책 레이어 추가. node integration.cjs 통과(모의 DOM, 수상 동시 발생 시 행동 소품 및 다음 화면 제거, 100판 JSON 왕복). 실제 브라우저 동작 및 모바일 배치, CI 미확인. 다음은 모바일에서 손과 소품 위치 확인.
+- feat/school-classroom-v45 · [PR #896](https://github.com/revernus-dev/kidscade/pull/896) 미병합·미배포.
