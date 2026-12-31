@@ -23,3 +23,9 @@ node --test tests/teacher-quick-day.test.cjs 2/2. 임시 로컬 Playwright Chrom
 - quick-day.mjs, quick-props.mjs, quick.html에서 자리 교환(당일 유지), 도트 식판 양 조절, 우유 배달을 구현. 20장면과 240초 한도 유지. 끌기 또는 두 번 선택 지원.
 - 임시 node review3.cjs로 Chromium 158 마우스 완주 20/20. 첫 배식 그림의 단순한 색 띠를 밥알·반찬·국 건더기로 개선. node finger3.cjs 20/20, 320px 터치 에뮬레이션에서 자리 두 번 선택·배식·우유 끌기 확인. node --test tests/teacher-quick-day.test.cjs 6/6 통과.
 - 실제 iOS, 학생 반응, 전체 CI 미확인. 다음은 활동 순서와 사건 다양화 검토. 기존 캠페인·계정·DB·유료 API 변경 없음. feat/teacher-quick-day 미병합·미배포.
+
+## 2026-12-31 · 큰 화면 교실 [PR #897](https://github.com/revernus-dev/kidscade/pull/897)
+- quick-classroom.mjs에 창문·게시판·책상 그림 추가. quick-day.mjs와 quick.html에서 꾸미기, 학생 동작, 상태 막대, 화면별 크기 연결.
+- 1차 Chromium 출석 장면에서 학생 img 너비가 1920×1080 기준 106→219px, 1180×820에서 106→147px, 820×1180에서 106→172px. 2차 관찰 정답 동작을 시선에 맞춤. 360px 화면에서 투명 영역 10px 가로 넘침 발견. 3차 교실 밖을 잘라 해결.
+- 로컬 임시 Playwright 스크립트 node wide.cjs, node finger3.cjs 각각 20/20. 자리 교환·우유 배달·새로고침 후 장식 확인. node --test tests/teacher-quick-day.test.cjs 6/6. 작은 화면(320×640, 740×360)에서 일부 장면은 세로 스크롤 가능. 다음은 실제 태블릿 및 작은 화면 높이 검토.
+- 실제 기기와 전체 CI 미확인. feat/teacher-quick-day 미병합·미배포.
