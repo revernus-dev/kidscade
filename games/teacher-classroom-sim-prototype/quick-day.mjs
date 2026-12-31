@@ -1,8 +1,7 @@
 import {desk,walls} from './quick-classroom.mjs';
 import {seatPair,swapPlaces,carry,milkCarton,tray} from './quick-props.mjs';
 import {paper,cleanBoard,fly} from './quick-hands.mjs';
-import {STUDENT_PROFILES as kids} from './student-ai.mjs?v=73';
-import {preferenceFor,addFriendship} from './student-life.mjs?v=71';
+import {kids,preferenceFor} from './class-list.mjs';
 
 export const plan=[
  ['업무','출석 확인'],['순발력','종이비행기'],['선택','첫 수업'],['업무','숙제 채점'],
@@ -21,6 +20,10 @@ const decisions=[
 const names=['학업','행복','화목','체력'];
 const furniture=[['📚 학급문고','🌱 화분'],['🎨 작품판','⚽ 공 바구니']];
 const key='teacher_quick_room_v1';
+export function dayResult(done){
+ return {scope:'shift',status:'completed',outcome:done>=18?'clear':'fail',
+  activities:plan.length,successful:done,score:done,scoreOptions:{unit:'개'}};
+}
 export function reward(i,pick=0){
  const type=plan[i][0];
  if(type==='선택')return decisions[[2,7,11,16].indexOf(i)][pick+1][1];
@@ -86,8 +89,9 @@ function start(){
   $('time').value=1;
  }
  function newDay(){
+  window.KidscadeGame?.start?.();
   $('room').append(...buttons);
-  stats=[50,50,50,65];links=new Map();step=-1;done=0;earned=0;elapsed=0;subject='체육';hud();next();
+  stats=[50,50,50,65];links=new Set();step=-1;done=0;earned=0;elapsed=0;subject='체육';hud();next();
  }
  function finish(ok,delta,message){
   if(locked)return;
@@ -111,7 +115,8 @@ function start(){
   locked=true;clear();face(-1,'victory');
   $('label').textContent='종례 · '+Math.ceil(elapsed)+'초 활동';
   $('task').textContent=ending(stats);
-  $('note').textContent='완료 '+done+'/20 · 새 짝꿍 '+links.size+'쌍 · 꾸민 곳 '+earned+'개';
+  $('note').textContent='성공 '+done+'/20 · 새 짝꿍 '+links.size+'쌍 · 꾸민 곳 '+earned+'개';
+  window.KidscadeGame?.result?.(dayResult(done));
   choice('다시 등교',newDay,'',true);
  }
  function next(){
@@ -191,7 +196,7 @@ function start(){
    mark(i,'이동');mark(to,'여기');mark(friend,'짝');
    release=carry(buttons[i],buttons[to],()=>{
     swapPlaces($('room'),buttons[i],buttons[to]);
-    addFriendship(links,kids[i].id,kids[friend].id);
+    links.add([i,friend].sort().join('-'));
     for(const id of [i,friend]){mark(id,'짝');face(id,'smile')}
     mark(to,'');
     finish(true,reward(step),kids[i].name+' · '+kids[friend].name+' 짝꿍 성공!');
@@ -280,7 +285,7 @@ function start(){
  stats=[50,50,50,65];hud();
  $('label').textContent='우리 반 · 15명과 보내는 하루';
  $('task').textContent='오늘은 내가 담임 선생님!';
- $('note').textContent='20가지 활동에 최대 4분. 비행기를 잡고 빨간펜으로 채점해요. 틀려도 계속할 수 있어요.';
+ $('note').textContent='활동 시간은 최대 4분. 20개 중 18개를 성공하면 줄무늬 티를 받아요.';
  $('pause').disabled=true;
  function ready(){
   clear();face(-1,'wave');$('pause').disabled=false;

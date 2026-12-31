@@ -1647,17 +1647,17 @@
     },
     {
       "id": "job_teacher_classroom",
-      "title": "우리 반: 담임교사 업무 시뮬레이터",
+      "title": "담임교사 시뮬레이터",
       "href": "games/teacher-classroom-sim-prototype/index.html",
       "category": "job",
       "age": "job",
       "icon": "🏫",
       "cover": "assets/gate-image/teacher simulator.png",
-      "description": "15명의 학생이 앉아 필기하고 질문하는 3D 담임교사 시뮬레이터. 학생 질문에 답하거나 집중을 돕는 동안에도 수업 진도를 관리해야 합니다. 책상 간격과 자세, 모바일 UI를 개선했습니다. 8일 동안 네 번의 시험에서 모두 한 단계 성장시키세요.",
+      "description": "15명의 학생과 함께하는 도트 교실에서 출석부터 종례까지 20가지 활동에 도전하세요. 종이비행기를 잡고, 숙제를 채점하고, 급식도 나눠 주세요.",
       "subject": "career",
       "genre": "simulation",
       "difficulty": "medium",
-      "sessionMinutes": 15,
+      "sessionMinutes": 5,
       "players": [
         "solo"
       ],

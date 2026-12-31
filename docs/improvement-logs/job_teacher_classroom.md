@@ -29,3 +29,9 @@ node --test tests/teacher-quick-day.test.cjs 2/2. 임시 로컬 Playwright Chrom
 - 1차 Chromium 출석 장면에서 학생 img 너비가 1920×1080 기준 106→219px, 1180×820에서 106→147px, 820×1180에서 106→172px. 2차 관찰 정답 동작을 시선에 맞춤. 360px 화면에서 투명 영역 10px 가로 넘침 발견. 3차 교실 밖을 잘라 해결.
 - 로컬 임시 Playwright 스크립트 node wide.cjs, node finger3.cjs 각각 20/20. 자리 교환·우유 배달·새로고침 후 장식 확인. node --test tests/teacher-quick-day.test.cjs 6/6. 작은 화면(320×640, 740×360)에서 일부 장면은 세로 스크롤 가능. 다음은 실제 태블릿 및 작은 화면 높이 검토.
 - 실제 기기와 전체 CI 미확인. feat/teacher-quick-day 미병합·미배포.
+
+## 2026-12-31 · 단일 교실 전환 [PR #898](https://github.com/revernus-dev/kidscade/pull/898)
+- #897 병합 뒤에도 index.html이 8일 캠페인을 열고 종례 성적과 기존 4차 시험 보상이 연결되지 않는 문제 확인. 요청에 따라 도트 교실만 유지. quick.html은 기존 링크용 이동 페이지. 전용 3D 코드·음원과 이전 테스트 제거, 공용 리소스 유지. 학생 명단·과목 취향은 class-list.mjs에 분리.
+- 카탈로그와 CI 목록 수정. 종례에 shift 결과와 성공 수 점수 전송. 기존 mastery 키 유지, 새 줄무늬 티 기준은 20개 중 18개 이상. 기존 계정·기록·D1 변경 없음.
+- node --test tests/teacher-quick-day.test.cjs 7/7, node --test --test-name-pattern='job and management' tests/achievement-system.test.cjs 1/1 통과. 임시 Chromium singlewide.cjs와 singlefinger3.cjs 각각 기본 주소 및 이전 링크에서 20/20, score·result 각 1회, 꾸미기 유지 확인.
+- refactor/teacher-single-classroom 미병합·미배포. 전체 CI와 실제 기기, 운영 계정 순위 반영 및 보상 지급 미확인. 다음은 실계정 동기화 확인.

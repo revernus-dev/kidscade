@@ -383,7 +383,7 @@ test('job and management rewards reject unsuccessful shifts, repeat missions and
       ['sim_tidy_king',{scope:'mission',status:'completed',outcome:'clear',level:2},[{level:1}]],
       ['low_juice_maker',{scope:'run',status:'completed',outcome:'clear',orders:5},[{orders:4}]],
       ['job_internal_medicine',{scope:'shift',status:'completed',patients:6,successful:5},[{patients:5},{successful:4}]],
-      ['job_teacher_classroom',{scope:'campaign',status:'completed',outcome:'clear',examNumber:4,day:8},[{examNumber:3},{day:6}]],
+      ['job_teacher_classroom',{scope:'shift',status:'completed',outcome:'clear',successful:18,activities:20},[{successful:17},{activities:19}]],
       ['math_stationery_boss',{scope:'shift',status:'completed',outcome:'clear',accuracy:90},[{accuracy:89}]],
       ['math_icecream_division',{scope:'shift',status:'completed',outcome:'clear',orders:10},[{orders:9}]],
       ['alien_sandwich',{scope:'shift',status:'completed',outcome:'clear',orders:8},[{orders:7}]]
