@@ -156,6 +156,7 @@
       'ui-clarity-overhaul.js',
       'ui-topbar-compact.js',
       'game-registry.js',
+      'curriculum-search.js',
       'game-filter.js',
       'catalog-discovery.js',
       'game-cover-placeholders.js',
