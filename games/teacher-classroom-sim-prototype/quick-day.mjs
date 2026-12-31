@@ -1,3 +1,4 @@
+import {paper,cleanBoard,fly} from './quick-hands.mjs';
 import {STUDENT_PROFILES as kids} from './student-ai.mjs?v=73';
 import {preferenceFor,addFriendship} from './student-life.mjs?v=71';
 
@@ -5,7 +6,7 @@ export const plan=[
  ['업무','출석 확인'],['순발력','종이비행기'],['선택','첫 수업'],['업무','숙제 채점'],
  ['관찰','시험 감독'],['순발력','졸음 퇴치'],['업무','짝꿍 정하기'],['선택','쉬는 시간'],
  ['꾸미기','교실 한쪽'],['업무','급식 배식'],['순발력','우유 찾기'],['선택','점심시간'],
- ['관찰','분실물 찾기'],['업무','발표 기회'],['순발력','교실 정돈'],['업무','수학 채점'],
+ ['관찰','분실물 찾기'],['업무','발표 기회'],['순발력','칠판 지우기'],['업무','수학 채점'],
  ['선택','마지막 교시'],['순발력','하교 준비'],['업무','알림장 검사'],['꾸미기','종례 선물']
 ];
 export const seconds={업무:14,순발력:6,선택:14,관찰:16,꾸미기:12};
@@ -18,12 +19,22 @@ const decisions=[
 const names=['학업','행복','화목','체력'];
 const furniture=[['📚 학급문고','🌱 화분'],['🎨 작품판','⚽ 공 바구니']];
 const key='teacher_quick_room_v1';
+export function reward(i,pick=0){
+ const type=plan[i][0];
+ if(type==='선택')return decisions[[2,7,11,16].indexOf(i)][pick+1][1];
+ if(type==='꾸미기')return [[6,0,0,0],[0,3,3,0],[0,0,6,0],[0,6,0,0]][(i===8?0:2)+pick];
+ if(i===6)return [0,3,7,-1];
+ if(i===3||i===15)return [4,1,0,-2];
+ if(type==='관찰')return [3,1,5,-2];
+ if(type==='순발력')return [1,2,1,-2];
+ return [2,1,1,-2];
+}
 export function adjust(stats,delta){
  return stats.map((v,i)=>Math.max(0,Math.min(100,v+delta[i])));
 }
 export function ending([study,joy,team,energy]){
  if(energy<25)return '오늘은 푹 쉬어요';
- if(Math.min(study,joy,team)>=72)return '전설의 담임';
+ if(Math.min(study,joy,team)>=72&&Math.max(study,joy,team)-Math.min(study,joy,team)<=9)return '전설의 담임';
  if(Math.max(study,joy,team)<50)return '내일은 한 걸음 더';
  return study>=Math.max(joy,team)?'배움이 넘치는 교실':joy>=team?'웃음 가득한 교실':'서로 돕는 교실';
 }
@@ -63,6 +74,8 @@ function start(){
   const tag=buttons[i].querySelector('i');tag.textContent=text;tag.hidden=!text;
  }
  function clear(){
+  $('stage').hidden=true;$('stage').replaceChildren();
+  $('room').hidden=false;$('room').querySelector('.plane')?.remove();
   $('choices').replaceChildren();
   buttons.forEach((b,i)=>{b.disabled=true;b.onclick=null;b.classList.remove('done');mark(i,'');face(i)});
   $('time').value=1;
@@ -72,7 +85,10 @@ function start(){
  }
  function finish(ok,delta,message){
   if(locked)return;
-  locked=true;elapsed+=total-remaining;
+  locked=true;
+  $('stage').inert=true;
+  const plane=$('room').querySelector('.plane');if(plane)plane.disabled=true;
+  elapsed+=total-remaining;
   if(ok)done++;
   stats=adjust(stats,delta);hud();
   buttons.forEach(b=>b.disabled=true);
@@ -94,7 +110,7 @@ function start(){
  function next(){
   if($('rest').open||document.hidden){setTimeout(next,300);return}
   if(++step===plan.length){result();return}
-  clear();face(-1);locked=false;observe=null;
+  clear();$('stage').inert=false;face(-1);locked=false;observe=null;
   const [kind,title]=plan[step],ids=shuffle(kids.map((_,i)=>i));
   total=remaining=seconds[kind];
   $('label').textContent=(step+1)+'/20 · '+title+' · '+total+'초';
@@ -113,13 +129,29 @@ function start(){
    $('task').textContent='교실에 뭘 놓을까요?';
    $('note').textContent='고른 물건은 다음 날에도 남아요';
    furniture[slot].forEach((item,i)=>{
-    const d=[[6,0,0,0],[0,3,3,0],[0,0,6,0],[0,6,0,0]][2*slot+i];
+    const d=reward(step,i);
     choice(item,()=>{
      room=room.filter(x=>!furniture[slot].includes(x));room.push(item);earned++;
      try{localStorage.setItem(key,JSON.stringify(room));saved=true}catch{saved=false}
      finish(true,d,item+' 설치 완료')
     },change(d))
    });return;
+  }
+  if(step===1){
+   $('task').textContent='종이비행기를 잡아요!';
+   $('note').textContent='교실을 가로지르는 비행기를 눌러요';
+   const move=fly($('room'),()=>finish(true,reward(step),'비행기 착륙 성공!'));
+   observe=()=>move(total-remaining);observe();return;
+  }
+  if([3,14,15].includes(step)){
+   $('room').hidden=true;$('stage').hidden=false;
+  }
+  if(step===14){
+   $('task').textContent='낙서 여섯 개를 문질러 지워요';
+   $('note').textContent='손가락이나 마우스로 쓱쓱! 키보드는 Tab 후 Space';
+   cleanBoard($('stage'),n=>$('note').textContent='남은 낙서 '+n+'개',
+    ()=>finish(true,reward(step),'칠판이 반짝반짝!'));
+   return;
   }
   if(step===3||step===15){
    let count=0;
@@ -130,18 +162,21 @@ function start(){
     $('task').textContent=a+(step===3?' + ':' × ')+b+' = '+written;
     $('note').textContent=kids[ids[count]].name+'의 답 · '+(count+1)+'/3';
     $('choices').replaceChildren();
-    for(const yes of [true,false])choice(yes?'○ 맞아요':'× 다시 풀기',()=>{
+    const submit=yes=>{
+     if(locked)return;
      if(yes!==correct){finish(false,[-2,0,0,-1],'정답은 '+answer+'!');return}
      face(ids[count],'smile');mark(ids[count],'✓');
-     if(++count===3)finish(true,[7,2,0,-2],'채점 끝!');else grade()
-    })
+     if(++count===3)finish(true,reward(step),'채점 끝!');else grade();
+    };
+    $('note').textContent+=' · 정답은 ○, 오답은 / 를 그려요';
+    paper($('stage'),$('task').textContent,submit,()=>{$('note').textContent='조금 더 크게 그리거나 버튼을 눌러요'});
+    for(const yes of [true,false])choice(yes?'○ 맞아요':'/ 다시 풀기',()=>submit(yes))
    }
    grade();return;
   }
 
   const sets={
    0:['손 든 세 명의 출석을 확인해요','✋','📖'],
-   1:['종이비행기를 잡아요','✈️','📄'],
    4:['옆 답안을 보는 학생만 찾아요','👀→','✍️'],
    5:['졸고 있는 학생을 깨워요','💤','📖'],
    6:['퍼즐 조각을 가진 두 명을 짝지어요','🧩',''],
@@ -149,7 +184,6 @@ function start(){
    10:['안 뜯은 우유를 찾아요','🥛','🧃'],
    12:['잃어버린 연필을 찾아요','✏️','🖊️'],
    13:[subject+' 발표를 하고 싶은 친구를 골라요','🙋',''],
-   14:['쓰레기를 치워요','🗑️','📚'],
    17:['가방을 안 챙긴 친구를 도와요','📕','🎒'],
    18:['빈 알림장 세 권을 확인해요','📄','📝']
   };
@@ -184,8 +218,8 @@ function start(){
     if(goals.size){$('note').textContent=target+' 남은 수 '+goals.size;return}
     if(step===6){
      addFriendship(links,kids[ids[0]].id,kids[ids[1]].id);
-     finish(true,[0,3,7,-1],kids[ids[0]].name+' · '+kids[ids[1]].name+' 짝꿍 성공!');
-    }else finish(true,kind==='관찰'?[3,1,5,-2]:kind==='순발력'?[1,3,2,-2]:[4,2,1,-2],title+' 성공!');
+     finish(true,reward(step),kids[ids[0]].name+' · '+kids[ids[1]].name+' 짝꿍 성공!');
+    }else finish(true,reward(step),title+' 성공!');
    }
   });
  }
@@ -208,7 +242,7 @@ function start(){
  stats=[50,50,50,65];hud();
  $('label').textContent='우리 반 · 15명과 보내는 하루';
  $('task').textContent='오늘은 내가 담임 선생님!';
- $('note').textContent='20가지 활동에 최대 4분. 칠판을 보고 학생이나 답을 눌러요. 틀려도 계속할 수 있어요.';
+ $('note').textContent='20가지 활동에 최대 4분. 비행기를 잡고 빨간펜으로 채점해요. 틀려도 계속할 수 있어요.';
  $('pause').disabled=true;
  function ready(){
   clear();face(-1,'wave');$('pause').disabled=false;
