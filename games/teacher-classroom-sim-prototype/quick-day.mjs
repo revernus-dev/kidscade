@@ -1,0 +1,218 @@
+import {STUDENT_PROFILES as kids} from './student-ai.mjs?v=73';
+import {preferenceFor,addFriendship} from './student-life.mjs?v=71';
+
+export const plan=[
+ ['업무','출석 확인'],['순발력','종이비행기'],['선택','첫 수업'],['업무','숙제 채점'],
+ ['관찰','시험 감독'],['순발력','졸음 퇴치'],['업무','짝꿍 정하기'],['선택','쉬는 시간'],
+ ['꾸미기','교실 한쪽'],['업무','급식 배식'],['순발력','우유 찾기'],['선택','점심시간'],
+ ['관찰','분실물 찾기'],['업무','발표 기회'],['순발력','교실 정돈'],['업무','수학 채점'],
+ ['선택','마지막 교시'],['순발력','하교 준비'],['업무','알림장 검사'],['꾸미기','종례 선물']
+];
+export const seconds={업무:14,순발력:6,선택:14,관찰:16,꾸미기:12};
+const decisions=[
+ ['체육 한 번 더 하면 안 돼요?', ['운동장으로!',[-2,9,3,-4]],['수학 퍼즐부터',[9,-2,1,-1]]],
+ ['둘이 창가 자리에 앉겠대요.', ['번갈아 쓰기',[0,3,8,-4]],['가위바위보',[2,6,-2,3]]],
+ ['점심 먹고 뭘 할까요?', ['책 읽어 주기',[8,4,0,-5]],['자유 시간',[-2,5,0,8]]],
+ ['발표를 못 한 친구들이 있어요.', ['작은 발표회',[5,2,8,-6]],['내일로 미루기',[0,-2,2,9]]]
+];
+const names=['학업','행복','화목','체력'];
+const furniture=[['📚 학급문고','🌱 화분'],['🎨 작품판','⚽ 공 바구니']];
+const key='teacher_quick_room_v1';
+export function adjust(stats,delta){
+ return stats.map((v,i)=>Math.max(0,Math.min(100,v+delta[i])));
+}
+export function ending([study,joy,team,energy]){
+ if(energy<25)return '오늘은 푹 쉬어요';
+ if(Math.min(study,joy,team)>=72)return '전설의 담임';
+ if(Math.max(study,joy,team)<50)return '내일은 한 걸음 더';
+ return study>=Math.max(joy,team)?'배움이 넘치는 교실':joy>=team?'웃음 가득한 교실':'서로 돕는 교실';
+}
+if(typeof document!=='undefined')start();
+function start(){
+ const $=id=>document.getElementById(id),v=window.KidscadeAvatarV4;
+ const buttons=kids.map((k,i)=>{
+  const b=document.createElement('button');
+  b.className='seat';b.disabled=true;
+  b.innerHTML='<img alt=""><b>'+k.name+'</b><i hidden></i>';
+  $('room').append(b);return b;
+ });
+ let saved=true,room=[],stats,step,remaining,total,done,observe,goals,locked=true,subject,links,earned,elapsed;
+ try{const stored=JSON.parse(localStorage.getItem(key));if(Array.isArray(stored))room=stored.filter(x=>furniture.flat().includes(x))}catch{}
+ const shuffle=arr=>{const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ const change=d=>names.map((n,i)=>d[i]?n+' '+(d[i]>0?'+':'')+d[i]:'').filter(Boolean).join(' · ');
+ function face(i,mode='stand'){
+  const img=i<0?$('teacher'):buttons[i].querySelector('img');
+  if(!v?.ready){img.alt=i<0?'담임':'학생';return}
+  const parts=v.blank();
+  Object.assign(parts,i<0?[2,1,0,3]:[i%8,(i*3)%8,i%4,(i*5+Math.floor(i/8))%8,i%6]);
+  let code=v.encode(parts);
+  if(i<0)try{const mine=localStorage.getItem(v.CODE_KEY);if(v.encode(v.decode(mine)))code=mine}catch{}
+  img.src=v.frame(code,mode,.3);
+ }
+ function hud(){
+  $('stats').innerHTML=stats.map((n,i)=>'<span>'+names[i]+' '+n+'</span>').join('');
+  $('decor').textContent=room.length?(saved?'우리 반  ':'이번 판만 · ')+room.join('　'):'오늘 꾸민 교실은 다음 판에도 남아요';
+ }
+ function choice(title,fn,sub='',primary=false){
+  const b=document.createElement('button');b.textContent=title;
+  if(sub){const small=document.createElement('small');small.textContent=sub;b.append(small)}
+  if(primary)b.className='go';
+  b.onclick=fn;$('choices').append(b);
+ }
+ function mark(i,text){
+  const tag=buttons[i].querySelector('i');tag.textContent=text;tag.hidden=!text;
+ }
+ function clear(){
+  $('choices').replaceChildren();
+  buttons.forEach((b,i)=>{b.disabled=true;b.onclick=null;b.classList.remove('done');mark(i,'');face(i)});
+  $('time').value=1;
+ }
+ function newDay(){
+  stats=[50,50,50,65];links=new Map();step=-1;done=0;earned=0;elapsed=0;subject='체육';hud();next();
+ }
+ function finish(ok,delta,message){
+  if(locked)return;
+  locked=true;elapsed+=total-remaining;
+  if(ok)done++;
+  stats=adjust(stats,delta);hud();
+  buttons.forEach(b=>b.disabled=true);
+  $('choices').replaceChildren();
+  $('task').textContent=message;
+  $('note').textContent=change(delta)||'다음 기회에 다시 도전해요';
+  face(-1,ok?'smile':'surprise');
+  const n=step;
+  setTimeout(()=>{if(step===n&&locked)next()},1100);
+ }
+ function miss(){finish(false,[0,-2,-2,-2],'시간이 다 됐어요!')}
+ function result(){
+  locked=true;clear();face(-1,'victory');
+  $('label').textContent='종례 · '+Math.ceil(elapsed)+'초 활동';
+  $('task').textContent=ending(stats);
+  $('note').textContent='완료 '+done+'/20 · 새 짝꿍 '+links.size+'쌍 · 꾸민 곳 '+earned+'개';
+  choice('다시 등교',newDay,'',true);
+ }
+ function next(){
+  if($('rest').open||document.hidden){setTimeout(next,300);return}
+  if(++step===plan.length){result();return}
+  clear();face(-1);locked=false;observe=null;
+  const [kind,title]=plan[step],ids=shuffle(kids.map((_,i)=>i));
+  total=remaining=seconds[kind];
+  $('label').textContent=(step+1)+'/20 · '+title+' · '+total+'초';
+  $('task').textContent=title;$('note').textContent='';
+  if(kind==='선택'){
+   const [prompt,...opts]=decisions[[2,7,11,16].indexOf(step)];
+   $('task').textContent=prompt;$('note').textContent='어떻게 할까요?';
+   opts.forEach(([label,delta],i)=>choice(label,()=>{
+    if(step===2)subject=i?'수학':'체육';
+    finish(true,delta,label)
+   },change(delta)));
+   return;
+  }
+  if(kind==='꾸미기'){
+   const slot=step===8?0:1;
+   $('task').textContent='교실에 뭘 놓을까요?';
+   $('note').textContent='고른 물건은 다음 날에도 남아요';
+   furniture[slot].forEach((item,i)=>{
+    const d=[[6,0,0,0],[0,3,3,0],[0,0,6,0],[0,6,0,0]][2*slot+i];
+    choice(item,()=>{
+     room=room.filter(x=>!furniture[slot].includes(x));room.push(item);earned++;
+     try{localStorage.setItem(key,JSON.stringify(room));saved=true}catch{saved=false}
+     finish(true,d,item+' 설치 완료')
+    },change(d))
+   });return;
+  }
+  if(step===3||step===15){
+   let count=0;
+   function grade(){
+    const a=2+Math.floor(Math.random()*8),b=2+Math.floor(Math.random()*8);
+    const answer=step===3?a+b:a*b,correct=Math.random()<.5;
+    const written=correct?answer:answer+(Math.random()<.5?1:-1);
+    $('task').textContent=a+(step===3?' + ':' × ')+b+' = '+written;
+    $('note').textContent=kids[ids[count]].name+'의 답 · '+(count+1)+'/3';
+    $('choices').replaceChildren();
+    for(const yes of [true,false])choice(yes?'○ 맞아요':'× 다시 풀기',()=>{
+     if(yes!==correct){finish(false,[-2,0,0,-1],'정답은 '+answer+'!');return}
+     face(ids[count],'smile');mark(ids[count],'✓');
+     if(++count===3)finish(true,[7,2,0,-2],'채점 끝!');else grade()
+    })
+   }
+   grade();return;
+  }
+
+  const sets={
+   0:['손 든 세 명의 출석을 확인해요','✋','📖'],
+   1:['종이비행기를 잡아요','✈️','📄'],
+   4:['옆 답안을 보는 학생만 찾아요','👀→','✍️'],
+   5:['졸고 있는 학생을 깨워요','💤','📖'],
+   6:['퍼즐 조각을 가진 두 명을 짝지어요','🧩',''],
+   9:['빈 식판 세 개에 급식을 주세요','🍽️','🍛'],
+   10:['안 뜯은 우유를 찾아요','🥛','🧃'],
+   12:['잃어버린 연필을 찾아요','✏️','🖊️'],
+   13:[subject+' 발표를 하고 싶은 친구를 골라요','🙋',''],
+   14:['쓰레기를 치워요','🗑️','📚'],
+   17:['가방을 안 챙긴 친구를 도와요','📕','🎒'],
+   18:['빈 알림장 세 권을 확인해요','📄','📝']
+  };
+  const [prompt,target,other]=sets[step];
+  const count=[0,9,18].includes(step)?3:step===6?2:1;
+  if(step===13)ids.sort((a,b)=>Number(preferenceFor(kids[b].id,subject)==='like')-Number(preferenceFor(kids[a].id,subject)==='like'));
+  goals=new Set(ids.slice(0,count));
+  $('task').textContent=prompt;
+  $('note').textContent=target+' 표시를 눌러요 · 남은 수 '+goals.size;
+  if(kind==='관찰'){
+   let frame=-1;
+   $('note').textContent=step===4?'두 번 이상 옆을 보는 학생을 눌러요. 위를 보는 건 괜찮아요.':'책상을 차례로 살펴봐요. 연필 ✏️이 보인 자리를 눌러요.';
+   observe=()=>{
+    const turn=Math.floor((total-remaining)/.85);
+    if(turn===frame)return;
+    frame=turn;
+    buttons.forEach((_,i)=>{
+     if(step===4)mark(i,goals.has(i)&&turn%2?'👀→':(i+turn)%4?'✍️':'👀↑');
+     else mark(i,i%3===turn%3?(goals.has(i)?target:['🖊️','🖍️','🖌️','📏'][i%4]):'📕');
+    });
+   };
+  }
+  buttons.forEach((b,i)=>{
+   const distractor=other;
+   mark(i,goals.has(i)?target:distractor);
+   b.disabled=false;
+   b.onclick=()=>{
+    if(locked)return;
+    if(step===4&&total-remaining<2.55){$('note').textContent='한 번 더 지켜보세요!';return}
+    if(!goals.has(i)){finish(false,[0,-1,-2,0],'앗! 한 번 더 살펴봐요');return}
+    goals.delete(i);b.disabled=true;b.classList.add('done');face(i,'smile');mark(i,'✓');
+    if(goals.size){$('note').textContent=target+' 남은 수 '+goals.size;return}
+    if(step===6){
+     addFriendship(links,kids[ids[0]].id,kids[ids[1]].id);
+     finish(true,[0,3,7,-1],kids[ids[0]].name+' · '+kids[ids[1]].name+' 짝꿍 성공!');
+    }else finish(true,kind==='관찰'?[3,1,5,-2]:kind==='순발력'?[1,3,2,-2]:[4,2,1,-2],title+' 성공!');
+   }
+  });
+ }
+ let last=performance.now();
+ function tick(now){
+  const dt=(now-last)/1000;last=now;
+  if(!locked&&!$('rest').open&&!document.hidden){
+   remaining=Math.max(0,remaining-dt);
+   observe?.();
+   $('time').value=remaining/total;
+   if(!remaining)miss();
+  }
+  requestAnimationFrame(tick)
+ }
+ function pause(){if(!$('rest').open)$('rest').showModal()}
+ function resume(){$('rest').close();last=performance.now()}
+ $('pause').onclick=pause;$('resume').onclick=resume;
+ window.KidscadeGame?.registerPauseHandlers?.({pause,resume});
+ document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden&&!locked)pause()});
+ stats=[50,50,50,65];hud();
+ $('label').textContent='우리 반 · 15명과 보내는 하루';
+ $('task').textContent='오늘은 내가 담임 선생님!';
+ $('note').textContent='20가지 활동에 최대 4분. 칠판을 보고 학생이나 답을 눌러요. 틀려도 계속할 수 있어요.';
+ $('pause').disabled=true;
+ function ready(){
+  clear();face(-1,'wave');$('pause').disabled=false;
+  choice('등교하기',newDay,'',true);requestAnimationFrame(tick)
+ }
+ if(v)v.init().then(ready,ready);else ready()
+}
