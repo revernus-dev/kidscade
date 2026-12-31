@@ -1,3 +1,4 @@
+import {seatPair,swapPlaces,carry,milkCarton,tray} from './quick-props.mjs';
 import {paper,cleanBoard,fly} from './quick-hands.mjs';
 import {STUDENT_PROFILES as kids} from './student-ai.mjs?v=73';
 import {preferenceFor,addFriendship} from './student-life.mjs?v=71';
@@ -5,7 +6,7 @@ import {preferenceFor,addFriendship} from './student-life.mjs?v=71';
 export const plan=[
  ['업무','출석 확인'],['순발력','종이비행기'],['선택','첫 수업'],['업무','숙제 채점'],
  ['관찰','시험 감독'],['순발력','졸음 퇴치'],['업무','짝꿍 정하기'],['선택','쉬는 시간'],
- ['꾸미기','교실 한쪽'],['업무','급식 배식'],['순발력','우유 찾기'],['선택','점심시간'],
+ ['꾸미기','교실 한쪽'],['업무','급식 배식'],['순발력','우유 배달'],['선택','점심시간'],
  ['관찰','분실물 찾기'],['업무','발표 기회'],['순발력','칠판 지우기'],['업무','수학 채점'],
  ['선택','마지막 교시'],['순발력','하교 준비'],['업무','알림장 검사'],['꾸미기','종례 선물']
 ];
@@ -47,6 +48,7 @@ function start(){
   b.innerHTML='<img alt=""><b>'+k.name+'</b><i hidden></i>';
   $('room').append(b);return b;
  });
+ let release=null;
  let saved=true,room=[],stats,step,remaining,total,done,observe,goals,locked=true,subject,links,earned,elapsed;
  try{const stored=JSON.parse(localStorage.getItem(key));if(Array.isArray(stored))room=stored.filter(x=>furniture.flat().includes(x))}catch{}
  const shuffle=arr=>{const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -81,11 +83,13 @@ function start(){
   $('time').value=1;
  }
  function newDay(){
+  $('room').append(...buttons);
   stats=[50,50,50,65];links=new Map();step=-1;done=0;earned=0;elapsed=0;subject='체육';hud();next();
  }
  function finish(ok,delta,message){
   if(locked)return;
   locked=true;
+  release?.();release=null;
   $('stage').inert=true;
   const plane=$('room').querySelector('.plane');if(plane)plane.disabled=true;
   elapsed+=total-remaining;
@@ -175,20 +179,52 @@ function start(){
    grade();return;
   }
 
+  if(step===6){
+   const order=[...$('room').children].map(b=>buttons.indexOf(b));
+   const i=ids[0],[to,friend]=seatPair(order,i);
+   const prompt=kids[i].name+' → '+kids[friend].name+' 옆 파란 자리';
+   $('task').textContent=prompt;
+   $('note').textContent='노란 학생을 파란 자리로 끌거나 차례로 눌러요';
+   mark(i,'이동');mark(to,'여기');mark(friend,'짝');
+   release=carry(buttons[i],buttons[to],()=>{
+    swapPlaces($('room'),buttons[i],buttons[to]);
+    addFriendship(links,kids[i].id,kids[friend].id);
+    for(const id of [i,friend]){mark(id,'짝');face(id,'smile')}
+    mark(to,'');
+    finish(true,reward(step),kids[i].name+' · '+kids[friend].name+' 짝꿍 성공!');
+   },()=>{$('note').textContent='노란 학생을 먼저 집고 파란 자리에 놓아요'});
+   return;
+  }
+  if(step===9){
+   const portions=shuffle([1,2,3]);
+   $('room').hidden=true;$('stage').hidden=false;
+   $('task').textContent=kids[ids[0]].name+'의 식판을 채워요';
+   $('note').textContent='목표 숫자만큼 + 로 담고, 넘치면 − 로 덜어요';
+   tray($('stage'),portions,()=>finish(true,reward(step),'딱 맞게 배식했어요!'));
+   return;
+  }
+  if(step===10){
+   const i=ids[0],carton=milkCarton();
+   $('choices').append(carton);mark(i,'우유');
+   $('task').textContent=kids[i].name+' 책상에 우유 배달!';
+   $('note').textContent='우유를 끌거나 우유와 책상을 차례로 눌러요';
+   release=carry(carton,buttons[i],()=>{
+    mark(i,'고마워');face(i,'smile');
+    finish(true,reward(step),'우유 배달 완료!');
+   },()=>{$('note').textContent='우유를 집고 파란 책상을 눌러요'});
+   return;
+  }
   const sets={
    0:['손 든 세 명의 출석을 확인해요','✋','📖'],
    4:['옆 답안을 보는 학생만 찾아요','👀→','✍️'],
    5:['졸고 있는 학생을 깨워요','💤','📖'],
-   6:['퍼즐 조각을 가진 두 명을 짝지어요','🧩',''],
-   9:['빈 식판 세 개에 급식을 주세요','🍽️','🍛'],
-   10:['안 뜯은 우유를 찾아요','🥛','🧃'],
    12:['잃어버린 연필을 찾아요','✏️','🖊️'],
    13:[subject+' 발표를 하고 싶은 친구를 골라요','🙋',''],
    17:['가방을 안 챙긴 친구를 도와요','📕','🎒'],
    18:['빈 알림장 세 권을 확인해요','📄','📝']
   };
   const [prompt,target,other]=sets[step];
-  const count=[0,9,18].includes(step)?3:step===6?2:1;
+  const count=[0,18].includes(step)?3:1;
   if(step===13)ids.sort((a,b)=>Number(preferenceFor(kids[b].id,subject)==='like')-Number(preferenceFor(kids[a].id,subject)==='like'));
   goals=new Set(ids.slice(0,count));
   $('task').textContent=prompt;
@@ -216,10 +252,7 @@ function start(){
     if(!goals.has(i)){finish(false,[0,-1,-2,0],'앗! 한 번 더 살펴봐요');return}
     goals.delete(i);b.disabled=true;b.classList.add('done');face(i,'smile');mark(i,'✓');
     if(goals.size){$('note').textContent=target+' 남은 수 '+goals.size;return}
-    if(step===6){
-     addFriendship(links,kids[ids[0]].id,kids[ids[1]].id);
-     finish(true,reward(step),kids[ids[0]].name+' · '+kids[ids[1]].name+' 짝꿍 성공!');
-    }else finish(true,reward(step),title+' 성공!');
+    finish(true,reward(step),title+' 성공!');
    }
   });
  }
