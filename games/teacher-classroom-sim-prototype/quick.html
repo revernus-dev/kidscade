@@ -39,6 +39,14 @@ dialog{border:3px solid #577c65;border-radius:14px;background:#fff9e6}
 dialog::backdrop{background:#142a29ab}
 @media(max-width:540px){main{padding:7px 8px 60px}header b{font-size:16px}header a,.status{font-size:12px}.status span{padding:3px}.status{margin:6px 0}#teacher{width:48px}#board{padding:5px;gap:0}#room{gap:6px 2%;padding:6px 2% 11px}.seat{height:clamp(76px,12vh,102px)}.seat i{font-size:12px;right:-2px}.seat img{width:min(135%,11.8vh)}#choices{gap:6px}#choices button{padding:6px;font-size:14px}#label,#note{font-size:12px}}
 @media(max-height:540px) and (orientation:landscape){body #kidscade-game-shell{bottom:4px;right:4px}main{display:grid;grid-template-columns:36% 1fr;gap:6px;padding:4px 76px 50px 8px}header,.status,#board,progress,#choices,#decor{grid-column:1;margin:0}#room{grid-column:2;grid-row:1/7;padding:4px 3% 10px}.seat{height:clamp(75px,27vh,120px)}.seat img{width:min(90%,25vh)}#teacher,header b{display:none}.status,#label,#note,header{font-size:12px}#board{padding:3px}#choices{gap:4px}#choices button{padding:4px;font-size:13px}}
+#room{position:relative}
+#room[hidden],#stage[hidden]{display:none}
+#stage{max-width:570px;width:100%;margin:auto;border:7px solid #b57e49;border-radius:8px;overflow:hidden;box-shadow:0 4px #704c30}
+#stage canvas{display:block;width:100%;touch-action:none;cursor:crosshair}
+#stage canvas:focus-visible{outline:4px solid gold;outline-offset:-5px}
+.plane{position:absolute;z-index:3;display:grid;place-items:center;background:transparent;border:0;box-shadow:none;width:76px;height:64px;padding:0;touch-action:manipulation}
+.plane canvas{width:68px;image-rendering:pixelated;filter:drop-shadow(0 6px 2px #513e3566)}
+@media(max-height:540px) and (orientation:landscape){#stage{grid-column:2;grid-row:1/7}}
 </style>
 <main>
 <header><b>우리 반 · 4분 담임</b><a href="./index.html">8일 캠페인</a><button id="pause">잠깐 쉬기</button></header>
@@ -46,12 +54,12 @@ dialog::backdrop{background:#142a29ab}
 <section id="board"><img id="teacher" alt=""><div aria-live="polite"><small id="label"></small><h1 id="task"></h1><p id="note"></p></div></section>
 <progress id="time" max="1" value="1" aria-label="이번 활동 남은 시간"></progress>
 <div id="choices"></div>
-<section id="room" aria-label="우리 반 15명"></section>
+<div id="stage" hidden></div><section id="room" aria-label="우리 반 15명"></section>
 <p id="decor" aria-live="polite"></p>
 </main>
 <dialog id="rest"><h2>잠깐 쉬는 시간</h2><button id="resume">계속하기</button></dialog>
 <script src="../../kidscade-storage.js"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="job_teacher_classroom" data-title="우리 반 · 4분 담임" data-shell="true" data-pauseable="true"></script>
 <script src="../../app/features/avatar/avatar-v4-runtime.js?v=46"></script>
-<script type="module" src="./quick-day.mjs"></script>
+<script type="module" src="./quick-day.mjs?v=2"></script>
 </html>
