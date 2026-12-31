@@ -42,6 +42,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080a0a}
       ' getGoods:()=>GOODS,',
       ' getSailState:()=>sailState,',
       ' persistState,',
+      ' fleetView:{install:(make,view)=>{const tick=sailingUpdate,original=makeAsianShip;',
+      ' makeAsianShip=(type,enemy)=>make(type,enemy)||original(type,enemy);',
+      ' sailingUpdate=(dt,t)=>{if($("eventCard").style.display==="block"&&$("eventTitle").textContent==="해적선 접근")return;tick(dt,t);if(State.mode==="sail")view(sailState,dt,t)}}},',
       ' sea:{wave,water:()=>water,group:()=>sailGroup,ship:()=>shipObj,enemy:()=>enemyObj,',
       ' install:(aim,frame)=>{const attack=enemyRangedAttack,tick=sailingUpdate;',
       ' enemyRangedAttack=()=>aim(sailState,shipObj.position);',
@@ -88,6 +91,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080a0a}
       '<script src="./byeokrando-trade-intel.js?v=1"><\/script>',
       '<script src="./exchange.js?v=1"><\/script>',
       '<script src="./sea.js?v=1"><\/script>',
+      '<script src="./fleet-view.js?v=1"><\/script>',
       '<script src="./voyage.js?v=1"><\/script>',
       '<script src="./byeokrando-tutorial.js?v=2"><\/script>'
     ].join('\n');
