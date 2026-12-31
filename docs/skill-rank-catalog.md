@@ -68,7 +68,7 @@
 | job_takoyaki_simulator | 빙글빙글 타코야키집 | 검토 | 동일 과제 완료율 · 실수와 낭비 최소화 |
 | job_scuba_diver | 심해 다이버 시뮬레이터 | 검토 | 동일 맵 최고 도달 구간 · 남은 기회 |
 | job_internal_medicine | 오늘도 진료중! | 검토 | 동일 과제 완료율 · 실수와 낭비 최소화 |
-| job_teacher_classroom | 우리 반: 담임교사 업무 시뮬레이터 | 개인 | 반복·장기 진행은 주요 목표 최초 완료만 |
+| job_teacher_classroom | 담임교사 시뮬레이터 | 개인 | 반복·장기 진행은 주요 목표 최초 완료만 |
 | math_timing_lcd | 딱! 타임 LCD | 시즌 순위 시범 | 클래식 연속 5회 평균 절대 오차 · 기존 10초 누적 유지 · SP 미반영 |
 | job_steak_master | 그릴 마스터 3D DX | 검토 | 동일 과제 완료율 · 실수와 낭비 최소화 |
 | high_rule_lab | 내 말 좀 들어 | 검토 | 동일 난이도 한 판의 목표 달성률 · 실패 수 |
