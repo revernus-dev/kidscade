@@ -42,6 +42,11 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080a0a}
       ' getGoods:()=>GOODS,',
       ' getSailState:()=>sailState,',
       ' persistState,',
+      ' helm:{keys,shoot,ramAttack,attemptBoarding},',
+      ' exchange:{marketPrice,cargoCount,cargoCap,roleSkill,rankTradeBonus,',
+      '   days:dest=>Math.max(2,Math.ceil(dist(State.place,dest)/(190*shipDef().speed))),',
+      '   install:fn=>{renderMarket=fn},facility,updateUI,checkDeliveryMissions,',
+      '   createHotspots,objective,toast,sfx,log},',
       ' hideIllustratedPort,',
       ' showIllustratedPort,',
       ' getBuildPort:()=>buildPort,',
@@ -71,6 +76,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080a0a}
       '<script src="./byeokrando-assets.js?v=4"><\/script>',
       '<script src="./byeokrando-trade-intel-core.js?v=1"><\/script>',
       '<script src="./byeokrando-trade-intel.js?v=1"><\/script>',
+      '<script src="./exchange.js?v=1"><\/script>',
       '<script src="./byeokrando-tutorial.js?v=2"><\/script>'
     ].join('\n');
     html=html.replace('</body>',extras+'\n</body>');
