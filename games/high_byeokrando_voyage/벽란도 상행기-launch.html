@@ -32,6 +32,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080a0a}
     if(!response.ok)throw new Error('HTTP '+response.status);
     let html=await response.text();
 
+    // Keep keyboard input as the fallback when the wheel is centred.
+    html=html.replace('const turn=(keys.KeyA','const turn=keys.wheelTurn||(keys.KeyA')
+      .replace(',acc=(keys.KeyW',',acc=keys.wheelDrive||(keys.KeyW');
     const marker='boot();\n})();';
     const bridge=[
       'window.__byeokrandoBridge={',
@@ -93,6 +96,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080a0a}
       '<script src="./sea.js?v=1"><\/script>',
       '<script src="./fleet-view.js?v=1"><\/script>',
       '<script src="./voyage.js?v=1"><\/script>',
+      '<script src="./wheel.js?v=1"><\/script>',
       '<script src="./byeokrando-tutorial.js?v=2"><\/script>'
     ].join('\n');
     html=html.replace('</body>',extras+'\n</body>');
