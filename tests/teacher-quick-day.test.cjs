@@ -1,0 +1,63 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const game=import('../games/teacher-classroom-sim-prototype/quick-day.mjs');
+test('담임 도전 구성과 최대 활동 시간',async()=>{
+ const {plan,seconds}=await game;
+ assert.deepEqual(['업무','순발력','선택','관찰','꾸미기'].map(k=>plan.filter(([kind])=>k===kind).length),[7,5,4,2,2]);
+ assert.equal(plan.reduce((n,[k])=>n+seconds[k],0),240);
+});
+test('지표는 범위 안에서 유지하고 교사 체력과 강점을 결산에 반영',async()=>{
+ const {adjust,ending}=await game;
+ assert.deepEqual(adjust([98,1,2,3],[6,-5,0,2]),[100,0,2,5]);
+ assert.equal(ending([88,90,85,20]),'오늘은 푹 쉬어요');
+ assert.equal(ending([88,90,85,65]),'전설의 담임');
+ assert.equal(ending([45,90,47,65]),'웃음 가득한 교실');
+});
+test('완주 선택 64가지에서 세 가지 강점과 균형 엔딩을 모두 얻을 수 있다',async()=>{
+ const {plan,reward,adjust,ending}=await game;
+ const counts={};
+ for(let mask=0;mask<64;mask++){
+  let stats=[50,50,50,65],bit=0;
+  plan.forEach(([type],i)=>{
+   const pick=['선택','꾸미기'].includes(type)?(mask>>bit++)&1:0;
+   stats=adjust(stats,reward(i,pick));
+  });
+  const title=ending(stats);
+  counts[title]=(counts[title]||0)+1;
+ }
+ for(const title of ['전설의 담임','배움이 넘치는 교실','웃음 가득한 교실','서로 돕는 교실']){
+  assert.ok(counts[title]>=5&&counts[title]<32);
+ }
+});
+test('동그라미와 양방향 빗금을 구분하고 점과 수평선은 무시한다',async()=>{
+ const {penMark}=await import('../games/teacher-classroom-sim-prototype/quick-hands.mjs');
+ const dot={x:0,y:0},end={x:50,y:50};
+ assert.equal(penMark([dot]),null);
+ assert.equal(penMark([dot,{x:60,y:1}]),null);
+ assert.equal(penMark([dot,end]),'slash');
+ assert.equal(penMark([end,dot]),'slash');
+ assert.equal(penMark(Array.from({length:25},(_,i)=>({x:50*Math.cos(i*Math.PI/12),y:50*Math.sin(i*Math.PI/12)}))),'circle');
+});
+
+const props=import('../games/teacher-classroom-sim-prototype/quick-props.mjs');
+test('15명 모두 다른 줄에서 같은 줄 짝 옆으로 이동한다',async()=>{
+ const {seatPair}=await props;
+ for(const order of [Array.from({length:15},(_,i)=>i),Array.from({length:15},(_,i)=>i*7%15)]){
+  for(const id of order){
+   const [target,friend]=seatPair(order,id);
+   const row=x=>Math.floor(order.indexOf(x)/5);
+   assert.notEqual(row(id),row(target));
+   assert.equal(row(target),row(friend));
+   assert.equal(Math.abs(order.indexOf(target)-order.indexOf(friend)),1);
+  }
+ }
+});
+test('식판의 세 칸은 독립적이고 각 0~3번만 담을 수 있다',async()=>{
+ const {scoop}=await props;
+ const plate=[0,2,3];
+ assert.deepEqual(scoop(plate,0,-1),plate);
+ assert.deepEqual(scoop(plate,2,1),plate);
+ assert.deepEqual(scoop(plate,1,1),[0,3,3]);
+ assert.deepEqual(scoop(plate,1,-1),[0,1,3]);
+ assert.deepEqual(plate,[0,2,3]);
+});
