@@ -18,3 +18,8 @@ node --test tests/teacher-quick-day.test.cjs 2/2. 임시 로컬 Playwright Chrom
 - 완주 64조합에서 전설 56개 쏠림 확인. 임계값만 85로 올린 모의 결과 전설 52개라 일반 과제 점수와 균형 조건 조정. 최종 전설 14·배움 16·웃음 15·화목 11·휴식 8. 실제 학생 통계 아님.
 - node --test tests/teacher-quick-day.test.cjs 4/4. 임시 Playwright Chromium 158 node hands.cjs 포인터 20/20 완주, 정지·저장 확인. node touch.cjs 터치 에뮬레이션 출석·시간 초과·세 답안 손글씨 성공.
 - iOS 실기, 전체 CI 및 실제 학생 재미 미확인. 다음은 급식과 자리 바꾸기 변주 검토. 캠페인·계정·DB·유료 API 변경 없음. feat/teacher-quick-day 미병합·미배포.
+
+## 2026-12-31 · 짝꿍과 급식 [PR #897](https://github.com/revernus-dev/kidscade/pull/897)
+- quick-day.mjs, quick-props.mjs, quick.html에서 자리 교환(당일 유지), 도트 식판 양 조절, 우유 배달을 구현. 20장면과 240초 한도 유지. 끌기 또는 두 번 선택 지원.
+- 임시 node review3.cjs로 Chromium 158 마우스 완주 20/20. 첫 배식 그림의 단순한 색 띠를 밥알·반찬·국 건더기로 개선. node finger3.cjs 20/20, 320px 터치 에뮬레이션에서 자리 두 번 선택·배식·우유 끌기 확인. node --test tests/teacher-quick-day.test.cjs 6/6 통과.
+- 실제 iOS, 학생 반응, 전체 CI 미확인. 다음은 활동 순서와 사건 다양화 검토. 기존 캠페인·계정·DB·유료 API 변경 없음. feat/teacher-quick-day 미병합·미배포.
