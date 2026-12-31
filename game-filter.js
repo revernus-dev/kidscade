@@ -322,7 +322,7 @@
       const subjectLabel = state.subjectNames?.[game.subject] || DEFAULT_SUBJECT_NAMES[game.subject] || '';
       const genreLabel = state.genreNames?.[game.genre] || DEFAULT_GENRE_NAMES[game.genre] || '';
       const searchText = clean(`${game.title || ''} ${game.description || ''} ${categoryLabel} ${subjectLabel} ${genreLabel}`);
-      const matchSearch = !keyword || searchText.includes(keyword);
+      const matchSearch = !keyword || searchText.includes(keyword) || !!window.KidscadeCurriculum?.matches(game.id, keyword);
 
       if (matchAge) ageTotalCount++;
       const visible = matchAge && matchCategory && matchSubject && matchGenre && matchSearch;
