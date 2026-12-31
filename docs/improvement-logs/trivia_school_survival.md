@@ -56,3 +56,9 @@
 - 기본 브라우저 누락 및 Chromium 133 종료 후 프로젝트 밖에 준비한 Chromium 158로 로컬 PR 파일을 Playwright에서 실행. node review.cjs로 320/360/1100px 가로 넘침 없음. 360×740 동작 줄이기, 시드 8에서 초대 수락·선생님 부탁·자동 선택·중간 새로고침·행사 3개·10일 방학식·기록창·재시작 통과. 방학식 scrollTop 186→0, 공동 1위 두 명 확인. 1100px 기본 동작에서 1턴 및 소품 4개 확인. node --test tests/school-*.test.cjs 10/10 통과.
 - 실제 iOS Safari, 배포본, 계정 지급 미확인. 다음은 CI 및 실기 확인. 임시 브라우저만 사용, 저장소 의존성·유료 API·DB 변경 없음.
 - feat/school-classroom-v45 · [PR #896](https://github.com/revernus-dev/kidscade/pull/896) 미병합·미배포.
+
+## 2027-01-01 · 태블릿 한 화면 조작 [PR #899](https://github.com/revernus-dev/kidscade/pull/899)
+- 요청에 따라 초딩 생존기.html에서 720px 이상 태블릿의 상단 정보를 압축. 960px 이상 가로에서는 오른쪽에 2열, 세로에서는 교실 아래 3열로 카드 배치. 학교생활 규칙·저장·계정 변경 없음.
+- 1024×768에서 첫 행동 영역 y=793~941로 화면 밖. 변경 후 234~558. 768×1024에서 하단 1035→840. node --test tests/school-*.test.cjs 10/10 통과.
+- 로컬 Chromium 터치 에뮬레이션 임시 checkpad.cjs, runpad.cjs 사용. 1024×768, 1180×820, 1280×800, 760×1024, 768×1024, 820×1180에서 기록창·친구 초대·다음 확인. 동작 줄이기 시드 8로 여섯 크기를 순환하며 10일 방학식까지 진행. 행동 및 결과 버튼 중심 가림·화면 아래 이탈·가로 넘침 없음. animcheck.cjs 기본 동작 가로·세로 1턴씩 확인.
+- fix/school-tablet-turn-layout. 사용자 병합 승인, 기록 시점 병합 전. 실제 iPad Safari·배포본 미검증. 다음은 실기 브라우저 도구 막대 높이 변화 확인.
