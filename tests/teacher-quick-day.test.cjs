@@ -38,3 +38,26 @@ test('동그라미와 양방향 빗금을 구분하고 점과 수평선은 무�
  assert.equal(penMark([end,dot]),'slash');
  assert.equal(penMark(Array.from({length:25},(_,i)=>({x:50*Math.cos(i*Math.PI/12),y:50*Math.sin(i*Math.PI/12)}))),'circle');
 });
+
+const props=import('../games/teacher-classroom-sim-prototype/quick-props.mjs');
+test('15명 모두 다른 줄에서 같은 줄 짝 옆으로 이동한다',async()=>{
+ const {seatPair}=await props;
+ for(const order of [Array.from({length:15},(_,i)=>i),Array.from({length:15},(_,i)=>i*7%15)]){
+  for(const id of order){
+   const [target,friend]=seatPair(order,id);
+   const row=x=>Math.floor(order.indexOf(x)/5);
+   assert.notEqual(row(id),row(target));
+   assert.equal(row(target),row(friend));
+   assert.equal(Math.abs(order.indexOf(target)-order.indexOf(friend)),1);
+  }
+ }
+});
+test('식판의 세 칸은 독립적이고 각 0~3번만 담을 수 있다',async()=>{
+ const {scoop}=await props;
+ const plate=[0,2,3];
+ assert.deepEqual(scoop(plate,0,-1),plate);
+ assert.deepEqual(scoop(plate,2,1),plate);
+ assert.deepEqual(scoop(plate,1,1),[0,3,3]);
+ assert.deepEqual(scoop(plate,1,-1),[0,1,3]);
+ assert.deepEqual(plate,[0,2,3]);
+});
