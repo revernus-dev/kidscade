@@ -42,6 +42,7 @@
   if(typeof module!=='undefined' && module.exports){module.exports={quote,trade};return;}
   const B=window.__byeokrandoBridge;
   if(!B?.exchange)return;
+  B.exchange.quote=quote;
   const api=B.exchange,ports=B.getPorts(),goods=B.getGoods();
   const $=id=>document.getElementById(id);
   const modal=$('marketModal'),grid=$('goodsGrid');

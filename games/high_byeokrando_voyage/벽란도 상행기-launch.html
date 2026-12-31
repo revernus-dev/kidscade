@@ -42,6 +42,12 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080a0a}
       ' getGoods:()=>GOODS,',
       ' getSailState:()=>sailState,',
       ' persistState,',
+      ' voyage:{dist,showModal,original:openMap,select:id=>selectPortOnMap(id),',
+      ' install:(chart,detail,pause,land)=>{const tick=sailingUpdate,end=arrive,pick=selectPortOnMap;',
+      ' openMap=chart;$("mapBtn").onclick=chart;',
+      ' selectPortOnMap=id=>{pick(id);detail(id)};',
+      ' sailingUpdate=(dt,t)=>{if(!pause(sailState))tick(dt,t)};',
+      ' arrive=()=>{if(State.mode==="sail")land(sailState);end()}}},',
       ' helm:{keys,shoot,ramAttack,attemptBoarding},',
       ' exchange:{marketPrice,cargoCount,cargoCap,roleSkill,rankTradeBonus,',
       '   days:dest=>Math.max(2,Math.ceil(dist(State.place,dest)/(190*shipDef().speed))),',
@@ -77,6 +83,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080a0a}
       '<script src="./byeokrando-trade-intel-core.js?v=1"><\/script>',
       '<script src="./byeokrando-trade-intel.js?v=1"><\/script>',
       '<script src="./exchange.js?v=1"><\/script>',
+      '<script src="./voyage.js?v=1"><\/script>',
       '<script src="./byeokrando-tutorial.js?v=2"><\/script>'
     ].join('\n');
     html=html.replace('</body>',extras+'\n</body>');
