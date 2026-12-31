@@ -61,3 +61,16 @@ test('식판의 세 칸은 독립적이고 각 0~3번만 담을 수 있다',asyn
  assert.deepEqual(scoop(plate,1,-1),[0,1,3]);
  assert.deepEqual(plate,[0,2,3]);
 });
+
+test('단일 교실 진입과 종례 성적 경계',async()=>{
+ const {dayResult}=await game;
+ const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../games/teacher-classroom-sim-prototype/index.html'),'utf8');
+ assert.match(html,/quick-day\.mjs/);
+ assert.doesNotMatch(html,/8일|school-day-game|quick\.html/);
+ assert.match(html,/data-game-id="job_teacher_classroom"/);
+ assert.equal(dayResult(17).outcome,'fail');
+ assert.equal(dayResult(18).outcome,'clear');
+ assert.equal(dayResult(20).score,20);
+ assert.equal(dayResult(18).activities,20);
+ assert.equal(dayResult(18).scope,'shift');
+});

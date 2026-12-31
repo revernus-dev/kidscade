@@ -64,7 +64,7 @@
     [5,12,"검정 슈즈","job_police_car",["distinct_missions_3"],"서로 다른 종류의 경찰 임무 3개를 성공하세요."],
     [7,8,"하늘 안경","job_drone_pilot",["distinct_missions_3"],"튜토리얼 외 서로 다른 드론 임무 3종을 성공하세요."],
     [7,2,"반창고","job_internal_medicine",["mastery"],"게임 속 진료 하루 6명 중 5명 이상을 성공적으로 진료하세요."],
-    [3,20,"줄무늬 티","job_teacher_classroom",["mastery"],"8일 성장 캠페인에서 모든 학생의 성장 목표를 달성하세요."],
+    [3,20,"줄무늬 티","job_teacher_classroom",["mastery"],"하루 활동 20개 중 18개 이상 성공하세요."],
     [4,3,"보라 체크","math_stationery_boss",["mastery"],"문방구 하루 영업을 정확도 90% 이상으로 마치세요."],
     [3,15,"우유 니트","math_icecream_division",["mastery"],"나눗셈 아이스크림 주문 10개를 모두 해결하세요."],
     [6,14,"꼬마 행성","alien_sandwich",["mastery"],"우주 손님 8명의 샌드위치 주문을 모두 완성하세요."],
