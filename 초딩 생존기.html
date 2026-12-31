@@ -140,6 +140,42 @@ body{background:#eee8da}main{max-width:1320px;padding:16px 24px}.subtitle{margin
  .table .stack-icon{font-size:15px}
  .hand-zone{margin:10px 0}
 }
+
+/* Keep the classroom and current turn together on tablets. */
+@media (min-width:720px) and (min-height:580px){
+ main{padding:10px 14px;display:grid;grid-template-columns:1fr auto;gap:10px 14px;align-items:center}
+ main>*{grid-column:1/-1;min-width:0}
+ header{grid-column:1}
+ header h1{font-size:21px}
+ header button{padding:8px;min-height:44px}
+ .subtitle{display:none}
+ .phase{grid-column:2;margin:0;font-size:14px;gap:4px}
+ .phase .badge{padding:6px}
+ .term{display:flex;align-items:center;justify-content:center;gap:4px 18px;flex-wrap:wrap;margin:0;padding:6px 8px}
+ .table{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px 2% 16px}
+ .table .board{width:62%;min-height:118px}
+ .table .board h2{font-size:19px}
+ .table .board p{font-size:14px}
+ .hand-zone{margin:0}
+ .hand-label{font-size:15px;margin:5px 0}
+ #invite:not([hidden]),#teacher:not([hidden]){padding:6px 9px;margin:6px 0;gap:5px}
+ #invite p,#teacher p{margin:2px 0}
+ #controls .actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #controls .action{padding:6px 8px;min-height:60px}
+ .details{align-self:start}
+}
+@media (min-width:960px) and (min-height:580px) and (orientation:landscape){
+ main{grid-template-columns:minmax(0,1fr) clamp(380px,40%,490px)}
+ .phase{justify-self:end}
+ .table{grid-column:1;align-self:start;margin-top:4px}
+ .hand-zone{grid-column:2;align-self:start}
+ #controls .actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #invite:not([hidden]){flex-wrap:nowrap}
+ #joinFriend{flex:none}
+ .table .stack-top strong{font-size:12px}
+ .table .nameplate{padding-inline:4px}
+}
+
 </style><script defer src="app/features/avatar/avatar-v4-runtime.js"></script><main><header><h1>🎒 초딩 시뮬레이터</h1><div><button id="sound" aria-pressed="false">소리 끔</button> <button id="help">규칙</button> <button id="restart">새 경기</button></div></header><p class="subtitle">즐거움과 성장, 내 방식으로 행복 100점을 먼저 채워요!</p><div class="phase" id="phase"></div><div class="term"><small id="schoolDates"></small><strong id="schoolCalendar" aria-live="polite"></strong></div><section id="classroom" class="table" aria-label="네 친구의 학교생활"><canvas id="roomWall" width="416" height="96" aria-hidden="true"></canvas><div class="seat north" id="seat1"></div><div class="seat west" id="seat2"></div><div class="board" id="board" aria-live="polite"></div><div class="seat east" id="seat3"></div><div class="seat south" id="seat0"></div></section><section class="hand-zone"><div class="hand-label"><span id="choiceLabel"></span></div><aside id="teacher" hidden><div id="teacherFace" aria-hidden="true">👩‍🏫</div><div><b>선생님의 부탁</b><p id="request"></p><strong id="bonus"></strong></div></aside><aside id="invite" hidden><div><b id="friendName"></b><p id="friendLine"></p><small id="friendHint"></small></div><button id="joinFriend"></button></aside><div id="controls"></div></section><details class="details"><summary>행사 준비 · 본능 확률 · 경기 소식</summary><div class="layout"><aside><div class="panel"><h3>🏆 나의 행사 준비</h3><div id="prep"></div></div><div class="panel"><h3>🎲 이번 페이즈의 본능</h3><div id="habits"></div><p style="font-size:12px">많이 한 행동일수록 자동으로 나올 확률이 높아요.</p></div><div class="panel"><h3>오늘의 소식</h3><div id="log" class="log" aria-live="polite"></div></div></aside></div></details><footer>24일까지 승자가 없으면 가장 행복한 학생이 우승해요. 진행 상황은 이 기기에 자동 저장돼요.</footer></main><dialog id="rules"><h2>행복 100점 먼저 채우기!</h2><div class="help">매일 등교·하교 중 하나는 직접 선택하고, 하나는 본능에 따라 자동으로 행동해요.<br><br>게임·SNS·장난·군것질은 행복 +1 보너스가 붙고, 같은 계열을 반복하면 보상이 줄어요. 같은 계열의 행동은 반복 단계를 공유해요.<br><br>공부·체육·음악·미술·식생활은 지금 행복을 조금 쓰고, 준비 네 칸을 채우면 하루 끝에 큰 보상을 받아요!<br><br>홀수 날 직접 고를 때 친구가 초대해요. 함께하면 둘 다 같은 행동을 하고 행복을 첫 만남 +1, 두 번째 +2, 이후 +3 더 받아요. 아래에서 혼자 선택해도 친밀도는 그대로예요.<br><br>3일 시험은 공부, 6일 운동회는 체육과 식생활, 9일 학예회는 음악과 미술을 봐요. 그날 하교 후 누적 준비 한 칸당 행복 +1(최대 3점), 해당 분야에서 친구와 함께한 적이 있으면 추가 +1이에요. 상장으로 바뀐 칸도 세고 준비는 그대로 남아요.<br><br>짝수 날 직접 고를 때 선생님 부탁을 들어주면 누구나 행복 +3을 받아요. 공부 준비가 2칸일 때 학원에 가면 행복 4점을 써서 두 칸을 채워요. 다른 때는 행복 3점에 한 칸이에요.<br><br>행복 100점을 먼저 채운 학생이 우승해요. 페이즈 행동과 상장 보상이 모두 해결된 직후 판정해요. 행복이 0점이 되면 5점으로 다시 시작해요.</div><button class="primary" id="close">알겠어요!</button></dialog><dialog id="historyDialog"><header><h2 id="historyTitle">선택한 카드</h2><button id="historyClose" aria-label="카드 기록 닫기">✕</button></header><div id="recordTotals"></div><div id="historyCards" class="history-cards"></div></dialog><dialog id="victoryScreen" class="victory-dialog" aria-labelledby="victoryTitle"><section class="victory-card"><div class="victory-medal" aria-hidden="true">🏆</div><p class="victory-eyebrow">초딩 시뮬레이터 · 오늘의 결산</p><h2 id="victoryTitle" tabindex="-1" autofocus>행복 100점!</h2><p id="victoryNames" class="victory-names"></p><div class="victory-stats"><div class="victory-stat"><small>경기 일수</small><b id="victoryDay"></b></div><div class="victory-stat"><small>우승 행복</small><b id="victoryScore"></b></div><div class="victory-stat"><small>내가 가장 많이 한 행동</small><b id="victoryFavorite"></b></div><div class="victory-stat"><small>내가 받은 상장</small><b id="victoryAwards"></b></div></div><p id="victoryPersonal" class="victory-personal"></p><section class="term"><strong>방학식 · 나의 학기 기록</strong><p id="termEvents"></p><small id="termFriends"></small></section><div class="victory-ranking"><h3>🏅 오늘의 행복 순위</h3><ol id="victoryStandings"></ol></div><div class="victory-actions"><button class="primary" id="victoryAgain">🎒 새 경기 시작</button><button id="victoryContinue">교실과 활동 기록 보기</button></div></section></dialog><script src="kidscade-game-sdk.js" data-game-id="trivia_school_survival" data-title="초딩 시뮬레이터" data-shell="false"></script>
 <script>const TARGET=100,FIELDS=['study','sports','music','art','food'];
 const EVENTS={study:['탐구 발표 상장',22],sports:['학교 대항전 우승',22],music:['학교 공연 앙코르',22],art:['내 작품 전시',22],food:['운동회 끝까지 완주',16]};
