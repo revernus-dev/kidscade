@@ -12,3 +12,9 @@
 node --test tests/teacher-quick-day.test.cjs 2/2. 임시 로컬 Playwright Chromium 158 node teach.cjs로 새 모드 직접 진입, 320/360/390/740/1100px 표시, 일시정지, 20/20 완료, 새로고침 후 꾸미기 확인. node fail.cjs로 오답과 시간 초과 후 진행 확인. 가로 화면 메뉴 겹침 수정. 3D 진입부터의 통합, 실제 기기 및 학생 재미 검증, 전체 빌드·CI 미확인. 기존 캠페인 결과·계정·학생 기록·키·과금·DB·배포 변경 없음.
 - 1차 완주 후 가로 배치가 마지막 학생과 겹치고 관찰이 단순 클릭에 그쳐 2차에서 메뉴 여백과 시간에 따라 변하는 단서 적용 후 재완주.
 - 다음은 실제 학급에서 소요 시간과 반복 의사 확인 및 과제 변주 확대. feat/teacher-quick-day 미병합·미배포.
+
+## 2026-12-31 · 조작과 엔딩 개선 [PR #897](https://github.com/revernus-dev/kidscade/pull/897)
+- 반복 선택 문제를 줄이기 위해 quick-hands.mjs, quick-day.mjs, quick.html에 이동하는 도트 비행기, 두 번의 빨간펜 채점, 칠판 닦기를 적용. 동작 줄이기 및 채점 버튼, 칠판 키보드 지원. 20장면·240초 유지.
+- 완주 64조합에서 전설 56개 쏠림 확인. 임계값만 85로 올린 모의 결과 전설 52개라 일반 과제 점수와 균형 조건 조정. 최종 전설 14·배움 16·웃음 15·화목 11·휴식 8. 실제 학생 통계 아님.
+- node --test tests/teacher-quick-day.test.cjs 4/4. 임시 Playwright Chromium 158 node hands.cjs 포인터 20/20 완주, 정지·저장 확인. node touch.cjs 터치 에뮬레이션 출석·시간 초과·세 답안 손글씨 성공.
+- iOS 실기, 전체 CI 및 실제 학생 재미 미확인. 다음은 급식과 자리 바꾸기 변주 검토. 캠페인·계정·DB·유료 API 변경 없음. feat/teacher-quick-day 미병합·미배포.
