@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우리 반 · 4분 담임 도전</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#ede5ce;color:#253e3e;font:16px/1.45 system-ui,sans-serif;word-break:keep-all}
+main{margin:auto;max-width:920px;padding:14px 12px 76px}
+header,.status,nav{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+a{color:#285b53;font-weight:700}
+button{font:inherit;font-weight:750;cursor:pointer;color:inherit;background:#fffaf0;border:2px solid #bc9565;border-radius:10px;min-height:44px;padding:8px 12px;box-shadow:0 3px #a27d50}
+button:hover,button:focus-visible{outline:3px solid #f6b844;z-index:2}
+button:active{transform:translateY(2px)}
+header b{font-size:20px}
+.status{margin:12px 0;font-size:14px;font-weight:bold}
+.status span{padding:4px 8px;background:#fffaf0;border-radius:6px}
+#board{position:relative;background:#184f48;border:6px solid #bb804b;box-shadow:0 0 0 2px #734e39,inset 0 0 0 3px #123f3c;color:#fff9dc;padding:12px 10px;border-radius:6px;display:flex;align-items:center;justify-content:center;gap:8px}
+#teacher{width:82px;flex:none;image-rendering:pixelated}
+#board div{text-align:center;flex:1}
+h1{font-size:clamp(18px,3vw,26px);margin:4px 0}
+p{margin:4px 0}
+#label{color:#ffdc84;letter-spacing:.05em;font-weight:800}
+#note{font-size:14px}
+progress{display:block;width:100%;height:12px;accent-color:#b75429;margin:6px 0}
+#room{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 3%;padding:8px 4% 14px;background:repeating-linear-gradient(#e1b27b 0 24px,#d19762 24px 26px);border:3px solid #825835;border-radius:8px}
+.seat{display:flex;flex-direction:column;align-items:center;justify-content:end;position:relative;height:clamp(90px,14vh,125px);min-width:0;padding:0;background:none;border:none;box-shadow:none}
+.seat:disabled{opacity:1;cursor:default}
+.seat img{width:min(106px,13vh,120%);image-rendering:pixelated;margin-bottom:-10px;pointer-events:none}
+.seat b{width:100%;padding:2px 0;position:relative;background:#ffe0a0;border:2px solid #774b33;box-shadow:0 4px #925b36;border-radius:4px;font-size:13px}
+.seat i{position:absolute;top:0;right:0;font:800 15px system-ui;background:#fffceb;box-shadow:0 2px #775132;padding:2px 5px;border-radius:6px;z-index:1}
+.seat.done b{background:#a8e1bf}
+#choices{display:flex;justify-content:center;gap:10px;margin:12px 0;flex-wrap:wrap}
+#choices button{flex:1;min-width:115px}
+#choices small{display:block;font-weight:500}
+#choices .go{background:#18594b;color:white;border-color:#123d35;box-shadow:0 3px #0e302a}
+#decor{text-align:center;color:#584329;font-weight:bold;font-size:13px}
+dialog{border:3px solid #577c65;border-radius:14px;background:#fff9e6}
+dialog::backdrop{background:#142a29ab}
+@media(max-width:540px){main{padding:7px 8px 60px}header b{font-size:16px}header a,.status{font-size:12px}.status span{padding:3px}.status{margin:6px 0}#teacher{width:48px}#board{padding:5px;gap:0}#room{gap:6px 2%;padding:6px 2% 11px}.seat{height:clamp(76px,12vh,102px)}.seat i{font-size:12px;right:-2px}.seat img{width:min(135%,11.8vh)}#choices{gap:6px}#choices button{padding:6px;font-size:14px}#label,#note{font-size:12px}}
+@media(max-height:540px) and (orientation:landscape){body #kidscade-game-shell{bottom:4px;right:4px}main{display:grid;grid-template-columns:36% 1fr;gap:6px;padding:4px 76px 50px 8px}header,.status,#board,progress,#choices,#decor{grid-column:1;margin:0}#room{grid-column:2;grid-row:1/7;padding:4px 3% 10px}.seat{height:clamp(75px,27vh,120px)}.seat img{width:min(90%,25vh)}#teacher,header b{display:none}.status,#label,#note,header{font-size:12px}#board{padding:3px}#choices{gap:4px}#choices button{padding:4px;font-size:13px}}
+</style>
+<main>
+<header><b>우리 반 · 4분 담임</b><a href="./index.html">8일 캠페인</a><button id="pause">잠깐 쉬기</button></header>
+<div class="status" id="stats"></div>
+<section id="board"><img id="teacher" alt=""><div aria-live="polite"><small id="label"></small><h1 id="task"></h1><p id="note"></p></div></section>
+<progress id="time" max="1" value="1" aria-label="이번 활동 남은 시간"></progress>
+<div id="choices"></div>
+<section id="room" aria-label="우리 반 15명"></section>
+<p id="decor" aria-live="polite"></p>
+</main>
+<dialog id="rest"><h2>잠깐 쉬는 시간</h2><button id="resume">계속하기</button></dialog>
+<script src="../../kidscade-storage.js"></script>
+<script src="../../kidscade-game-sdk.js" data-game-id="job_teacher_classroom" data-title="우리 반 · 4분 담임" data-shell="true" data-pauseable="true"></script>
+<script src="../../app/features/avatar/avatar-v4-runtime.js?v=46"></script>
+<script type="module" src="./quick-day.mjs"></script>
+</html>
