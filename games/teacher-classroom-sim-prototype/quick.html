@@ -47,6 +47,22 @@ dialog::backdrop{background:#142a29ab}
 .plane{position:absolute;z-index:3;display:grid;place-items:center;background:transparent;border:0;box-shadow:none;width:76px;height:64px;padding:0;touch-action:manipulation}
 .plane canvas{width:68px;image-rendering:pixelated;filter:drop-shadow(0 6px 2px #513e3566)}
 @media(max-height:540px) and (orientation:landscape){#stage{grid-column:2;grid-row:1/7}}
+
+.pickup,.drop{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pickup{background:#ffe186;cursor:grab}
+.pickup.picked{outline:3px solid #a05617}
+.drop{background:#acdfff;outline:2px dashed #145997}
+.seat.pickup i,.seat.drop i{font-size:12px}
+.carried{position:fixed;width:64px;height:64px;object-fit:contain;pointer-events:none;image-rendering:pixelated;transform:translate(-50%,-85%);z-index:100}
+#choices button.pickup{display:flex;align-items:center;justify-content:center;gap:8px;max-width:180px;background:#ffdf88}
+.pickup canvas{width:33px;image-rendering:pixelated;pointer-events:none}
+#stage:has(.serving){max-width:440px}
+#stage:has(.serving) canvas{image-rendering:pixelated;cursor:auto;touch-action:auto}
+.serving{display:flex;justify-content:space-around;padding:8px 0 12px;background:#fff6dc;text-align:center}
+.serving strong{display:block;font-size:15px;margin-bottom:5px}
+.serving .full{background:#b2edbb;border-radius:6px}
+.serving button{width:44px;padding:0;font-size:20px}
+@media(orientation:landscape) and (max-height:540px){#stage:has(.serving) canvas{max-height:46vh}}
 </style>
 <main>
 <header><b>우리 반 · 4분 담임</b><a href="./index.html">8일 캠페인</a><button id="pause">잠깐 쉬기</button></header>
@@ -61,5 +77,5 @@ dialog::backdrop{background:#142a29ab}
 <script src="../../kidscade-storage.js"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="job_teacher_classroom" data-title="우리 반 · 4분 담임" data-shell="true" data-pauseable="true"></script>
 <script src="../../app/features/avatar/avatar-v4-runtime.js?v=46"></script>
-<script type="module" src="./quick-day.mjs?v=2"></script>
+<script type="module" src="./quick-day.mjs?v=3"></script>
 </html>
