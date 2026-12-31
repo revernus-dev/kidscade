@@ -14,7 +14,7 @@
 | `high_fraction_smith` | 프랙션 스미스 | [개선 이력](./high_fraction_smith.md) | PR #864 초기화 핫픽스 CI 및 운영 플레이 확인 |
 | `click_to_best` | Click to Best | [개선 이력](./click_to_best.md) | 터치 및 저장 복원 확인 |
 | `high_quarantine_17` | 격리구역 17 | [개선 이력](./high_quarantine_17.md) | v41 시설 관리·업적 CI·실기기 검수 |
-| `high_byeokrando_voyage` | 벽란도 상행기 | [개선 이력](./high_byeokrando_voyage.md) | 7차 보상 실플레이 |
+| `high_byeokrando_voyage` | 벽란도 상행기 | [개선 이력](./high_byeokrando_voyage.md) | #901 원본 항해 및 실기기 조타 확인 |
 | `high_outbreak_korea` | OUTBREAK KOREA | [개선 이력](./high_outbreak_korea.md) | 7차 보상 실플레이 |
 | `physics_lab` | 와르르! 물리 연구소 | [개선 이력](./physics_lab.md) | V4 조작·보상 실기기 확인 |
 | `western_quickdraw` | 정오의 결투 | [개선 이력](./western_quickdraw.md) | 보상 실기기 확인 |
