@@ -1,3 +1,4 @@
+import {desk,walls} from './quick-classroom.mjs';
 import {seatPair,swapPlaces,carry,milkCarton,tray} from './quick-props.mjs';
 import {paper,cleanBoard,fly} from './quick-hands.mjs';
 import {STUDENT_PROFILES as kids} from './student-ai.mjs?v=73';
@@ -45,8 +46,8 @@ function start(){
  const buttons=kids.map((k,i)=>{
   const b=document.createElement('button');
   b.className='seat';b.disabled=true;
-  b.innerHTML='<img alt=""><b>'+k.name+'</b><i hidden></i>';
-  $('room').append(b);return b;
+  b.innerHTML='<img alt=""><canvas class="desk" aria-hidden="true"></canvas><span class="pencil" aria-hidden="true"></span><b>'+k.name+'</b><i hidden></i>';
+  desk(b.querySelector('.desk'),i);$('room').append(b);return b;
  });
  let release=null;
  let saved=true,room=[],stats,step,remaining,total,done,observe,goals,locked=true,subject,links,earned,elapsed;
@@ -63,7 +64,9 @@ function start(){
   img.src=v.frame(code,mode,.3);
  }
  function hud(){
-  $('stats').innerHTML=stats.map((n,i)=>'<span>'+names[i]+' '+n+'</span>').join('');
+  walls(room);
+  const bars=['#4576a9','#dc8344','#30947b','#b85b74'];
+  $('stats').innerHTML=stats.map((n,i)=>`<span>${names[i]} <meter aria-label="${names[i]}" value="${n}" min="0" max="100" style="--bar:${bars[i]}"></meter>${n}</span>`).join('');
   $('decor').textContent=room.length?(saved?'우리 반  ':'이번 판만 · ')+room.join('　'):'오늘 꾸민 교실은 다음 판에도 남아요';
  }
  function choice(title,fn,sub='',primary=false){
@@ -79,7 +82,7 @@ function start(){
   $('stage').hidden=true;$('stage').replaceChildren();
   $('room').hidden=false;$('room').querySelector('.plane')?.remove();
   $('choices').replaceChildren();
-  buttons.forEach((b,i)=>{b.disabled=true;b.onclick=null;b.classList.remove('done');mark(i,'');face(i)});
+  buttons.forEach((b,i)=>{b.disabled=true;b.onclick=null;b.classList.remove('done','talk','nap');b.classList.add('writing');mark(i,'');face(i)});
   $('time').value=1;
  }
  function newDay(){
@@ -237,6 +240,7 @@ function start(){
     if(turn===frame)return;
     frame=turn;
     buttons.forEach((_,i)=>{
+     if(step===4)buttons[i].classList.toggle('talk',goals.has(i)&&turn%2===1);
      if(step===4)mark(i,goals.has(i)&&turn%2?'👀→':(i+turn)%4?'✍️':'👀↑');
      else mark(i,i%3===turn%3?(goals.has(i)?target:['🖊️','🖍️','🖌️','📏'][i%4]):'📕');
     });
@@ -244,13 +248,14 @@ function start(){
   }
   buttons.forEach((b,i)=>{
    const distractor=other;
+   if(step===5&&goals.has(i))b.classList.add('nap');
    mark(i,goals.has(i)?target:distractor);
    b.disabled=false;
    b.onclick=()=>{
     if(locked)return;
     if(step===4&&total-remaining<2.55){$('note').textContent='한 번 더 지켜보세요!';return}
     if(!goals.has(i)){finish(false,[0,-1,-2,0],'앗! 한 번 더 살펴봐요');return}
-    goals.delete(i);b.disabled=true;b.classList.add('done');face(i,'smile');mark(i,'✓');
+    goals.delete(i);b.disabled=true;b.classList.remove('nap','talk');b.classList.add('done');face(i,'smile');mark(i,'✓');
     if(goals.size){$('note').textContent=target+' 남은 수 '+goals.size;return}
     finish(true,reward(step),title+' 성공!');
    }
