@@ -22,3 +22,8 @@ NPC 사냥 방식을 플레이어 기관 조합으로 확장. game.js에서 포�
 ## 담수 6종과 관찰 도감 · [PR #904](https://github.com/revernus-dev/kidscade/pull/904)
 요청에 따라 game.js, index.html, style.css에 나팔벌레, 종벌레, 윤충, 아메바, 히드라, 물곰과 10종 도감을 추가. Canvas 재사용. 연못과 습지 40마리 중 18마리만 전용 형태. 화면 안 근접 관찰 시 브라우저 로컬 저장. 도감 열람 중 진행 정지.
 첫 검토에서 종벌레와 나팔벌레 윤곽이 비슷해 종벌레 몸과 자루 모양 수정 및 아메바 섭식 표시. node --check /tmp/micro/game.js, node book.cjs 통과. Chromium에서 플레이어 위치를 주입해 10종 수집, 일시정지, 새로고침 유지, 360/740/1280px 가로 넘침 없음 확인. 모의 접근 시 두 종 수축, 윤충 먹이 거리 40→35.3, 히드라 포획 확인. 1차 node diet.cjs, node hunt.cjs, node pond.cjs 회귀 통과. 실제 기기와 자연 수집 시간, 장기 균형은 미검증. 다음은 수집 속도와 서식지별 조정 검토. API 비용과 운영 DB 변경 없음.
+
+## [PR #904](https://github.com/revernus-dev/kidscade/pull/904) 관찰 보상과 업적 연결
+담수 생물 10종과 관찰 도감, 플레이어 목 사냥·흡입 조합, 첫 식성 무료 선택을 추가. 관찰한 종에 대응하는 기관 한 개의 DNA 비용을 2 낮추고 achievement-state.js에 3종·10종 업적 등록. 게임 폴더 game.js, index.html, style.css와 개선 로그 변경. 기존 Canvas와 SDK 활용.
+
+로컬 Chromium에서 node unlock.cjs로 SDK 및 업적 코드를 연결하고 모의 위치로 같은 종 반복 및 3종·10종 경계 확인. 10개 할인과 환급액 검사, 촉각섬모 7→5, 중복 가격 10, 되돌리기 확인. node book.cjs, node hunt.cjs, node diet.cjs, node pond.cjs 모두 통과. node --check로 두 JS 검사. 실제 기기와 장시간 균형, 운영 계정 연동 미검증. 다음은 실제 플레이 수집 시간 확인. 키, 결제, 운영 DB, 학생 기록 변경 및 수동 배포 없음.
