@@ -25,9 +25,9 @@ canvas{position:absolute;left:50%;top:50%;display:block;width:min(100vw,177.7778
 h1,h2{margin:0 0 8px}h1{font-size:clamp(34px,7vw,62px);line-height:1}.sub{margin:0 0 18px;color:#cbd5e1}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
 .mode{background:#1e293b;color:#fff;border:2px solid transparent}.mode.active{border-color:#facc15;background:#334155}
-.options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
 .field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#cbd5e1}
-.field select{border:1px solid #475569;border-radius:12px;background:#0f172a;color:#fff;padding:11px}
+.field select{min-width:0;border:1px solid #475569;border-radius:12px;background:#0f172a;color:#fff;padding:11px}
 .primary{width:100%;background:#facc15;color:#111827;font-size:18px;margin-top:8px}.secondary{width:100%;background:#334155;color:#fff;margin-top:8px}
 .keys{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.keys>div{background:#111827;padding:12px;border-radius:16px;font-size:13px;line-height:1.65}
 kbd{display:inline-block;min-width:28px;text-align:center;padding:2px 6px;border-radius:7px;background:#e2e8f0;color:#111827;font-weight:900;box-shadow:inset 0 -2px rgba(0,0,0,.18)}
@@ -51,6 +51,61 @@ kbd{display:inline-block;min-width:28px;text-align:center;padding:2px 6px;border
 .solo #pad1 [data-key="p1jump"]{grid-column:4}
 .pad button:active{background:#106290;transform:translateY(2px)}
 @media (pointer:coarse){#touch{bottom:max(10px,env(safe-area-inset-bottom));padding-right:84px}}
+/* Court HUD and two-thumb controls */
+#app{min-height:0;background:linear-gradient(#102a45,#071827)}
+#hud{align-items:flex-start;gap:6px;padding:10px 60px 0 10px}
+.score{background:#0d233bee;border:1px solid #ffffff38;border-left:6px solid #4ce7a6;border-radius:7px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:102px;padding:6px 12px;font-variant-numeric:tabular-nums}
+#score2{border-left:1px solid #ffffff38;border-right:6px solid #61bfff;border-radius:18px 7px}
+.score small{opacity:1;color:#99f6ce;white-space:nowrap}
+#score2 small{color:#a5daff}
+#centerHud{flex-flow:row wrap;justify-content:center;gap:4px;min-width:0}
+#matchInfo,#rallyInfo{background:#102741ed;white-space:nowrap}
+#matchInfo.clutch,#rallyInfo.hot{color:#14233c;background:#ffdb70;opacity:1}
+#tip{position:absolute;top:67px;left:50%;transform:translateX(-50%);width:max-content}
+#pauseBtn{top:10px;right:8px;width:42px;height:42px;padding:0;border-radius:50%}
+#serveGauge{background:#0d243cf2;border:1px solid #83bace}
+#touch{padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));bottom:max(9px,env(safe-area-inset-bottom))}
+.pad button{background:#19455c;border:2px solid #7db3c8;box-shadow:0 4px #061524;font-weight:900}
+.pad [data-key$="jump"]{background:#167357;border-color:#7ae8bb}
+.pad [data-key$="smash"]{background:#a4401f;border-color:#ffb579}
+.pad [data-air="true"]{background:#ffbc41;color:#271c15;border-color:#fff1a0}
+.pad button:active,.pad button.held{transform:translateY(3px);box-shadow:none;filter:brightness(1.3)}
+#app.solo #pad1{grid-template-columns:clamp(44px,13vw,60px) clamp(44px,13vw,60px) 1fr clamp(60px,17vw,86px) clamp(86px,24vw,112px);gap:6px}
+#app.solo #pad1 button{width:100%}
+@media(pointer:coarse),(hover:none){
+  #app{--bar:calc(78px + env(safe-area-inset-bottom))}
+  #app:not(.solo) .pad{grid-template-columns:repeat(2,56px);gap:6px}
+  #app:not(.solo) .pad .wide{width:118px;height:44px}
+  #app:not(.solo){--bar:calc(176px + env(safe-area-inset-bottom))}
+  #app:has(#menu.hidden) canvas{top:calc((100% - var(--bar))/2);height:min(calc(100% - var(--bar)),56.25vw);width:auto;aspect-ratio:16/9}
+  #app:not(.solo) #pad2 [data-key$="jump"]{background:#155994;border-color:#87d3ff}
+  @media(orientation:landscape) and (min-width:560px){
+    #app:not(.solo){--bar:calc(78px + env(safe-area-inset-bottom))}
+    #app:not(.solo) .pad{grid-template-columns:repeat(2,46px) 62px 86px;gap:5px}
+    #app:not(.solo) .pad button,#app:not(.solo) .pad .wide{grid-column:auto;width:100%;height:48px;font-size:12px}
+  }
+  @media(orientation:portrait){
+    #app:has(#menu.hidden) canvas{top:48%;height:56.25vw}
+    #serveText,#serveGauge{top:23%;font-size:14px}
+    #tip{top:68%}
+    #app.solo #touch{bottom:max(7vh,env(safe-area-inset-bottom))}
+  }
+}
+@media(max-width:580px),(max-height:500px){
+  #hud{padding:6px 46px 0 5px;gap:2px}
+  .score{font-size:19px;min-width:0;gap:4px;padding:5px 7px;border-radius:8px}
+  .score small{font-size:10px;letter-spacing:0}
+  #matchInfo,#rallyInfo{font-size:10px;padding:4px 6px}
+  #pauseBtn{top:4px;right:4px;width:38px;height:38px}
+  #tip{font-size:11px;padding:5px 7px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  #tip{top:46px}
+  #serveGauge{top:39%;padding:6px}
+  #serveText{top:32%}
+}
+#styleHint:not(:empty){margin:-3px 0 12px;color:#a7f3d0;font-size:13px;line-height:1.5}
+@media(max-width:560px){.options{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.options .field:last-child{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between}.options .field:last-child select{width:48%}}
 </style>
 <link rel="stylesheet" href="../../app/platform/game-result.css?v=6">
 </head>
@@ -94,9 +149,11 @@ kbd{display:inline-block;min-width:28px;text-align:center;padding:2px 6px;border
       <button class="mode" type="button" id="helpBtn">조작 설명</button>
     </div>
     <div class="options">
-      <label class="field">CPU 난이도<select id="difficulty"><option value="easy">쉬움 · 입문</option><option value="normal" selected>보통 · 기본기</option><option value="hard">어려움 · 전술</option><option value="boss">보스 · 예측</option></select></label>
+      <label class="field">CPU 난이도<select id="difficulty"><option value="easy">쉬움</option><option value="normal" selected>보통</option><option value="hard">어려움</option><option value="boss">보스</option></select></label>
+      <label class="field">CPU 플레이 스타일<select id="cpuStyle" aria-describedby="styleHint"><option value="safe">수비형</option><option value="mixed" selected>균형형</option><option value="best">공격형</option><option value="predict">전략형</option></select></label>
       <label class="field">승리 점수<select id="target"><option>5</option><option selected>7</option><option>11</option></select></label>
     </div>
+    <div id="styleHint" aria-live="polite"></div>
     <div class="keys">
       <div><strong>초록 팀</strong><br><kbd>A</kbd><kbd>D</kbd> 이동 · <kbd>W</kbd> 점프 · 공중 <kbd>S</kbd> 강타 · 지상 방향+<kbd>S</kbd> 슬라이드</div>
       <div><strong>파랑 팀</strong><br><kbd>←</kbd><kbd>→</kbd> 이동 · <kbd>↑</kbd> 점프 · 공중 <kbd>↓</kbd> 강타 · 지상 방향+<kbd>↓</kbd> 슬라이드</div>
@@ -134,7 +191,7 @@ kbd{display:inline-block;min-width:28px;text-align:center;padding:2px 6px;border
 <script src="../../app/platform/game-result-awards.js?v=2"></script>
 <script src="../../app/platform/personal-rank.js?v=5" data-rank-game="high_seed_volleyball"></script>
 <script src="../../app/features/avatar/season-gear.js"></script>
-<script src="./game.js?v=28"></script>
+<script src="./game.js?v=31"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="high_seed_volleyball" data-title="씨앗 배구" data-shell="true" data-mute="false" data-orientation="landscape"></script>
 </body>
 </html>

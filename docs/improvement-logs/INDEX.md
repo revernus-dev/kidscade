@@ -146,7 +146,7 @@
 [PR 검사 선택 및 수동 실행](./ci-scope.md) · [#793](https://github.com/binyoun-cberi/kidscade/pull/793)
 
 - [V4 검사 범위와 재현성 #795](./ci-scope.md) · [Word Siege](./language_word_siege.md) · [꾀꼬리](./tod_mot_chatgetda_kkwaekkori.md) · [V4](./PLATFORM_AVATAR_V4.md)
-- [씨앗 배구](./high_seed_volleyball.md) · #800 V4.5 실기기 타점 검수 · [#860](https://github.com/revernus-dev/kidscade/pull/860) CPU 난이도 균형 부분 검증, 전체 경기 승률 검수 필요
+- [씨앗 배구](./high_seed_volleyball.md) · #800 V4.5 실기기 타점 검수 · [#860](https://github.com/revernus-dev/kidscade/pull/860) CPU 난이도 균형 부분 검증, 전체 경기 승률 검수 필요 · [#903](https://github.com/revernus-dev/kidscade/pull/903) 타격 연출·터치 조작
 
 ### [학생 V4 통합 #802](./PLATFORM_AVATAR_V4.md)
 
