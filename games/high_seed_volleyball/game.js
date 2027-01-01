@@ -172,7 +172,11 @@ function startGame(){
  document.getElementById('matchInfo').textContent=practice?'연습 모드 · 최고 '+bestRally:target+'점 · 2점 차 승리';updateScore();resetEntities(0);showTip(practice?'먼저 좌우로 움직여 공 아래에 자리 잡아 보세요.':'공을 쫓지 말고 먼저 타점으로 이동하세요.',2600);app.focus();
  try{window.KidscadeGame?.start?.({mode,difficulty,target})}catch(_){}
 }
-function updateScore(){scoreEls[0].textContent=score[0];scoreEls[1].textContent=score[1]}
+function updateScore(){scoreEls[0].textContent=score[0];scoreEls[1].textContent=score[1];
+ const label=practice?'':pointLabel(score[0],score[1],target);
+ matchInfo.classList.toggle('clutch',!!label);
+ if(!practice)matchInfo.textContent=label||target+'점 · 2점 차 승리';
+}
 function showTip(text,ms=1800){tip.textContent=text;tip.classList.add('show');clearTimeout(hintTimer);hintTimer=setTimeout(()=>tip.classList.remove('show'),ms)}
 function pressed(name){return !!(keys[name]||touch[name])}
 function inputFor(i){
@@ -486,6 +490,7 @@ function beginSlide(me,dir){
  me.state='SLIDE';me.slideTimer=.31;me.recover=0;me.onGround=true;me.vy=0;me.vx=dir*640;me.face=dir;me.y=GROUND-me.h*.5;shake=Math.max(shake,.8);sound('jump',.86);
 }
 function updatePlayer(me,inp,dt){
+ if(me.contact&&(me.contact.age+=dt)>.46)me.contact=null;
  me.swingTime=Math.max(0,me.swingTime-dt);me.receive=Math.max(0,me.receive-dt);
  me.attack=Math.max(0,me.attack-dt);me.slideTimer=Math.max(0,me.slideTimer-dt);me.recover=Math.max(0,me.recover-dt);me.land=Math.max(0,me.land-dt);
  const pressedAttack=inp.s&&!me.smashLatch;const dir=(inp.r?1:0)-(inp.l?1:0);const floorY=GROUND-me.h*.5;
@@ -546,6 +551,7 @@ function collidePlayer(me,inp){
    if(!dive)me.receive=.24;
    if(dive){burst(ball.x,ball.y,5);shake=Math.max(shake,1.8);sound('hit',1.24)}else sound('hit',1.44);
  }
+ me.contact=smash||dive?{x:ball.x,y:ball.y,age:0,dive}:null;
  capBallBody(ball);ball.hitLock=.07;
  if(ball.lastTouch!==me.side){ball.lastTouch=me.side;me.touches++;rally++;matchBest=Math.max(matchBest,rally);rallyEl.textContent='랠리 '+rally;if(practice){if(rally>bestRally){bestRally=rally;try{localStorage.setItem('seedVolleyBestRally',String(bestRally))}catch{}document.getElementById('matchInfo').textContent='연습 모드 · 최고 '+bestRally}practiceCoach(me,smash,dive)}}
 }
@@ -636,6 +642,80 @@ function update(dt){
  if(ball.y+ball.r>=GROUND){ball.y=GROUND-ball.r;ball.vx=ball.vy=0;scorePoint(ball.x<NETX?1:0)}
 }
 
+const lowMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+const smashButtons=[1,2].map(i=>document.querySelector('[data-key="p'+i+'smash"]'));
+const matchInfo=document.getElementById('matchInfo');
+function pointLabel(a,b,goal){
+  if(Math.max(a,b)<goal-1)return '';
+  if(a===b)return '듀스';
+  return Math.max(a,b)>=goal&&Math.abs(a-b)>=2?'경기 종료':'매치 포인트';
+}
+function actionLabel(me,serving,moving){
+  if(serving)return '서브 꾹';
+  if(me.recover>0)return '회복 중';
+  if(me.state==='SLIDE')return '수비 중';
+  if(!me.onGround)return '강타';
+  return moving?'슬라이드':'방향 + 수비';
+}
+function syncCourt(){
+  for(let i=0;i<(mode==='2p'?2:1);i++){
+    const input=inputCache[i],btn=smashButtons[i];
+    const label=actionLabel(p[i],phase==='serve'&&i===serveSide,!!input.l!==!!input.r);
+    if(btn.textContent!==label){
+      btn.textContent=label;
+      btn.dataset.air=String(label==='강타');
+    }
+  }
+  rallyEl.classList.toggle('hot',rally>=10);
+}
+function athleteMotion(me,color,number){
+  ctx.save();
+  const feet=me.y+me.h/2;
+  if(!lowMotion.matches){
+    const squash=.11*Math.sin(Math.PI*me.land/.12);
+    const stretch=me.onGround?0:.05*clamp(-me.vy/620,0,1);
+    const hop=me.cheer&&me.onGround?12*Math.abs(Math.sin(phaseTimer*9)):0;
+    ctx.translate(me.x,feet-hop);
+    ctx.scale(1+squash-stretch,1-squash+stretch);
+    ctx.translate(-me.x,-feet);
+    if(me.state==='SLIDE'){
+      ctx.fillStyle='#fff2bd';
+      for(let i=0;i<9;i++){
+        const t=(simTime*3+i*.37)%1;
+        ctx.fillRect(me.x-me.face*(18+t*56),GROUND-5-18*Math.sin(t*Math.PI),5*(1-t),4);
+      }
+    }
+  }
+  drawAthlete(me,color,number);
+  ctx.restore();
+}
+function drawContact(me){
+  const hit=me.contact;
+  if(!hit)return;
+  const age=hit.age;
+  if(age>.46)return;
+  ctx.save();
+  const t=age/.46;
+  ctx.globalAlpha=Math.min(1,(1-t)*2);
+  const accent=hit.dive?'#4ef5d1':'#ffb329';
+  if(!lowMotion.matches){
+    ctx.strokeStyle=accent;ctx.lineWidth=5*(1-t);
+    ctx.beginPath();ctx.arc(hit.x,hit.y,20+48*t,0,Math.PI*2);ctx.stroke();
+    for(let i=0;i<10;i++){
+      const a=i*Math.PI/5+me.side*.25;
+      const r=27+t*57;
+      ctx.beginPath();ctx.moveTo(hit.x+Math.cos(a)*r,hit.y+Math.sin(a)*r);
+      ctx.lineTo(hit.x+Math.cos(a)*(r+17),hit.y+Math.sin(a)*(r+17));ctx.stroke();
+    }
+  }
+  const x=clamp(hit.x,88,W-88),y=clamp(hit.y-62-(lowMotion.matches?0:t*24),92,GROUND-85);
+  ctx.textAlign='center';ctx.font='900 25px system-ui';ctx.lineJoin='round';
+  ctx.strokeStyle='#122642';ctx.lineWidth=6;ctx.fillStyle=accent;
+  const label=hit.dive?'슬라이드 세이브!':'스파이크!';
+  ctx.strokeText(label,x,y);ctx.fillText(label,x,y);
+  ctx.restore();
+}
+
 function drawAthlete(me,color,number){
  if(volleyAvatars[me.side]?.render(ctx,me,number)){
    if(DEBUG){const c=colliderFor(me);ctx.strokeStyle=me.side===0?'#16a34a':'#2563eb';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(c.cx,c.cy,c.rx,c.ry,0,0,Math.PI*2);ctx.stroke()}
@@ -657,9 +737,12 @@ function drawNet(){
  ctx.fillStyle='#fffdf1';ctx.fillRect(x-2,NETTOP,NETW+4,7);
  ctx.fillStyle='#ed6850';ctx.fillRect(x-1,NETTOP+7,NETW+2,3);
 }
-function drawBall(){const height=clamp((GROUND-ball.y)/300,0,1);ctx.fillStyle='rgba(15,23,42,'+(0.08+.12*(1-height))+')';ctx.beginPath();ctx.ellipse(ball.x,GROUND+2,22*(1-height*.45),6*(1-height*.45),0,0,7);ctx.fill();for(let i=0;i<ball.trail.length;i++){const t=ball.trail[(ball.trailHead+i)%ball.trail.length];if(t.a<=0)continue;ctx.globalAlpha=t.a*.11;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(t.x,t.y,ball.r*(.34+t.a*.35),0,7);ctx.fill()}ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,7);ctx.fill();ctx.strokeStyle='#f59e0b';ctx.lineWidth=4;ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r*.58,-.5,2.5);ctx.stroke();ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r*.58,2.6,5.7);ctx.stroke()}
+function drawBall(){
+ const strike=p[ball.lastTouch]?.contact;
+ const hot=strike&&!strike.dive&&strike.age<.46&&!lowMotion.matches;
+ const height=clamp((GROUND-ball.y)/300,0,1);ctx.fillStyle='rgba(15,23,42,'+(0.08+.12*(1-height))+')';ctx.beginPath();ctx.ellipse(ball.x,GROUND+2,22*(1-height*.45),6*(1-height*.45),0,0,7);ctx.fill();for(let i=0;i<ball.trail.length;i++){const t=ball.trail[(ball.trailHead+i)%ball.trail.length];if(t.a<=0)continue;ctx.globalAlpha=t.a*(hot ? .36 : .11);ctx.fillStyle=hot?'#ff7628':'#fff';ctx.beginPath();ctx.arc(t.x,t.y,ball.r*(.34+t.a*.35),0,7);ctx.fill()}ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,7);ctx.fill();ctx.strokeStyle='#f59e0b';ctx.lineWidth=4;ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r*.58,-.5,2.5);ctx.stroke();ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r*.58,2.6,5.7);ctx.stroke()}
 function drawDebug(){if(!DEBUG)return;const pred=predictBallLanding();ctx.save();ctx.setLineDash([6,6]);ctx.strokeStyle='rgba(220,38,38,.8)';ctx.beginPath();ctx.moveTo(pred.x,GROUND-34);ctx.lineTo(pred.x,GROUND);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#111827';ctx.font='700 12px system-ui';ctx.fillText('예상 '+Math.round(pred.x)+' / '+pred.t.toFixed(2)+'s',pred.x-42,GROUND-40);ctx.restore()}
-function draw(){ctx.drawImage(bg,0,0);ctx.save();if(shake)ctx.translate(Math.sin(simTime*56)*shake,Math.cos(simTime*61)*shake*.5);drawNet();drawAthlete(p[0],'#22c55e','1');drawAthlete(p[1],'#3b82f6','2');drawBall();for(const q of particles){ctx.globalAlpha=Math.max(0,q.t/.34);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(q.x,q.y,3,0,7);ctx.fill()}ctx.globalAlpha=1;drawDebug();ctx.restore()}
+function draw(){if(playing)syncCourt();ctx.drawImage(bg,0,0);ctx.save();if(shake&&!lowMotion.matches)ctx.translate(Math.sin(simTime*56)*shake,Math.cos(simTime*61)*shake*.5);drawNet();athleteMotion(p[0],'#22c55e','1');athleteMotion(p[1],'#3b82f6','2');drawContact(p[0]);drawContact(p[1]);drawBall();for(const q of particles){ctx.globalAlpha=Math.max(0,q.t/.34);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(q.x,q.y,3,0,7);ctx.fill()}ctx.globalAlpha=1;drawDebug();ctx.restore()}
 function frame(t){requestAnimationFrame(frame);if(!playing||paused){if(renderDirty){draw();renderDirty=false}last=t;return}let delta=Math.min(.033,Math.max(0,(t-last)/1000||0));last=t;acc=Math.min(acc+delta,FIXED*4);let steps=0;while(acc>=FIXED&&steps<4){update(FIXED);acc-=FIXED;steps++}if(steps===4)acc=Math.min(acc,FIXED*.5);draw()}
 requestAnimationFrame(frame);
 
@@ -669,7 +752,7 @@ document.getElementById('rematchBtn').addEventListener('click',startGame);docume
 function togglePause(force){if(!playing)return;paused=typeof force==='boolean'?force:!paused;pauseLayer.classList.toggle('hidden',!paused);document.getElementById('pauseBtn').textContent=paused?'▶':'⏸';renderDirty=true;if(!paused){last=performance.now();acc=0;app.focus()}}
 document.getElementById('pauseBtn').addEventListener('click',()=>togglePause());document.getElementById('resumeBtn').addEventListener('click',()=>togglePause(false));
 addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==='KeyP'&&playing&&!e.repeat)togglePause()},{passive:false});addEventListener('keyup',e=>{keys[e.code]=false});
-document.querySelectorAll('#touch button[data-key]').forEach(btn=>{const k=btn.dataset.key;const on=e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);touch[k]=true};const off=e=>{e.preventDefault();touch[k]=false};btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);btn.addEventListener('pointercancel',off);btn.addEventListener('lostpointercapture',off)});
+document.querySelectorAll('#touch button[data-key]').forEach(btn=>{const k=btn.dataset.key;const on=e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);touch[k]=true;btn.classList.add("held")};const off=e=>{e.preventDefault();touch[k]=false;btn.classList.remove("held")};btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);btn.addEventListener('pointercancel',off);btn.addEventListener('lostpointercapture',off)});
 addEventListener('blur',()=>{Object.keys(keys).forEach(k=>keys[k]=false);Object.keys(touch).forEach(k=>touch[k]=false);if(playing&&!paused)togglePause(true)});
 addEventListener('storage',e=>{if(kit&&(!e.key||e.key===kit.CODE_KEY))refreshTeams()});
 })();
