@@ -34,6 +34,8 @@
     { id:'cube3d.landmark_restorer', gameId:'cube3d', icon:'🗿', type:'challenge', title:'랜드마크 복원가', description:'생존 탐험에서 랜드마크 설계실을 복원하세요.' },
     { id:'cube3d.survival_complete', gameId:'cube3d', icon:'🌲', type:'challenge', title:'생존 건축가', description:'생존 원정의 모든 기본 목표를 완료하세요.' },
 
+    { id:'high_micro_evolution.pond_3', gameId:'high_micro_evolution', icon:'🔎', type:'normal', target:3, title:'연못 탐험가', description:'담수 생물 도감에 서로 다른 생물 3종을 기록하세요.' },
+    { id:'high_micro_evolution.pond_10', gameId:'high_micro_evolution', icon:'📔', type:'challenge', target:10, title:'작은 세계의 기록자', description:'담수 생물 도감에 생물 10종을 모두 기록하세요.' },
     { id:'high_micro_evolution.first_generation', gameId:'high_micro_evolution', icon:'🧬', type:'normal', title:'다음 세대', description:'처음으로 새로운 세대를 탄생시키세요.' },
     { id:'high_micro_evolution.generations_10', gameId:'high_micro_evolution', icon:'🔬', type:'challenge', target:10, title:'진화는 계속된다', description:'10번의 세대 교체를 경험하세요.' },
     { id:'high_micro_evolution.colony', gameId:'high_micro_evolution', icon:'🌐', type:'challenge', title:'혼자가 아니야', description:'처음으로 군체 단계에 진입하세요.' },

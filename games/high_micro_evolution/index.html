@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#061923">
   <title>마이크로 에볼루션</title>
-  <link rel="stylesheet" href="./style.css?v=10">
+  <link rel="stylesheet" href="./style.css?v=14">
 </head>
 <body>
 <div id="app">
@@ -102,6 +102,7 @@
       <div class="dock-actions">
         <button id="editorBtn" class="evolve-btn" type="button"><span>🧬</span><b id="editorBtnLabel">성장 중</b><small id="editorBtnSub">먹어서 번식 준비</small></button>
         <button id="pulseBtn" class="action-btn" type="button"><span>💥</span><b>특수 행동</b><small id="pulseLabel">회피 분출</small></button>
+        <button id="journalBtn" type="button" class="action-btn"><span>◈</span><b>생물 도감</b><small id="journalCount">0 / 10</small></button>
         <button id="pauseBtn" class="action-btn" type="button"><span>Ⅱ</span><b>일시정지</b><small>생태계 멈춤</small></button>
       </div>
     </div>
@@ -217,6 +218,12 @@
     </div>
   </section>
 
+  <dialog id="journal" aria-labelledby="journalTitle">
+    <header><button id="journalClose" type="button" aria-label="도감 닫기">×</button>
+      <h2 id="journalTitle">담수 생물 도감</h2><p id="journalIntro"></p>
+    </header>
+    <div id="journalList"></div>
+  </dialog>
   <section id="tutorial" class="overlay hidden" role="dialog" aria-modal="true">
     <div class="modal wide">
       <button id="tutorialCloseBtn" class="modal-close" type="button">×</button>
@@ -253,6 +260,6 @@
 <script src="../../kidscade-storage.js"></script>
 <script src="../../audio-manager.js?v=20260917-1"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="high_micro_evolution" data-title="마이크로 에볼루션" data-shell="true" data-pauseable="true" data-orientation="landscape"></script>
-<script src="./game.js?v=10"></script>
+<script src="./game.js?v=15"></script>
 </body>
 </html>

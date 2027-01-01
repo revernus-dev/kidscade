@@ -11,8 +11,8 @@ const dist2 = (a,b) => { const x=wrappedDelta(a.x,b.x,WORLD.w),y=wrappedDelta(a.
 const angleDiff = (a,b) => Math.atan2(Math.sin(a-b),Math.cos(a-b));
 
 const BIOMES = [
-  {id:'pond',icon:'☀️',name:'햇빛 연못',desc:'빛과 먹이가 풍부하지만 경쟁자도 많아요.',color:['#0c5d67','#153d52'],env:{light:92,temp:64,oxygen:78,salt:12,food:80,current:18,turbidity:28}},
-  {id:'swamp',icon:'🌿',name:'탁한 습지',desc:'유기물은 많고 시야는 나빠 화학·촉각 감각이 유리해요.',color:['#374d2b','#182f2d'],env:{light:42,temp:72,oxygen:36,salt:16,food:88,current:10,turbidity:91}},
+  {id:'pond',icon:'☀️',name:'햇빛 연못',desc:'라크리마리아와 버사리아가 짚신벌레를 사냥해요.',color:['#0c5d67','#153d52'],env:{light:92,temp:64,oxygen:78,salt:12,food:80,current:18,turbidity:28}},
+  {id:'swamp',icon:'🌿',name:'탁한 습지',desc:'다세포 동물 플라나리아가 먹이 조각을 찾아 활주해요.',color:['#374d2b','#182f2d'],env:{light:42,temp:72,oxygen:36,salt:16,food:88,current:10,turbidity:91}},
   {id:'coast',icon:'🌊',name:'얕은 바다',desc:'빛은 충분하지만 파도와 물살이 강해요.',color:['#075b83','#092f59'],env:{light:77,temp:58,oxygen:83,salt:78,food:66,current:76,turbidity:35}},
   {id:'deep',icon:'🌌',name:'심해',desc:'빛이 거의 없어 화학 신호와 진동이 생존의 단서가 됩니다.',color:['#051936','#050d21'],env:{light:5,temp:22,oxygen:48,salt:73,food:34,current:28,turbidity:18}},
   {id:'vent',icon:'♨️',name:'열수구',desc:'뜨겁고 화학물질이 풍부한 극한 환경입니다.',color:['#402023','#0a1a22'],env:{light:3,temp:96,oxygen:27,salt:72,food:58,current:55,turbidity:62}},
@@ -221,9 +221,11 @@ function startGame(biome){
   $('startScreen').classList.add('hidden');$('gameScreen').classList.remove('hidden');$('editorScreen').classList.add('hidden');
   resize();
   setupWorld();
+  stockPond();
   refreshHud(true);
   running=true;paused=false;last=performance.now();
   sdkStart();
+  reportJournal();
   preloadAudio();sound('confirm',{volume:.20,rate:1.04});startAmbience();
   cancelAnimationFrame(raf);
   requestAnimationFrame(()=>{ resize(); last=performance.now(); raf=requestAnimationFrame(loop); });
@@ -406,13 +408,25 @@ function reproductionRequirement(){
   if(state.player?.stage==='colony')return base+16;
   return base;
 }
+const firstDiets={
+  predatorMouth:['포식','작은 생물을 정면으로 들이받아 물어요.'],
+  filter:['여과','플랑크톤 무리 속을 헤엄치며 걸러 먹어요.'],
+  chloroplast:['광합성','밝은 물에 머물면 빛으로 자라요.'],
+  parasite:['기생','큰 생물 곁에 붙어서 양분을 얻어요.']
+};
+function hasGift(part){
+  return state.player.freeDiet===part.id && countPart(part.id)===1;
+}
+function removeGiftIfLast(part){
+  if(hasGift(part))state.player.freeDiet=null;
+}
 function partPurchaseCost(part){
   const owned=countPart(part.id);
   const duplicateScale=1+owned*.32;
-  return Math.ceil(part.cost*duplicateScale);
+  return Math.ceil(part.cost*duplicateScale)-(owned===0&&inspirationSource(part)?2:0);
 }
 function partRefundValue(part){
-  if(part.starter)return 0;
+  if(part.starter||hasGift(part))return 0;
   return Math.max(1,Math.floor(part.cost*.45));
 }
 function reproductionProgress(){
@@ -576,9 +590,329 @@ function updateFoods(dt){
     }
   }
 }
+// Freshwater encounters use the existing population budget. Sizes are illustrative.
+const pondForms={
+  neck:['라크리마리아',27,'hunter','#85ffde','#126c80'],
+  cup:['버사리아',39,'hunter','#ffdc93','#af484f'],
+  flat:['플라나리아',31,'scavenger','#ffeab9','#96543f'],
+  stentor:['나팔벌레',24,'filter','#8ff5ff','#205cbc'],
+  bell:['종벌레',17,'filter','#fff3ae','#b67845'],
+  wheel:['윤충',21,'filter','#ffdfad','#bb657f'],
+  blob:['아메바',24,'grazer','#bdffbc','#3d9271'],
+  hydra:['히드라',32,'hunter','#c5ff86','#4b9348'],
+  bear:['물곰',26,'grazer','#ffecbd','#a77054'],
+  slipper:['짚신벌레',13,'grazer','#c8eeff','#5472bc']
+};
+const pondNotes={
+  neck:'가느다란 목을 길게 뻗어 끝으로 먹이를 잡아요.',
+  cup:'넓은 입 안으로 작은 생물을 쓸어 넣어요.',
+  flat:'배 쪽 섬모로 바닥을 미끄러지듯 움직여요.',
+  slipper:'온몸의 짧은 섬모를 저으며 헤엄쳐요.',
+  stentor:'자극을 받으면 나팔처럼 펼친 몸을 오므려요.',
+  bell:'위험이 다가오면 긴 자루를 용수철처럼 감아요.',
+  wheel:'머리의 섬모가 수레바퀴처럼 움직여 먹이를 모아요.',
+  blob:'위족으로 몸의 모양을 바꾸며 먹이를 감싸요.',
+  hydra:'한곳에 붙어 긴 촉수로 작은 동물을 붙잡아요.',
+  bear:'발톱이 달린 여덟 다리로 천천히 걸어요.'
+};
+const animals=new Set(['flat','bear','wheel','hydra']);
+const rooted=new Set(['bell','stentor','hydra']);
+const journalKey=SAVE_KEY+':pond-v1';
+const sightings=new Set();
+let memoryOnly=false;
+// Each observation inspires one part. These are game bonuses, not anatomical labels.
+const inspiration={
+  neck:'tactile',cup:'predatorMouth',flat:'eyespot',slipper:'cilia',
+  stentor:'mechano',bell:'anchor',wheel:'filter',blob:'pseudopod',
+  hydra:'toxin',bear:'membrane'
+};
+function reportJournal(){
+  if(!sightings.size)return;
+  window.KidscadeGame?.achievementProgress?.('high_micro_evolution.pond_3',Math.min(3,sightings.size));
+  window.KidscadeGame?.achievementProgress?.('high_micro_evolution.pond_10',sightings.size);
+}
+function inspirationSource(part){
+  for(const form of sightings)if(inspiration[form]===part.id)return pondForms[form][0];
+  return '';
+}
+function readJournal(){
+  try{
+    const records=JSON.parse(localStorage.getItem(journalKey)||'[]');
+    if(Array.isArray(records))for(const id of records)if(Object.hasOwn(pondForms,id))sightings.add(id);
+  }catch{memoryOnly=true}
+  $('journalCount').textContent=sightings.size+' / '+Object.keys(pondForms).length;
+}
+function observePond(){
+  if(sightings.size===10)return;
+  const before=sightings.size;
+  for(const c of creatures){
+    if(!c.form||sightings.has(c.form)||dist2(c,state.player)>145*145)continue;
+    const q=worldToScreen(c.x,c.y);
+    if(q.x<15||q.x>viewW-15||q.y<80||q.y>viewH-76)continue;
+    sightings.add(c.form);
+  }
+  if(before===sightings.size)return;
+  try{localStorage.setItem(journalKey,JSON.stringify([...sightings]))}catch{memoryOnly=true}
+  $('journalCount').textContent=sightings.size+' / '+Object.keys(pondForms).length;
+  reportJournal();
+  $('journalBtn').classList.add('new-find');
+}
+function showJournal(){
+  const list=$('journalList');
+  list.replaceChildren();
+  $('journalBtn').classList.remove('new-find');
+  $('journalIntro').textContent=$('journalCount').textContent+' · 연못과 습지에서 3종, 10종을 관찰하면 업적을 얻어요. 같은 기관 중 첫 번째는 DNA 2 할인. '+(memoryOnly?'이번 실행 동안만 기록해요.':'이 브라우저에 저장돼요.');
+  for(const [form,[name,r]] of Object.entries(pondForms)){
+    const found=sightings.has(form),card=document.createElement('article');
+    card.className=found?'observed':'unknown';
+    card.innerHTML='<canvas width="240" height="144"></canvas><small>'+(animals.has(form)?'다세포 동물':'단세포 생물')+'</small><b>'+name+'</b><p>'+(found?pondNotes[form]:'아직 만나지 못했어요.')+'</p>';
+    if(found){
+      const part=PARTS[inspiration[form]],bonus=document.createElement('small');
+      bonus.textContent='진화 혜택 · '+part.cat+' › '+part.name+' −2 DNA';
+      card.append(bonus);
+    }
+    const old=ctx;
+    try{
+      ctx=card.querySelector('canvas').getContext('2d');
+      drawPondForm({form,r,angle:0,phase:0,reach:r*2.9,sweep:-.18,fold:0},{x:form==='neck'?75:120,y:72},form==='neck'?43:form==='hydra'?40:51,true);
+    }finally{ctx=old}
+    list.append(card);
+  }
+  $('journal').showModal();
+  $('journal').scrollTop=0;
+}
+function pondMotion(c,dp,dt){
+  if(!rooted.has(c.form))return;
+  if(c.form==='hydra')return;
+  const alarm=dp<95;
+  c.fold=lerp(c.fold,alarm?1:0,Math.min(1,dt*(alarm?18:2.2)));
+  const shift=c.fold*c.r*(c.form==='bell'?1.68:.58);
+  c.x=(c.baseX-shift*Math.cos(c.angle)+WORLD.w)%WORLD.w;
+  c.y=(c.baseY-shift*Math.sin(c.angle)+WORLD.h)%WORLD.h;
+}
+function gatherFood(c,f,dt){
+  if(!f||c.fold>.5)return;
+  const v=directionVector(c,f);
+  if(v.d>c.r*3.1)return;
+  if(['wheel','stentor','bell'].includes(c.form)&&Math.abs(angleDiff(Math.atan2(v.y,v.x),c.angle))<1){
+    f.x=(f.x-v.x*dt*47+WORLD.w)%WORLD.w;
+    f.y=(f.y-v.y*dt*47+WORLD.h)%WORLD.h;
+  }
+}
+
+function setPondForm(c,form){
+  const [,r,diet]=pondForms[form];
+  Object.assign(c,{form,r,fold:0,baseX:c.x,baseY:c.y,reach:0,sweep:0,digest:0,phase:rand(TAU)});
+  Object.assign(c.traits,{diet,photo:0,filter:0,speed:form==='slipper' ? .58 : .4});
+}
+function stockPond(){
+  if(!['pond','swamp'].includes(selectedBiome.id))return;
+  for(const c of creatures){
+    if(dist2(c,state.player)<260*260)c.x=(c.x+WORLD.w/2)%WORLD.w;
+  }
+  spawnFood('meat',state.player.x+57,state.player.y+95);
+  const forms=['neck','cup','flat','slipper','slipper','slipper','neck','cup','flat','slipper','slipper','slipper','stentor','bell','wheel','blob','hydra','bear'];
+  const sites=[[-154,-42,0],[169,27,Math.PI],[-90,95,-.1],[-77,-55,1],[108,12,2],[12,118,-2]];
+  forms.forEach((form,i)=>{
+    const c=creatures[i];
+    if(i>=12){
+      const a=(i-12)*TAU/6+.4;
+      c.x=state.player.x+295*Math.cos(a);c.y=state.player.y+295*Math.sin(a);
+      c.angle=a+Math.PI;
+    }
+    setPondForm(c,form);
+
+    if(sites[i]){
+      const [x,y,a]=sites[i];
+      if(form==='neck')c.phase=.55;
+      c.x=state.player.x+x;c.y=state.player.y+y;c.angle=a;
+    }
+  });
+}
+function pondForage(c,prey,dt){
+  c.digest=Math.max(0,c.digest-dt);
+  const t=state.survival+c.phase;
+  if(c.form==='neck'){
+    const wave=(1-Math.cos(t*3.4))*.5;
+    c.reach=c.r*(.95+3.4*wave);
+    c.sweep=Math.sin(t*4)*(prey ? .13 : .62);
+  }
+  if(!prey||c.digest>0)return;
+  if(c.form==='hydra'){
+    const v=directionVector(c,prey);
+    if(v.d>c.r*2.12||Math.abs(angleDiff(Math.atan2(v.y,v.x),c.angle))>1.16)return;
+    c.digest=2.2;c.energy+=16;burst(prey.x,prey.y,'#bcff84');
+    respawnCreature(prey,prey.species);return;
+  }
+  const v=directionVector(c,prey);
+  const a=angleDiff(Math.atan2(v.y,v.x),c.angle);
+  if(c.form==='neck'){
+    // Same endpoint as the rendered neck, including across world seams.
+    if(Math.hypot(v.d*Math.cos(a)-c.reach*Math.cos(c.sweep),
+      v.d*Math.sin(a)-c.reach*Math.sin(c.sweep))>prey.r+5)return;
+  }else{
+    if(Math.abs(a)>.76||v.d>c.r*2.25)return;
+    const pull=Math.min(v.d,dt*131);
+    prey.x=(prey.x-v.x*pull+WORLD.w)%WORLD.w;
+    prey.y=(prey.y-v.y*pull+WORLD.h)%WORLD.h;
+    if(v.d>c.r*.62+prey.r)return;
+  }
+  c.digest=2.2;c.energy+=16;
+  burst(prey.x,prey.y,pondForms[c.form][3]);
+  respawnCreature(prey,prey.species);
+}
+
+function drawPondForm(c,p,r,portrait=false){
+  const [name,,,hi,lo]=pondForms[c.form],t=state.survival+c.phase;
+  const flat=c.form==='flat',cup=c.form==='cup',neck=c.form==='neck';
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(c.angle);ctx.scale(r,r);
+  ctx.lineCap='round';ctx.lineJoin='round';
+  const oval=(x,y,w,h,color,angle=0)=>{
+    ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,w,h,angle,0,TAU);ctx.fill();
+  };
+  const stroke=(color,w)=>{ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke()};
+  const g=ctx.createLinearGradient(0,-.9,0,.9);
+  g.addColorStop(0,hi);g.addColorStop(.43,lo+'df');g.addColorStop(.82,lo+'ac');g.addColorStop(1,hi);
+  if(neck){
+    ctx.save();ctx.rotate(c.sweep);
+    const x=c.reach/c.r,b=.35*Math.sin(5*t);
+    ctx.beginPath();ctx.moveTo(.45,0);ctx.bezierCurveTo(x*.54,b,x*.78,-b,x,0);
+    stroke(lo,.21);stroke(hi,.13);stroke('#ffffffaa',.04);
+    oval(x,0,.21,.15,hi);oval(x+.07,0,.09,.065,lo);
+    ctx.restore();
+  }
+  const line=(x,y,u,v,color,width)=>{
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);stroke(color,width);
+  };
+  const fan=(x,y,size)=>{
+    for(let i=-6;i<=6;i++){
+      const a=i*.21,b=a+.31*Math.sin(t*14+i*.7);
+      line(x+size*Math.cos(a),y+size*Math.sin(a),x+size*1.52*Math.cos(b),y+size*1.52*Math.sin(b),hi,.038);
+    }
+  };
+  if(c.form==='bear'){
+    for(let i=0;i<4;i++){
+      const x=i*.47-.76;
+      for(const side of [-1,1]){
+        const step=Math.sin(t*6+i*2+side*1.57),end=x+.14*step;
+        line(x,side*.27,end,side*.73,lo,.25);
+        oval(end,side*.71,.13,.12,hi);
+        for(let j=-1;j<=1;j++)line(end+j*.07,side*.76,end+j*.085-.055,side*.89,hi,.034);
+      }
+      oval(x,0,.39,.57-i*.015,g);
+      oval(x-.05,-.31,.18,.06,hi+'99');
+    }
+    oval(.94,0,.39,.42,g);
+    for(const side of [-1,1])oval(1.07,side*.21,.056,.05,'#39283a');
+    oval(1.29,0,.11,.095,hi);
+  }else if(c.form==='blob'){
+    ctx.beginPath();
+    for(let i=0;i<=80;i++){
+      const a=i*TAU/80,d=.8+.13*Math.sin(5*a+t*2)+.08*Math.cos(7*a-t)+.39*Math.pow(Math.max(0,Math.cos(a)),16);
+      ctx.lineTo(d*Math.cos(a),d*Math.sin(a));
+    }
+    ctx.fillStyle=g;ctx.fill();stroke(hi,.05);
+    if(c.digest)oval(.2+c.digest*.57,0,.13,.12,'#eaff98');
+    oval(-.17,.09,.27,.24,lo);oval(-.21,.02,.14,.11,hi+'99');
+    for(let i=0;i<9;i++)oval(.52*Math.cos(i*2.4+t*.3),.45*Math.sin(i*2.4+t*.3),.07,.07,hi+'aa');
+  }else if(c.form==='hydra'){
+    for(let i=-3;i<=3;i++){
+      const a=i*.36+Math.sin(t*2+i)*.14,len=c.digest ? .65 : 1.78;
+      ctx.beginPath();ctx.moveTo(.31,0);
+      ctx.bezierCurveTo(.84,.12*i,.8+Math.cos(a)*.7,.3*i+.24*Math.cos(t+i),.31+len*Math.cos(a),len*Math.sin(a));
+      stroke(lo,.104);stroke(hi,.051);
+    }
+    line(-1.16,0,.34,0,lo,.42);line(-1.13,-.06,.31,-.06,hi,.12);
+    oval(-1.17,0,.11,.34,g);oval(.36,0,.23,.31,g);
+  }else if(c.form==='wheel'){
+    line(-.7,0,-1.27,.12,hi,.09);
+    oval(-.14,0,.91,.46,g);oval(-.23,0,.43,.23,lo);
+    for(const side of [-1,1]){
+      oval(.64,side*.31,.32,.32,g);
+      fan(.64,side*.31,.31);
+      oval(.64,side*.31,.13,.13,hi);
+    }
+  }else if(c.form==='bell'||c.form==='stentor'){
+    const bell=c.form==='bell',k=c.fold;
+    if(bell){
+      ctx.beginPath();ctx.moveTo(-.47+.23*k,0);
+      for(let i=1;i<=64;i++)ctx.lineTo(-.47+.23*k-(1.73-1.45*k)*i/64,.14*k*Math.sin(i*TAU/8));
+      stroke(hi,.059);
+    }
+    ctx.save();ctx.scale(1-.48*k,1-.25*k);
+    ctx.beginPath();ctx.moveTo(bell?-.61:-1.2,0);
+    if(bell){
+      ctx.bezierCurveTo(-.34,-.91,.32,-.44,.74,-.77);
+      ctx.lineTo(.74,.77);
+      ctx.bezierCurveTo(.32,.44,-.34,.91,-.61,0);
+    }else{
+      ctx.quadraticCurveTo(.15,-.26,.74,-.77);ctx.lineTo(.74,.77);
+      ctx.quadraticCurveTo(.15,.26,-1.2,0);
+    }
+    ctx.fillStyle=g;ctx.fill();stroke(hi,.042);
+    oval(.74,0,.17,.77,hi);oval(.77,0,.11,.62,lo);
+    for(let i=-6;i<=6;i++)line(.81,i*.1,1.02+Math.sin(t*11+i)*.06,i*.116,hi,.035);
+    for(let i=0;i<5;i++)oval(.03+i*.124,.09*Math.sin(i),.063,.072,hi);
+    ctx.restore();
+  }else if(flat){
+    // A continuous tapered body with two auricles and paired eyespots.
+    const bend=.38*Math.sin(t*2);
+    ctx.beginPath();ctx.moveTo(-2,bend);
+    ctx.bezierCurveTo(-1.35,bend-.48,-.35,-.48,.58,-.39);
+    ctx.quadraticCurveTo(.88,-.77,1.16,0);
+    ctx.quadraticCurveTo(.88,.77,.58,.39);
+    ctx.bezierCurveTo(-.35,.48,-1.35,bend+.48,-2,bend);
+    ctx.closePath();
+    ctx.fillStyle=g;ctx.fill();stroke(hi,.038);
+    ctx.beginPath();ctx.moveTo(-1.65,bend);ctx.quadraticCurveTo(-.9,0,.65,0);stroke('#60342c99',.105);
+    for(const side of [-1,1]){
+      for(let i=0;i<8;i++){
+        const x=.45-i*.21,y=bend*Math.pow(i/8,3);
+        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-.11,y+side*(.27-i*.015));stroke('#ffd99299',.043);
+      }
+      oval(.79,side*.19,.14,.105,'#fff9de');oval(.84,side*.19,.069,.075,'#291e32');
+    }
+  }else{
+    const h=cup ? .92 : .58;
+    ctx.beginPath();
+    for(let i=0;i<44;i++){
+      const a=i*TAU/44,x=Math.cos(a),y=h*Math.sin(a);
+      if(cup&&x>.56)continue;
+      ctx.moveTo(x,y);ctx.lineTo(x*1.13-.08,y*1.15+.055*Math.sin(t*13+i));
+    }
+    stroke(hi+'aa',.025);
+    ctx.beginPath();
+    if(cup){
+      ctx.arc(0,0,.96,.73,TAU-.73);
+      ctx.bezierCurveTo(-.69,-.84,-.69,.84,.715,.64);
+    }else ctx.ellipse(0,0,1,h,0,0,TAU);
+    ctx.fillStyle=g;ctx.fill();stroke(c.flash?'white':hi,.045);
+    ctx.save();ctx.clip();
+    for(let i=0;i<24;i++){
+      const a=i*2.4+t*.12,d=.36+.56*(i%7)/7;
+      oval(Math.cos(a)*d,Math.sin(a)*d*h,.052,.044,hi+'91');
+    }
+    oval(cup?-.56:-.18,.04,.19,.3,lo,-.4);oval(cup?-.56:-.18,.04,.14,.24,hi+'aa',-.4);
+    if(c.digest)oval(-.48,-.19,.19,.12,'#d4eeff',t*2);
+    ctx.restore();
+    if(cup){
+      for(let j=-2;j<=2;j++){
+        const x=1-((t*1.4+j*.13+1)%1);
+        oval(.14+x*1.9,j*(.065+.16*x),.12,.022,hi+'b0',j*.1);
+      }
+    }
+  }
+  ctx.restore();
+  if(!portrait&&c.form!=='slipper'&&Math.abs(p.x-viewW/2)>65&&p.y>96&&p.y<viewH-80){
+    ctx.save();ctx.textAlign='center';ctx.font='bold 12px system-ui';
+    ctx.strokeStyle='#062330';ctx.lineWidth=3;ctx.strokeText(name,p.x,p.y+r+23);
+    ctx.fillStyle=hi;ctx.fillText(name,p.x,p.y+r+23);ctx.restore();
+  }
+}
+
 function nearestFood(c){
   let best=null,bd=Infinity;
-  for(const f of foods){const d=dist2(c,f);if(d<bd){bd=d;best=f}}
+  for(const f of foods){if(c.form==="flat"&&f.type!=="meat")continue;const d=dist2(c,f);if(d<bd){bd=d;best=f}}
   return best;
 }
 function scanCreatureRelations(c,idx){
@@ -598,9 +932,86 @@ function respawnCreature(c,seed){
   const inherited=mutateTraits({...base,speed:(base.speed+c.traits.speed)/2,armor:(base.armor+c.traits.armor)/2,sense:(base.sense+c.traits.sense)/2},.1);
   let r=inherited.diet==='hunter'?rand(52,28):rand(41,18);
   Object.assign(c,{x:rand(WORLD.w),y:rand(WORLD.h),vx:0,vy:0,angle:rand(TAU),r,energy:100,health:100,traits:inherited,age:0,flash:0});
+  if(c.form)setPondForm(c,c.form);
 }
+// Gameplay analogues, not biological recipes. Both share one digestion timer.
+function huntingTraits(){
+  return {neck:!!(countPart('predatorMouth')&&countPart('tactile')),
+    cup:!!(countPart('filter')&&countPart('cilia'))};
+}
+function huntPose(p,h){
+  const t=state.survival;
+  const extension=(1-Math.cos(t*3.8))*.5;
+  return {...h,reach:p.radius*(1.15+extension*2.7),sweep:.32*Math.sin(t*3.8),
+    range:p.radius*3.1,rest:p.huntRest||0};
+}
+function huntSmallPrey(p,c,h,dt){
+  if(p.huntRest>0||c.r>=p.radius*.78||c.health<=0)return;
+  const v=directionVector(p,c);
+  if(v.d>p.radius*4+c.r+6)return;
+  const a=angleDiff(Math.atan2(v.y,v.x),p.angle);
+  const tipHit=h.neck && Math.hypot(v.d*Math.cos(a)-h.reach*Math.cos(h.sweep),
+    v.d*Math.sin(a)-h.reach*Math.sin(h.sweep))<=c.r+5;
+  if(!tipHit){
+    if(!h.cup||Math.abs(a)>.63||v.d>h.range)return;
+    const pull=Math.min(v.d,dt*156);
+    c.x=(c.x-v.x*pull+WORLD.w)%WORLD.w;
+    c.y=(c.y-v.y*pull+WORLD.h)%WORLD.h;
+    if(v.d-pull>p.radius+c.r*.5)return;
+  }
+  // Let the normal hunt settlement grant DNA, biomass and a single respawn.
+  c.health=0;p.huntRest=2.4;p.biteCd=.58;
+  burst(c.x,c.y,tipHit?'#96ffda':'#ffdb89');
+}
+function drawHunt(p,r,preview=false){
+  const h=huntPose(p,huntingTraits());
+  if(!h.neck&&!h.cup)return;
+  const t=state.survival;
+  ctx.save();ctx.translate(viewW/2,viewH/2);ctx.rotate(preview?0:p.angle);
+  ctx.scale(r,r);ctx.lineCap='round';
+  if(!preview&&h.rest>0)ctx.globalAlpha=.32;
+  if(h.cup){
+    const range=preview?1.94:h.range/p.radius;
+    const flow=ctx.createLinearGradient(.7,0,range,0);
+    flow.addColorStop(0,'#ffd98d55');flow.addColorStop(1,'#ffd98d00');
+    ctx.fillStyle=flow;ctx.beginPath();ctx.moveTo(.65,0);ctx.arc(0,0,range,-.63,.63);ctx.fill();
+    for(const side of [-1,1]){
+      ctx.beginPath();ctx.moveTo(.61,side*.54);ctx.quadraticCurveTo(1.03,side*.22,1.34,side*.81);
+      ctx.strokeStyle='#a56032';ctx.lineWidth=.14;ctx.stroke();
+      ctx.strokeStyle='#ffeaad';ctx.lineWidth=.078;ctx.stroke();
+    }
+    ctx.strokeStyle='#ffe6a8';ctx.lineWidth=.035;
+    for(let i=0;i<13;i++){
+      const a=(i-6)*.091,d=range-((t*1.15+i*.382)%1)*(range-.9);
+      ctx.beginPath();ctx.moveTo(d*Math.cos(a),d*Math.sin(a));
+      ctx.lineTo((d-.15)*Math.cos(a),(d-.15)*Math.sin(a));ctx.stroke();
+    }
+  }
+  if(h.neck){
+    const d=preview?1.98:h.reach/p.radius;
+    ctx.rotate(preview?-.22:h.sweep);
+    const bend=Math.sin(t*6)*.34;
+    ctx.beginPath();ctx.moveTo(.6,0);ctx.bezierCurveTo(d*.57,bend,d*.82,-bend,d,0);
+    for(const [width,color] of [[.215,'#145964'],[.15,'#51c8b6'],[.045,'#d6ffef']]){
+      ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
+    }
+    ctx.fillStyle='#8cffdf';ctx.beginPath();ctx.ellipse(d,0,.205,.157,0,0,TAU);ctx.fill();
+    ctx.fillStyle='#104556';ctx.beginPath();ctx.arc(d+.065,0,.077,0,TAU);ctx.fill();
+  }
+  ctx.restore();
+}
+function huntGuide(){
+  const h=huntingTraits();
+  if(h.neck&&h.cup)return '복합 사냥 · 정면으로 끌어당기고 목 끝으로 잡아요.';
+  if(h.neck)return '라크리마리아형 · 목 끝을 작은 생물에 맞춰요.';
+  if(h.cup)return '버사리아형 · 작은 생물을 입 앞으로 유인하세요.';
+  return '';
+}
+
 function updateCreatures(dt){
   const p=state.player;
+  p.huntRest=Math.max(0,(p.huntRest||0)-dt);
+  const hunt=huntPose(p,huntingTraits());
   creatures.forEach((c,idx)=>{
     c.age+=dt;c.flash=Math.max(0,c.flash-dt);
     let tx=0,ty=0,goalStrength=1;
@@ -617,7 +1028,7 @@ function updateCreatures(dt){
       const v=directionVector(c,rel.prey);tx=v.x;ty=v.y;goalStrength=1.16;
     }else if(parasite&&rel.host&&rel.hostD<see){
       const v=directionVector(c,rel.host);tx=v.x;ty=v.y;
-    }else if(hunter&&c.r>p.radius*.9&&dp<see*1.15*playerVisibility){
+    }else if(hunter&&!c.form&&c.r>p.radius*.9&&dp<see*1.15*playerVisibility){
       const v=directionVector(c,p);tx=v.x;ty=v.y;goalStrength=1.12;
     }else if(c.r<p.radius*.84&&dp<300){
       const v=directionVector(c,p);tx=-v.x;ty=-v.y;goalStrength=1.2;
@@ -629,15 +1040,26 @@ function updateCreatures(dt){
 
     if(c.traits.photo>0&&lightAt(c.x,c.y)>.65){tx*=.28;ty*=.28;c.energy+=.5*dt}
     const desired=Math.atan2(ty,tx);
-    c.angle+=clamp(angleDiff(desired,c.angle),-2.5*dt,2.5*dt);
+    pondMotion(c,dp,dt);
+    if(!rooted.has(c.form))c.angle+=clamp(angleDiff(desired,c.angle),-2.5*dt,2.5*dt);
+    if(c.form==='neck')goalStrength*=rel.preyD<122 ? .05 : .56;
+    if(c.form==='flat')goalStrength*=.63;
+    if(rooted.has(c.form))goalStrength=0;
+    if(c.form==='bear')goalStrength*=.21;
+    if(c.form==='blob'){
+      goalStrength*=.34;
+      c.digest=Math.max(0,c.digest-dt);
+    }
     const sp=(38+c.traits.speed*46)/(1+c.traits.armor*.16)*goalStrength;
     c.vx=lerp(c.vx,Math.cos(c.angle)*sp,clamp(dt*3.2,0,1));c.vy=lerp(c.vy,Math.sin(c.angle)*sp,clamp(dt*3.2,0,1));
     c.x=(c.x+c.vx*dt+WORLD.w)%WORLD.w;c.y=(c.y+c.vy*dt+WORLD.h)%WORLD.h;
 
     const f=nearestFood(c);
-    if(f&&dist2(c,f)<Math.pow(c.r+f.r,2)){const i=foods.indexOf(f);if(i>=0){foods.splice(i,1);spawnFood();c.energy+=8}}
+    if(c.form)gatherFood(c,f,dt);
+    if(!(c.form&&hunter)&&!(c.fold>.5)&&f&&dist2(c,f)<Math.pow(c.r+f.r,2)){const i=foods.indexOf(f);if(i>=0){foods.splice(i,1);spawnFood();c.energy+=8;if(c.form==='blob')c.digest=1}}
 
-    if(hunter&&rel.prey&&rel.preyD<c.r+rel.prey.r+5){
+    if(c.form&&hunter)pondForage(c,rel.prey,dt);
+    else if(hunter&&rel.prey&&rel.preyD<c.r+rel.prey.r+5){
       rel.prey.health-=(15+Math.max(0,c.r-rel.prey.r)*.22)*dt;
       rel.prey.flash=.12;c.energy+=1.2*dt;
       if(rel.prey.health<=0){
@@ -646,7 +1068,8 @@ function updateCreatures(dt){
       }
     }
 
-    const rr=c.r+p.radius,hit=dist2(c,p)<rr*rr;
+    if(hunt.neck||hunt.cup)huntSmallPrey(p,c,hunt,dt);
+    const rr=c.r+p.radius,hit=c.health>0&&dist2(c,p)<rr*rr;
     if(hit){
       if(hunter&&c.r>p.radius*.86){
         let dmg=(8+c.r*.1)*dt/(1+countPart('membrane')*.32);
@@ -770,10 +1193,10 @@ function classifyNiche(){
 }
 
 function update(dt){
-  if(paused)return;
+  if(paused||$('journal').open)return;
   state.survival+=dt;state.generationClock+=dt;state.eventClock+=dt;
   updateEnvironment(dt);
-  updatePlayer(dt);updateFoods(dt);updateCreatures(dt);updateParticles(dt);updateMissions();
+  updatePlayer(dt);updateFoods(dt);updateCreatures(dt);observePond();updateParticles(dt);updateMissions();
   if(state.eventClock>=45){state.eventClock=0;triggerEvent()}
   if(Math.random()<dt*.5&&foods.length<112)spawnFood();
   if(Math.random()<dt*.18&&countPart('mechano')){const source=pick(creatures);if(source)ripples.push({x:source.x,y:source.y,r:5,life:1});}
@@ -937,9 +1360,25 @@ function drawBodyCell(r,appearance,colors,armor,flash,isPlayer,scale=1,ox=0,oy=0
   const body=ctx.createRadialGradient(-r*.25,-r*.25,r*.08,0,0,r*1.2);
   body.addColorStop(0,accent);body.addColorStop(.58,base);body.addColorStop(1,flash>0?'#fff':dark);
   if(isPlayer&&app.pattern==='glow'){ctx.shadowBlur=24;ctx.shadowColor=accent}
+  const t=state.survival;
+  if(isPlayer){
+    const flex=.024*Math.sin(t*3.8+ox)+.085*Math.sin(flash*3.9);
+    ctx.scale(1+flex,1-flex);
+  }
   ctx.fillStyle=body;traceBodyPath(r,app);ctx.fill();
   ctx.lineWidth=2+armor*1.6;ctx.strokeStyle=armor?'rgba(202,247,255,.75)':'rgba(255,255,255,.22)';ctx.stroke();
-  drawBodyPattern(r,app);ctx.restore();
+  drawBodyPattern(r,app);
+  if(isPlayer){
+    traceBodyPath(r,app);ctx.clip();
+    ctx.fillStyle='rgba(255,255,255,.32)';
+    for(let i=0;i<9;i++){
+      const a=i*2.4+t*(.14+i*.012),d=r*(.44+i%4*.11);
+      ctx.beginPath();ctx.arc(Math.cos(a)*d,Math.sin(a)*d*.84,r*(.027+i%3*.012),0,TAU);ctx.fill();
+    }
+    ctx.lineWidth=r*.055;ctx.strokeStyle='rgba(255,255,255,.46)';
+    ctx.beginPath();ctx.ellipse(0,0,r*.85,r*.72,0,3.65,4.46);ctx.stroke();
+  }
+  ctx.restore();
 }
 function drawOrganism(x,y,r,angle,slots,inside,isPlayer=false,flash=0,tint=null,appearance=null,slotMeta=null,stage='unicellular',tissueRoles=null){
   const app=appearance||{shape:'oval',symmetry:'bilateral',base:'#29b5a7',accent:'#8cffe9',pattern:'none',opacity:1,length:1,width:1};
@@ -1011,7 +1450,7 @@ function drawPart(type,r,isPlayer){
     ctx.strokeStyle='rgba(226,255,242,.9)';ctx.lineWidth=2*k;ctx.beginPath();ctx.arc(7*k,0,6*k,-1.15,1.15);ctx.stroke();
     ctx.fillStyle='rgba(185,239,120,.38)';ctx.beginPath();ctx.arc(13*k,0,(2.2+Math.sin(t*5)*.6)*k,0,TAU);ctx.fill();
   }else if(type==='predatorMouth'){
-    const gape=(8+Math.sin(t*7)*3)*k;ctx.fillStyle='#fff2df';ctx.beginPath();ctx.moveTo(0,-gape);ctx.lineTo(18*k,-3*k);ctx.lineTo(5*k,0);ctx.lineTo(18*k,7*k);ctx.lineTo(0,gape);ctx.closePath();ctx.fill();
+    const gape=(isPlayer&&state.player.biteCd>0?3+9*Math.abs(Math.cos(state.player.biteCd*5.4)):8+Math.sin(t*7)*3)*k;ctx.fillStyle='#fff2df';ctx.beginPath();ctx.moveTo(0,-gape);ctx.lineTo(18*k,-3*k);ctx.lineTo(5*k,0);ctx.lineTo(18*k,7*k);ctx.lineTo(0,gape);ctx.closePath();ctx.fill();
     ctx.strokeStyle='rgba(100,35,50,.45)';ctx.lineWidth=1.2*k;ctx.beginPath();ctx.moveTo(4*k,0);ctx.lineTo(17*k,0);ctx.stroke();
   }else if(type==='filter'){
     ctx.strokeStyle='#d5ffb1';ctx.lineWidth=1.5*k;for(let j=-2;j<=2;j++){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo((18+Math.sin(t*6+j)*2)*k,j*4.5*k);ctx.stroke()}
@@ -1053,7 +1492,8 @@ function drawCreatures(){
   const player=state.player;
   creatures.forEach(c=>{
     const p=worldToScreen(c.x,c.y),vr=c.r*CAMERA_ZOOM;
-    if(p.x<-100||p.x>viewW+100||p.y<-100||p.y>viewH+100)return;
+    const margin=c.form==='neck'?220:110;
+    if(p.x<-margin||p.x>viewW+margin||p.y<-margin||p.y>viewH+margin)return;
     const prey=c.r<player.radius*.78;
     const danger=c.traits.diet==='hunter'&&c.r>player.radius*.92;
     if(prey||danger){
@@ -1064,7 +1504,8 @@ function drawCreatures(){
       ctx.beginPath();ctx.arc(p.x,p.y,vr+9,0,TAU);ctx.stroke();ctx.restore();
     }
     const inside={chloroplast:c.traits.photo?2:0,membrane:c.traits.armor>1.25?1:0,camouflage:0};
-    drawOrganism(p.x,p.y,vr,c.angle,creatureSlots(c),inside,false,c.flash,creatureTint(c));
+    if(c.form)drawPondForm(c,p,vr);
+    else drawOrganism(p.x,p.y,vr,c.angle,creatureSlots(c),inside,false,c.flash,creatureTint(c));
     if(danger&&Math.sqrt(dist2(c,player))<320){
       ctx.save();ctx.fillStyle='rgba(255,133,147,.9)';ctx.font='900 12px system-ui';ctx.textAlign='center';
       ctx.fillText('!',p.x,p.y-vr-14);ctx.restore();
@@ -1081,6 +1522,7 @@ function drawPlayer(){
   ctx.restore();
 
   drawOrganism(viewW/2,viewH/2,vr,p.angle,p.slots,p.inside,true,p.feedFlash,null,p.appearance,p.slotMeta,p.stage,p.tissueRoles);
+  drawHunt(p,vr);
   const range=movementStats(p).sense*CAMERA_ZOOM;ctx.strokeStyle='rgba(102,245,231,.07)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(viewW/2,viewH/2,Math.min(range,360),0,TAU);ctx.stroke();
 
   if(countPart('filter')){
@@ -1139,8 +1581,14 @@ function updateStarterGuide(){
   box.classList.remove('done');
   if(!state.discovered.firstFood){
     step.textContent='1';title.textContent='반짝이는 먹이부터 먹어 보세요';
-    textEl.textContent='WASD·방향키·마우스로 움직여 가까운 영양 입자 군집을 찾아보세요. 가운데의 “나”가 내 세포예요.';
-    hint.textContent='처음의 원시 섭식구는 약해요. 번식 후 포식·여과·광합성·기생 중 하나를 전문화하면 훨씬 빨리 성장합니다.';
+    textEl.textContent='화면을 끌거나 방향키로 움직여 초록빛 먹이에 닿아 보세요.';
+    hint.textContent='첫 번식 때 먹이 기관 하나를 무료로 골라요.';
+  }else if(state.generation>1 && !canReproduce()){
+    const diet=firstDiets[state.player.freeDiet];
+    step.textContent=state.generation;
+    title.textContent=stageLabel()+' · 성장 '+grow+'%';
+    textEl.textContent=huntGuide()||(diet?diet[1]:'먹이를 모아 다음 세대를 준비하세요.');
+    hint.textContent=state.player.stage==='unicellular'?'군체 목표 · 세포 접착, 세포간 신호, 세포 분화를 모으세요.':'조직 탭에서 세포마다 역할을 정해 보세요.';
   }else if(!canReproduce()){
     step.textContent='2';title.textContent='먹으면서 성장하세요 · '+grow+'%';
     textEl.textContent='지금은 원시 섭식 단계예요. 먹이 군집을 찾아 성장하고 다음 세대에 전문 섭식기관을 선택하세요.';
@@ -1148,7 +1596,7 @@ function updateStarterGuide(){
   }else if(state.generation===1){
     step.textContent='3';title.textContent='번식 준비 완료!';
     textEl.textContent='아래에서 빛나는 “번식 · 진화” 버튼을 눌러 다음 세대의 몸을 설계하세요.';
-    hint.textContent='편모·감각기관·방어기관을 고르면 다음 세대의 생활 방식이 달라져요.';
+    hint.textContent='먹이 탭에서 원하는 기관 하나를 무료로 장착하세요.';
   }else{
     step.textContent='✓';title.textContent=stageLabel()+' · '+state.generation+'세대 생존 중';
     if(state.player.stage==='multicellular'){
@@ -1225,12 +1673,14 @@ function openEditor(){
     toast('아직 번식할 수 없어요 · 생체량 '+Math.floor(state.player.biomass)+'/'+req+', 에너지 '+Math.round(state.player.energy)+'/78');
     return;
   }
-  ensureMorphology();state.editorMode='reproduction';paused=true;editorSnapshot=JSON.parse(JSON.stringify({slots:state.player.slots,inside:state.player.inside,appearance:state.player.appearance,slotMeta:state.player.slotMeta,stage:state.player.stage,tissueRoles:state.player.tissueRoles,dna:state.dna}));
+  ensureMorphology();state.editorMode='reproduction';paused=true;editorSnapshot=JSON.parse(JSON.stringify({freeDiet:state.player.freeDiet,slots:state.player.slots,inside:state.player.inside,appearance:state.player.appearance,slotMeta:state.player.slotMeta,stage:state.player.stage,tissueRoles:state.player.tissueRoles,dna:state.dna}));
   $('gameScreen').classList.add('hidden');$('editorScreen').classList.remove('hidden');
+  $("editorScreen").classList.toggle('first-diet',state.generation===1);
+  $("editorScreen").scrollTop=0;
   sound('event',{volume:.16,rate:1.08});selectedPart=null;activeTab='먹이';renderEditor();
 }
 function closeEditor(saveChanges){
-  if(!saveChanges&&editorSnapshot){state.player.slots=[...editorSnapshot.slots];state.player.inside={...editorSnapshot.inside};state.player.appearance=JSON.parse(JSON.stringify(editorSnapshot.appearance));state.player.slotMeta=JSON.parse(JSON.stringify(editorSnapshot.slotMeta));state.player.stage=editorSnapshot.stage;state.player.tissueRoles=[...editorSnapshot.tissueRoles];state.dna=editorSnapshot.dna}
+  if(!saveChanges&&editorSnapshot){state.player.slots=[...editorSnapshot.slots];state.player.inside={...editorSnapshot.inside};state.player.appearance=JSON.parse(JSON.stringify(editorSnapshot.appearance));state.player.slotMeta=JSON.parse(JSON.stringify(editorSnapshot.slotMeta));state.player.stage=editorSnapshot.stage;state.player.tissueRoles=[...editorSnapshot.tissueRoles];state.player.freeDiet=editorSnapshot.freeDiet;state.dna=editorSnapshot.dna}
   $('editorScreen').classList.add('hidden');$('gameScreen').classList.remove('hidden');paused=false;selectedPart=null;
   if(saveChanges&&state.editorMode==='reproduction'){
     const beforeStage=state.player.stage;advanceGeneration();const n=classifyNiche();save();
@@ -1329,6 +1779,14 @@ function renderEditor(){
     const b=document.createElement('button');b.className='part-card'+(selectedPart===part.id?' selected':'')+((locked||prereqLocked||stageLocked)?' locked':'');b.type='button';if(part.cat==='군체')b.dataset.colony='1';
     const reqText=stageLocked?' · 군체 단계에서 해금':prereqLocked?' · 먼저 '+PARTS[part.requires].name+' 필요':'';
     b.innerHTML='<div class="part-line"><span class="part-icon">'+part.icon+'</span><span class="cost">🧬 '+cost+'</span></div><b>'+part.name+' '+(count?'×'+count:'')+'</b><small>'+part.desc+reqText+(count?' · 같은 기관을 더 달면 DNA 비용이 증가해요.':'')+'</small>';
+    const source=!count&&inspirationSource(part);
+    if(source)b.querySelector('small').textContent=source+' 관찰 · DNA 2 할인 적용. '+part.desc;
+    if(state.generation===1 && !state.player.freeDiet && firstDiets[part.id]){
+      const [label,tip]=firstDiets[part.id];
+      b.classList.add('diet-choice');
+      b.dataset.diet=part.id;
+      b.innerHTML='<span class="part-line"><span class="part-icon">'+part.icon+'</span><strong>첫 진화 무료</strong></span><b>'+label+' · '+part.name+'</b><small>'+tip+'</small>';
+    }
     b.addEventListener('click',()=>choosePart(part));list.appendChild(b);
     if(!part.external&&count>0){
       const remove=document.createElement('button');remove.type='button';remove.className='part-remove';
@@ -1338,14 +1796,30 @@ function renderEditor(){
     }
   });
   renderSlots();drawEditorPreview();updateTraitSummary();updateScienceCard();syncMorphologyControls();renderTissueEditor();
+  if(!selectedPart)$('placementTip').textContent=huntGuide()||'부품을 선택하면 배치 가능한 위치가 빛나요.';
   const finish=$('finishEvolutionBtn');if(finish){
     if(state.player.stage==='unicellular'&&colonyReady())finish.textContent='군체 생물로 진화하기';
     else if(state.player.stage==='colony'&&multicellularReady())finish.textContent='초기 다세포로 진화하기';
-    else finish.textContent='이 모습으로 생존하기';
+    else finish.textContent=state.generation===1 && state.player.freeDiet ? firstDiets[state.player.freeDiet][0]+'형으로 출발하기' : '이 모습으로 생존하기';
   }
 }
 function choosePart(part){
   updateScienceCard(part);
+  if(state.generation===1 && !state.player.freeDiet && firstDiets[part.id]){
+    const p=state.player;
+    if(part.external){
+      const slot=[0,1,11,2,10,3,9,4,8,5,7,6].find(i=>!p.slots[i]);
+      if(slot===undefined){toast('빈 자리를 하나 만들어 주세요.');return}
+      p.slots[slot]=part.id;
+      organStyleSlot=slot;
+    }else p.inside[part.id]=1;
+    p.freeDiet=part.id;
+    selectedPart=null;
+    sound('confirm',{volume:.18,rate:1.1});
+    renderEditor();
+    toast(part.name+' 장착 완료 · 되돌리면 다시 고를 수 있어요.');
+    return;
+  }
   if(part.colonyOnly&&state.player.stage==='unicellular'){sound('error',{volume:.12});toast('군체 단계에 먼저 진입해야 이 조직 형질을 진화시킬 수 있어요.');return}
   if(part.requires&&!countPart(part.requires)){sound('error',{volume:.12});toast(PARTS[part.requires].name+'을(를) 먼저 진화시켜야 해요.');return}
   if(state.player.stage==='colony'&&COLONY_PATH.includes(part.id)&&countPart(part.id)>=part.max){sound('error',{volume:.12});toast('군체 유지에 필요한 핵심 형질이에요.');return}
@@ -1376,29 +1850,36 @@ function removeInternalPart(part){
   if(part.id==='signaling'&&countPart('differentiation')){sound('error',{volume:.12});toast('세포 분화를 먼저 제거해야 세포간 신호를 되돌릴 수 있어요.');return}
   if(part.id==='bodyAxis'&&countPart('epithelium')){sound('error',{volume:.12});toast('상피 조직을 먼저 제거해야 몸의 축을 되돌릴 수 있어요.');return}
   if(part.id==='epithelium'&&(specializedTissueCount()>0||state.player.stage==='multicellular')){sound('error',{volume:.12});toast('세포 역할 분담이 이 조직에 의존하고 있어 제거할 수 없어요.');return}
+  const refund=partRefundValue(part);
+  removeGiftIfLast(part);
   state.player.inside[part.id]=current-1;
-  const refund=partRefundValue(part);state.dna+=refund;selectedPart=null;
+  state.dna+=refund;selectedPart=null;
   sound('click',{volume:.12,rate:.86});toast(part.name+' 제거 · DNA '+refund+' 회수');renderEditor();
 }
 function slotClick(i){
   const old=state.player.slots[i];
   if(selectedPart){
     const part=PARTS[selectedPart],cost=partPurchaseCost(part);if(state.dna<cost){sound('error',{volume:.12});toast('DNA가 부족해요. 필요 '+cost);return}
-    if(old){state.dna+=partRefundValue(PARTS[old])}
+    if(old){state.dna+=partRefundValue(PARTS[old]);removeGiftIfLast(PARTS[old])}
     state.player.slots[i]=selectedPart;state.dna-=cost;organStyleSlot=i;sound('confirm',{volume:.17,rate:1.08});selectedPart=null;renderEditor();
   }else if(old){
-    const refund=partRefundValue(PARTS[old]);state.player.slots[i]=null;state.player.slotMeta[i]={scale:1,twist:0};if(organStyleSlot===i)organStyleSlot=-1;state.dna+=refund;sound('click',{volume:.12,rate:.86});toast(PARTS[old].name+' 제거 · DNA '+refund+' 회수');renderEditor();
+    const refund=partRefundValue(PARTS[old]);removeGiftIfLast(PARTS[old]);state.player.slots[i]=null;state.player.slotMeta[i]={scale:1,twist:0};if(organStyleSlot===i)organStyleSlot=-1;state.dna+=refund;sound('click',{volume:.12,rate:.86});toast(PARTS[old].name+' 제거 · DNA '+refund+' 회수');renderEditor();
   }
 }
 function updateScienceCard(part){
   const box=$('scienceCard');
-  if(!part){box.innerHTML='<span class="kicker">과학 노트</span><b>부품을 골라 보세요</b><p>기관마다 실제 생물에서 하는 일이 달라요.</p>';return}
+  if(!part){
+    const guide=huntGuide();
+    const recipes='포식 입 + 감각 탭의 촉각섬모 → 목 사냥<br>여과기관 + 이동 탭의 섬모 → 흡입 사냥';
+    box.innerHTML='<span class="kicker">사냥 조합 · 게임 속 진화</span><b>'+(guide||'두 기관을 달면 자동으로 사냥해요')+'</b><p>'+recipes+'</p>';
+    return;
+  }
   box.innerHTML='<span class="kicker">과학 노트</span><b>'+part.icon+' '+part.name+'</b><p>'+part.science+'</p>';
 }
 function drawEditorPreview(){
   const c=$('editorCanvas'),g=c.getContext('2d'),w=c.width,h=c.height;g.clearRect(0,0,w,h);
   const bg=g.createRadialGradient(w/2,h/2,10,w/2,h/2,w*.48);bg.addColorStop(0,'rgba(71,196,190,.12)');bg.addColorStop(1,'rgba(6,24,31,0)');g.fillStyle=bg;g.fillRect(0,0,w,h);
-  const oldCtx=ctx,oldW=viewW,oldH=viewH;ctx=g;viewW=w;viewH=h;ensureMorphology();const previewStage=state.player.stage==='colony'&&specializedTissueCount()>0?'multicellular':state.player.stage;drawOrganism(w/2,h/2,105,0,state.player.slots,state.player.inside,true,0,null,state.player.appearance,state.player.slotMeta,previewStage,state.player.tissueRoles);ctx=oldCtx;viewW=oldW;viewH=oldH;
+  const oldCtx=ctx,oldW=viewW,oldH=viewH;ctx=g;viewW=w;viewH=h;ensureMorphology();const previewStage=state.player.stage==='colony'&&specializedTissueCount()>0?'multicellular':state.player.stage;drawOrganism(w/2,h/2,105,0,state.player.slots,state.player.inside,true,0,null,state.player.appearance,state.player.slotMeta,previewStage,state.player.tissueRoles);drawHunt(state.player,105,true);ctx=oldCtx;viewW=oldW;viewH=oldH;
 }
 function updateTraitSummary(){
   const s=movementStats(state.player);$('traitSpeed').textContent=(s.speed/76).toFixed(1)+'×';$('traitTurn').textContent=(s.turn/2.35).toFixed(1)+'×';$('traitSense').textContent=(s.sense/110).toFixed(1)+'×';$('traitArmor').textContent=s.armor.toFixed(1)+'×';
@@ -1419,10 +1900,14 @@ function save(){
 }
 
 function setupControls(){
+  readJournal();
+  $('journalBtn').addEventListener('click',showJournal);
+  $('journalClose').addEventListener('click',()=>$('journal').close());
+  $('journal').addEventListener('close',()=>{last=performance.now()});
   buildBiomeCards();
   $('randomStartBtn').addEventListener('click',randomBiome);$('toggleBiomeBtn').addEventListener('click',()=>{sound('click',{volume:.10});toggleBiomePanel()});$('rerollBtn').addEventListener('click',()=>{sound('select',{volume:.10});buildBiomeCards();toast('생태계 목록을 다시 살펴보세요.')});
   $('openTutorialBtn').addEventListener('click',()=>{sound('event',{volume:.12});$('tutorial').classList.remove('hidden')});$('tutorialCloseBtn').addEventListener('click',()=>{sound('click',{volume:.10});$('tutorial').classList.add('hidden')});$('tutorialPlayBtn').addEventListener('click',()=>{$('tutorial').classList.add('hidden');randomBiome()});
-  $('homeBtn').addEventListener('click',goHome);$('editorBtn').addEventListener('click',openEditor);$('editorCloseBtn').addEventListener('click',()=>closeEditor(false));$('finishEvolutionBtn').addEventListener('click',()=>closeEditor(true));$('undoEvolutionBtn').addEventListener('click',()=>{if(editorSnapshot){state.player.slots=[...editorSnapshot.slots];state.player.inside={...editorSnapshot.inside};state.player.appearance=JSON.parse(JSON.stringify(editorSnapshot.appearance));state.player.slotMeta=JSON.parse(JSON.stringify(editorSnapshot.slotMeta));state.player.stage=editorSnapshot.stage;state.player.tissueRoles=[...editorSnapshot.tissueRoles];state.dna=editorSnapshot.dna;selectedPart=null;organStyleSlot=-1;selectedTissueCell=0;renderEditor();toast('이번 편집을 처음 상태로 되돌렸어요.')}});
+  $('homeBtn').addEventListener('click',goHome);$('editorBtn').addEventListener('click',openEditor);$('editorCloseBtn').addEventListener('click',()=>closeEditor(false));$('finishEvolutionBtn').addEventListener('click',()=>closeEditor(true));$('undoEvolutionBtn').addEventListener('click',()=>{if(editorSnapshot){state.player.slots=[...editorSnapshot.slots];state.player.inside={...editorSnapshot.inside};state.player.appearance=JSON.parse(JSON.stringify(editorSnapshot.appearance));state.player.slotMeta=JSON.parse(JSON.stringify(editorSnapshot.slotMeta));state.player.stage=editorSnapshot.stage;state.player.tissueRoles=[...editorSnapshot.tissueRoles];state.player.freeDiet=editorSnapshot.freeDiet;state.dna=editorSnapshot.dna;selectedPart=null;organStyleSlot=-1;selectedTissueCell=0;renderEditor();toast('이번 편집을 처음 상태로 되돌렸어요.')}});
   $('pulseBtn').addEventListener('click',useSpecial);$('pauseBtn').addEventListener('click',()=>{paused=!paused;sound('click',{volume:.10});if(paused)stopAmbience();else startAmbience();$('pauseBtn').querySelector('b').textContent=paused?'계속하기':'일시정지';last=performance.now()});
   $('envInfoBtn').addEventListener('click',()=>{sound('event',{volume:.10});openEnvInfo()});$('infoCloseBtn').addEventListener('click',()=>{sound('click',{volume:.09});$('infoModal').classList.add('hidden')});
 
@@ -1451,7 +1936,7 @@ function setupControls(){
     const finish=$('finishEvolutionBtn');if(finish)finish.textContent=state.player.stage==='colony'&&multicellularReady()?'초기 다세포로 진화하기':'이 모습으로 생존하기';
   });
 
-  window.addEventListener('keydown',e=>{keys[e.key]=true;if(e.key==='e'||e.key==='E')openEditor();if(e.key===' ')useSpecial();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});
+  window.addEventListener('keydown',e=>{if($('journal').open)return;keys[e.key]=true;if(e.key==='e'||e.key==='E')openEditor();if(e.key===' ')useSpecial();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});
   window.addEventListener('keyup',e=>{keys[e.key]=false});
   window.addEventListener('resize',resize);
 
