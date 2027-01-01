@@ -49,14 +49,14 @@ function savedOutfit(){
 }
 function poseFor(me){
  const step=Math.floor(simTime*10)%8;
- if(me.cheer&&me.onGround&&me.state!=='SLIDE')return ['victory',step];
- if(me.state==='SLIDE')return ['dive',Math.min(3,Math.floor((.31-me.slideTimer)*20))];
- if(me.recover>0)return ['recover',Math.floor(me.recover*20)];
+ if(me.cheer&&me.onGround&&me.state!=='SLIDE')return ['victory',Math.min(7,Math.floor((.75-phaseTimer)*11))];
+ if(me.state==='SLIDE')return ['dive',Math.min(5,Math.floor((.31-me.slideTimer)*20))];
+ if(me.recover>0)return ['recover',Math.min(5,Math.floor(me.recover*25))];
  if(me.swingTime>0)return ['attack',Math.min(7,2+Math.floor((.3-me.swingTime)*20))];
  if(me.attack>0)return ['attack',me.attack>.1?1:2];
  if(me.receive>0)return ['receive',Math.floor(me.receive*20)];
  if(!me.onGround)return [Math.abs(me.x-NETX)<105?'block':'jump',Math.round(clamp((me.vy+620)/180,0,7))];
- if(me.land>0)return ['recover',2];
+ if(me.land>0)return ['land',Math.min(3,Math.floor(me.land*32))];
  if(Math.abs(me.vx)>34)return [Math.abs(me.vx)>260?'run':'walk',step];
  if(phase==='serve'&&serveSide===me.side)return ['toss',Math.round(serveCharge*6)];
  return ['idle',step];
@@ -67,13 +67,28 @@ function courtPose(name,step){
  pose.mirrorHead=true;
  if(name==='walk'||name==='run')pose.lean=-pose.lean;
  if(name==='jump'||name==='block'){
-   // Physics already moves the whole athlete through the jump arc.
-   pose.lift=0;pose.drop=0;pose.fold=.35;
-   pose.raise=name==='block'?1.12:.52;pose.stride=.32;
+   // Body flight is already handled by physics. Animate the limbs around that arc.
+   pose.lift=0;pose.drop=0;
+   pose.fold=[.16,.38,.56,.49,.34,.23,.13,.21][step];
+   pose.stride=[.15,.3,.45,.42,.32,.22,.14,.08][step];
+   pose.raise=(name==='block'?[.5,.85,1,1.1,1.1,1,.84,.5]:[.21,.44,.69,.82,.76,.58,.41,.29])[step];
+   pose.jumpArms=pose.raise*.37;
+   pose.lean=[16,9,0,-8,-9,0,6,12][step];
+ }else if(name==='land'){
+   const weight=[.08,.48,1,.64][step];
+   pose.fold=.56*weight;pose.drop=42*weight;pose.lean=24*weight;pose.raise=.28;
  }else if(name==='receive'||name==='recover'){
-   pose.fold=.16*step;pose.drop=14*step;pose.lean=8*step;pose.raise=name==='receive'?.54:.21;
+   const weight=step/(name==='recover'?5:4);
+   pose.fold=.62*weight;pose.drop=56*weight;pose.lean=38*weight;
+   pose.raise=name==='receive'?.38+.38*weight:.23;
+   pose.reach=name==='receive'?.78*weight:0;
  }else if(name==='dive'){
-   pose.fold=.7;pose.drop=65;pose.raise=.86+step*.09;pose.stride=.38;
+   pose.fold=.36+.05*step;pose.drop=0;pose.raise=.77+.06*step;
+   pose.stride=.38;pose.reach=.84;
+ }else if(name==='victory'){
+   const joy=[.24,.55,.92,1,.97,.74,.9,.72][step];
+   pose.lift=0;pose.raise=joy;pose.fold=.45*(1-joy);
+   pose.swing=.26*Math.sin(step*1.4);pose.wink=step===3||step===4;
  }else if(name==='toss'){
    pose.raise=.45+step*.097;pose.lean=-step*4;
  }else if(name==='idle'){
@@ -106,12 +121,16 @@ class VolleyAvatarActor{
    const [name,step]=poseFor(me),tile=this.sprite(name,step);
    const diving=name==='dive',foot=me.y+me.h/2;
    const moving=name==='run'||name==='walk';
-   const direction=diving?me.face:moving?Math.sign(me.vx):(me.side?-1:1);
+   const direction=diving||name==='recover'?me.face:moving?Math.sign(me.vx):(me.side?-1:1);
    ctx.save();
    ctx.fillStyle=me.side?'#186bad66':'#07845f77';
    ctx.beginPath();ctx.ellipse(me.x,GROUND+3,me.onGround?34:21,5,0,0,7);ctx.fill();
    ctx.translate(me.x,foot);ctx.scale(direction,1);
-   if(diving){ctx.translate(-26,-29);ctx.rotate(Math.PI*.5)}
+   if(diving||name==='recover'){
+     const progress=diving?[.35,.65,.85,.96,1,1][step]:step/5;
+     ctx.translate(-26*progress,-41*progress);
+     ctx.rotate(Math.PI*.5*progress);
+   }
    ctx.imageSmoothingEnabled=false;
    ctx.drawImage(tile,-42,-129,84,132);ctx.restore();
    return true;
@@ -168,7 +187,7 @@ function resetEntities(server){
 }
 function startGame(){
  mode=document.querySelector('.mode.active[data-mode]')?.dataset.mode||'cpu';difficulty=document.getElementById('difficulty').value;target=Number(document.getElementById('target').value)||7;practice=mode==='practice';practiceStage=0;
- score=[0,0];matchBest=0;cpuState.shotMean=720;cpuState.shotCount=0;playing=true;paused=false;simTime=0;last=performance.now();acc=0;if(mode==='cpu'||mode==='practice')rotateCpuAvatarPreset();refreshTeams();menu.classList.add('hidden');result.classList.add('hidden');pauseLayer.classList.add('hidden');pad2.classList.toggle('hidden',mode!=='2p');app.classList.toggle('solo',mode!=='2p');document.getElementById('pauseBtn').textContent='⏸';
+ score=[0,0];matchBest=0;cpuState.shotMean=720;cpuState.shotCount=0;cpuState.coverage=0;cpuState.samples=0;playing=true;paused=false;simTime=0;last=performance.now();acc=0;if(mode==='cpu'||mode==='practice')rotateCpuAvatarPreset();refreshTeams();menu.classList.add('hidden');result.classList.add('hidden');pauseLayer.classList.add('hidden');pad2.classList.toggle('hidden',mode!=='2p');app.classList.toggle('solo',mode!=='2p');document.getElementById('pauseBtn').textContent='⏸';
  document.getElementById('matchInfo').textContent=practice?'연습 모드 · 최고 '+bestRally:target+'점 · 2점 차 승리';updateScore();resetEntities(0);showTip(practice?'먼저 좌우로 움직여 공 아래에 자리 잡아 보세요.':'공을 쫓지 말고 먼저 타점으로 이동하세요.',2600);app.focus();
  try{window.KidscadeGame?.start?.({mode,difficulty,target})}catch(_){}
 }
@@ -255,7 +274,7 @@ function predictBallLanding(){
 }
 
 const cpuState={think:0,targetX:710,jumpTimer:0,attackTimer:0,aim:0,predX:710,predT:1,shotCooldown:0,
- observedTouch:null,reaction:0,shotError:0,attackCheck:0,recordShot:false,shotMean:720,shotCount:0};
+ observedTouch:null,reaction:0,shotError:0,attackCheck:0,recordShot:false,shotMean:720,shotCount:0,coverage:0,samples:0};
 function resetCpuPoint(){
  Object.assign(cpuState,{think:0,targetX:710,jumpTimer:0,attackTimer:0,aim:0,predX:710,predT:1,shotCooldown:0,
   observedTouch:null,reaction:0,shotError:0,attackCheck:0,recordShot:false});
@@ -263,7 +282,7 @@ function resetCpuPoint(){
 
 const CPU_LEVELS={
  easy:{
-   think:.135,err:112,dead:22,behind:18,airTrack:.32,jumpLead:.38,reaction:.28,attackCheck:.13,
+   think:.15,err:134,dead:22,behind:18,airTrack:.32,jumpLead:.31,reaction:.34,attackCheck:.13,
    slideMargin:115,slideBuffer:-.06,shotCooldown:.24,oppPrediction:0,
    serveMax:.52,serveStyle:'safe',attackStyle:'safe'
  },
@@ -285,6 +304,16 @@ const CPU_LEVELS={
    serveMax:1,serveStyle:'predict',attackStyle:'predict'
  }
 };
+// Read the player's defensive position at each new return, never future inputs.
+function coverageBias(){
+ return cpuState.samples>=2?clamp(cpuState.coverage*.52,-65,65):0;
+}
+function homePosition(style){
+ if(style==='safe')return 746;
+ if(style==='best')return 663;
+ if(style==='predict'&&cpuState.shotCount>=2)return 720+clamp((cpuState.shotMean-720)*.48,-68,68);
+ return 720;
+}
 function cpuConfig(){return CPU_LEVELS[difficulty]||CPU_LEVELS.normal}
 
 
@@ -356,7 +385,10 @@ function chooseCpuAttackAim(me){
    const mirroredOpp=me.side===0?W-futureOpp:futureOpp,mirroredX=me.side===0?W-q.x:q.x;
    const behindBonus=(mirroredOpp>285&&mirroredX<220)||(mirroredOpp<210&&mirroredX>300)?26:0;
    const wrongFoot=(opp.vx>45&&q.x<futureOpp)||(opp.vx<-45&&q.x>futureOpp)?18*cfg.oppPrediction:0;
-   q.score=separation+safeCourt+wrongFoot+behindBonus+(cfg.attackStyle==='mixed'?.03:.12)*recoveryPressure;
+   const pressure=cfg.attackStyle==='best'? .24 : cfg.attackStyle==='predict'? .12 : .03;
+   const tactical=cfg.attackStyle==='predict'?Math.abs(q.x-(240+coverageBias()))*.5:
+     cfg.attackStyle==='best'?Math.max(0,1-q.t)*65:0;
+   q.score=separation+safeCourt+wrongFoot+behindBonus+pressure*recoveryPressure+tactical;
  });
  valid.sort((a,b)=>b.score-a.score);
  if(cfg.attackStyle==='mixed'&&valid.length>1&&Math.random()<.28)return valid[1].aim;
@@ -417,6 +449,8 @@ function cpuInput(dt){
    const error=cpuState.shotError;
    if(cpuState.recordShot){
      if(onMySide&&ball.lastTouch===0){
+       cpuState.coverage=lerp(cpuState.coverage,p[0].x-240,cpuState.samples===0?1:.32);
+       cpuState.samples=Math.min(20,cpuState.samples+1);
        cpuState.shotMean=lerp(cpuState.shotMean,pred.x,cpuState.shotCount===0?1:.35);
        cpuState.shotCount=Math.min(20,cpuState.shotCount+1);
      }
@@ -430,8 +464,8 @@ function cpuInput(dt){
      cpuState.targetX=clamp(pred.x+cfg.behind+speedBias+error,NETX+58,W-44);
    }else{
      const oppThreat=clamp((p[0].x-250)*(.12+.10*cfg.oppPrediction),-38,38);
-     const learned=cfg.attackStyle==='predict'&&cpuState.shotCount>=2?clamp((cpuState.shotMean-720)*.40,-55,55):0;
-     cpuState.targetX=clamp(720+oppThreat+learned+error*.12,630,810);
+     const home=homePosition(cfg.attackStyle);
+     cpuState.targetX=clamp(home+oppThreat+error*.12,630,810);
    }
 
    // Once airborne, better levels refresh direct-ball tracking more often and more precisely.
@@ -442,7 +476,9 @@ function cpuInput(dt){
    }
 
    if(phase==='play'&&me.onGround&&me.recover<=0&&me.state!=='SLIDE'){
-     const intercept=predictCpuJumpIntercept(me);
+     // On uncertain serve reads the beginner prioritizes a standing receive.
+     const grounded=cfg.attackStyle==='safe'&&ball.lastTouch===-1&&Math.abs(error)>24;
+     const intercept=grounded?null:predictCpuJumpIntercept(me);
      if(intercept&&intercept.t>.08&&intercept.t<cfg.jumpLead){
        cpuState.targetX=clamp(intercept.x+14+error*.10,NETX+58,W-44);
        cpuState.jumpTimer=.055;
@@ -464,7 +500,7 @@ function cpuInput(dt){
 
  const close=Math.abs(ball.x-me.x),vertical=Math.abs(ball.y-(me.y-18));
  const attackWindow=phase==='play'&&!me.onGround&&me.recover<=0&&me.state!=='SLIDE'&&ball.x>NETX-28&&close<92&&vertical<88;
- if(attackWindow&&cpuState.shotCooldown<=0&&cpuState.attackCheck<=0&&!me.smashLatch){
+ if(attackWindow&&(cfg.attackStyle!=='safe'||rally>=2)&&cpuState.shotCooldown<=0&&cpuState.attackCheck<=0&&!me.smashLatch){
    cpuState.attackCheck=cfg.attackCheck;
    const plannedAim=chooseCpuAttackAim(me);
    if(plannedAim!==null){
@@ -580,9 +616,12 @@ function chooseCpuServePower(){
    const boundarySafety=Math.min(res.x-38,(NETX-30)-res.x);
    const futureOpp=clamp(opp.x+opp.vx*res.t*cfg.oppPrediction,42,NETX-42);
    const separation=Math.abs(res.x-futureOpp);
-   const fastBonus=power*(cfg.serveStyle==='safe'?2:cfg.serveStyle==='mixed'?8:16);
+   const fastBonus=power*(cfg.serveStyle==='best'?75:cfg.serveStyle==='predict'?16:8);
+   // A habitual deep defender leaves the short service lane open and vice versa.
+   const bias=coverageBias();
+   const placement=cfg.serveStyle==='predict'?clamp((bias/65)*(170-res.x),-120,120):0;
    const wrongFoot=(opp.vx>40&&res.x<futureOpp)||(opp.vx<-40&&res.x>futureOpp)?18*cfg.oppPrediction:0;
-   candidates.push({power,...res,score:separation+Math.min(70,boundarySafety)*.10+fastBonus+wrongFoot});
+   candidates.push({power,...res,score:placement+separation+Math.min(70,boundarySafety)*.10+fastBonus+wrongFoot});
  }
  if(!candidates.length)return Math.min(.5,cfg.serveMax);
 
@@ -674,7 +713,7 @@ function athleteMotion(me,color,number){
   if(!lowMotion.matches){
     const squash=.11*Math.sin(Math.PI*me.land/.12);
     const stretch=me.onGround?0:.05*clamp(-me.vy/620,0,1);
-    const hop=me.cheer&&me.onGround?12*Math.abs(Math.sin(phaseTimer*9)):0;
+    const hop=me.cheer&&me.onGround?18*Math.sin(Math.PI*clamp((.75-phaseTimer)/.58,0,1)):0;
     ctx.translate(me.x,feet-hop);
     ctx.scale(1+squash-stretch,1-squash+stretch);
     ctx.translate(-me.x,-feet);

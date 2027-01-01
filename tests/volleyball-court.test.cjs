@@ -19,3 +19,13 @@ test('Action prompts reflect jump, defense, recovery and serve',()=>{
   assert.equal(actionLabel({...me,recover:.2},false,true),'회복 중');
   assert.equal(actionLabel(me,true,false),'서브 꾹');
 });
+test('Court poses follow jump velocity and recover to an upright stance',()=>{
+ const {poseFor,courtPose}=new Function("const kit={motionPose:()=>({})},simTime=1,phaseTimer=.4,NETX=480,clamp=(x,a,b)=>Math.min(b,Math.max(x,a));"+src.slice(src.indexOf('function poseFor'),src.indexOf('class VolleyAvatarActor'))+';return {poseFor,courtPose}')();
+ const jump=vy=>courtPose(...poseFor({x:200,vy,onGround:false}));
+ assert.ok(jump(0).raise>jump(-620).raise);
+ assert.ok(jump(0).fold>jump(500).fold);
+ assert.equal(poseFor({onGround:true,land:.08})[0],'land');
+ assert.equal(poseFor({onGround:true,cheer:true})[0],'victory');
+ assert.equal(poseFor({state:'SLIDE',slideTimer:.03})[1],5);
+ assert.equal(poseFor({recover:.01})[1],0);
+});

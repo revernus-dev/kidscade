@@ -52,3 +52,17 @@ test('point reset retains match-local observations but clears stale controls',()
  const r=run(`p=[player(0),player(1)];cpuState.shotMean=800;cpuState.shotCount=4;cpuState.jumpTimer=.05;cpuState.attackTimer=.05;cpuState.observedTouch=0;resetCpuPoint();return {...cpuState};`);
  assert.equal(r.shotMean,800);assert.equal(r.shotCount,4);assert.equal(r.jumpTimer,0);assert.equal(r.attackTimer,0);assert.equal(r.observedTouch,null);
 });
+
+test('Serve policy separates hard pressure from boss coverage reads',()=>{
+ const result=run(`
+ p=[player(0),player(1)];ball={r:18};
+ difficulty='boss';cpuState.coverage=-150;cpuState.samples=1;
+ const early=coverageBias();cpuState.samples=4;
+ const short=chooseCpuServePower();
+ difficulty='hard';const hard=chooseCpuServePower();
+ difficulty='boss';cpuState.coverage=150;
+ return {early,short,hard,deep:chooseCpuServePower(),homes:['safe','mixed','best'].map(homePosition)};`);
+ assert.equal(result.early,0);
+ assert.ok(result.short<result.deep&&result.hard>result.short);
+ assert.deepEqual(result.homes,[746,720,663]);
+});
