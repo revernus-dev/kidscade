@@ -18,6 +18,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080a0a}
 (async()=>{
   const frame=document.getElementById('game');
   const status=document.getElementById('patchStatus');
+  setTimeout(()=>status.remove(),2500);
   const source=new URL('./벽란도 상행기.html',location.href);
 
   window.addEventListener('message',e=>{
@@ -97,6 +98,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080a0a}
       '<script src="./fleet-view.js?v=1"><\/script>',
       '<script src="./voyage.js?v=1"><\/script>',
       '<script src="./wheel.js?v=1"><\/script>',
+      '<script src="./harbour.js?v=1"><\/script>',
       '<script src="./byeokrando-tutorial.js?v=2"><\/script>'
     ].join('\n');
     html=html.replace('</body>',extras+'\n</body>');
