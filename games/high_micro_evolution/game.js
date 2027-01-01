@@ -225,6 +225,7 @@ function startGame(biome){
   refreshHud(true);
   running=true;paused=false;last=performance.now();
   sdkStart();
+  reportJournal();
   preloadAudio();sound('confirm',{volume:.20,rate:1.04});startAmbience();
   cancelAnimationFrame(raf);
   requestAnimationFrame(()=>{ resize(); last=performance.now(); raf=requestAnimationFrame(loop); });
@@ -422,7 +423,7 @@ function removeGiftIfLast(part){
 function partPurchaseCost(part){
   const owned=countPart(part.id);
   const duplicateScale=1+owned*.32;
-  return Math.ceil(part.cost*duplicateScale);
+  return Math.ceil(part.cost*duplicateScale)-(owned===0&&inspirationSource(part)?2:0);
 }
 function partRefundValue(part){
   if(part.starter||hasGift(part))return 0;
@@ -619,6 +620,21 @@ const rooted=new Set(['bell','stentor','hydra']);
 const journalKey=SAVE_KEY+':pond-v1';
 const sightings=new Set();
 let memoryOnly=false;
+// Each observation inspires one part. These are game bonuses, not anatomical labels.
+const inspiration={
+  neck:'tactile',cup:'predatorMouth',flat:'eyespot',slipper:'cilia',
+  stentor:'mechano',bell:'anchor',wheel:'filter',blob:'pseudopod',
+  hydra:'toxin',bear:'membrane'
+};
+function reportJournal(){
+  if(!sightings.size)return;
+  window.KidscadeGame?.achievementProgress?.('high_micro_evolution.pond_3',Math.min(3,sightings.size));
+  window.KidscadeGame?.achievementProgress?.('high_micro_evolution.pond_10',sightings.size);
+}
+function inspirationSource(part){
+  for(const form of sightings)if(inspiration[form]===part.id)return pondForms[form][0];
+  return '';
+}
 function readJournal(){
   try{
     const records=JSON.parse(localStorage.getItem(journalKey)||'[]');
@@ -638,17 +654,23 @@ function observePond(){
   if(before===sightings.size)return;
   try{localStorage.setItem(journalKey,JSON.stringify([...sightings]))}catch{memoryOnly=true}
   $('journalCount').textContent=sightings.size+' / '+Object.keys(pondForms).length;
+  reportJournal();
   $('journalBtn').classList.add('new-find');
 }
 function showJournal(){
   const list=$('journalList');
   list.replaceChildren();
   $('journalBtn').classList.remove('new-find');
-  $('journalIntro').textContent=$('journalCount').textContent+' · 연못과 습지에서 가까이 다가가면 기록돼요. '+(memoryOnly?'이번 실행 동안만 기록해요.':'이 브라우저에 저장돼요.');
+  $('journalIntro').textContent=$('journalCount').textContent+' · 연못과 습지에서 3종, 10종을 관찰하면 업적을 얻어요. 같은 기관 중 첫 번째는 DNA 2 할인. '+(memoryOnly?'이번 실행 동안만 기록해요.':'이 브라우저에 저장돼요.');
   for(const [form,[name,r]] of Object.entries(pondForms)){
     const found=sightings.has(form),card=document.createElement('article');
     card.className=found?'observed':'unknown';
     card.innerHTML='<canvas width="240" height="144"></canvas><small>'+(animals.has(form)?'다세포 동물':'단세포 생물')+'</small><b>'+name+'</b><p>'+(found?pondNotes[form]:'아직 만나지 못했어요.')+'</p>';
+    if(found){
+      const part=PARTS[inspiration[form]],bonus=document.createElement('small');
+      bonus.textContent='진화 혜택 · '+part.cat+' › '+part.name+' −2 DNA';
+      card.append(bonus);
+    }
     const old=ctx;
     try{
       ctx=card.querySelector('canvas').getContext('2d');
@@ -1757,6 +1779,8 @@ function renderEditor(){
     const b=document.createElement('button');b.className='part-card'+(selectedPart===part.id?' selected':'')+((locked||prereqLocked||stageLocked)?' locked':'');b.type='button';if(part.cat==='군체')b.dataset.colony='1';
     const reqText=stageLocked?' · 군체 단계에서 해금':prereqLocked?' · 먼저 '+PARTS[part.requires].name+' 필요':'';
     b.innerHTML='<div class="part-line"><span class="part-icon">'+part.icon+'</span><span class="cost">🧬 '+cost+'</span></div><b>'+part.name+' '+(count?'×'+count:'')+'</b><small>'+part.desc+reqText+(count?' · 같은 기관을 더 달면 DNA 비용이 증가해요.':'')+'</small>';
+    const source=!count&&inspirationSource(part);
+    if(source)b.querySelector('small').textContent=source+' 관찰 · DNA 2 할인 적용. '+part.desc;
     if(state.generation===1 && !state.player.freeDiet && firstDiets[part.id]){
       const [label,tip]=firstDiets[part.id];
       b.classList.add('diet-choice');
