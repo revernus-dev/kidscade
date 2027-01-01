@@ -11,8 +11,8 @@ const dist2 = (a,b) => { const x=wrappedDelta(a.x,b.x,WORLD.w),y=wrappedDelta(a.
 const angleDiff = (a,b) => Math.atan2(Math.sin(a-b),Math.cos(a-b));
 
 const BIOMES = [
-  {id:'pond',icon:'☀️',name:'햇빛 연못',desc:'빛과 먹이가 풍부하지만 경쟁자도 많아요.',color:['#0c5d67','#153d52'],env:{light:92,temp:64,oxygen:78,salt:12,food:80,current:18,turbidity:28}},
-  {id:'swamp',icon:'🌿',name:'탁한 습지',desc:'유기물은 많고 시야는 나빠 화학·촉각 감각이 유리해요.',color:['#374d2b','#182f2d'],env:{light:42,temp:72,oxygen:36,salt:16,food:88,current:10,turbidity:91}},
+  {id:'pond',icon:'☀️',name:'햇빛 연못',desc:'라크리마리아와 버사리아가 짚신벌레를 사냥해요.',color:['#0c5d67','#153d52'],env:{light:92,temp:64,oxygen:78,salt:12,food:80,current:18,turbidity:28}},
+  {id:'swamp',icon:'🌿',name:'탁한 습지',desc:'다세포 동물 플라나리아가 먹이 조각을 찾아 활주해요.',color:['#374d2b','#182f2d'],env:{light:42,temp:72,oxygen:36,salt:16,food:88,current:10,turbidity:91}},
   {id:'coast',icon:'🌊',name:'얕은 바다',desc:'빛은 충분하지만 파도와 물살이 강해요.',color:['#075b83','#092f59'],env:{light:77,temp:58,oxygen:83,salt:78,food:66,current:76,turbidity:35}},
   {id:'deep',icon:'🌌',name:'심해',desc:'빛이 거의 없어 화학 신호와 진동이 생존의 단서가 됩니다.',color:['#051936','#050d21'],env:{light:5,temp:22,oxygen:48,salt:73,food:34,current:28,turbidity:18}},
   {id:'vent',icon:'♨️',name:'열수구',desc:'뜨겁고 화학물질이 풍부한 극한 환경입니다.',color:['#402023','#0a1a22'],env:{light:3,temp:96,oxygen:27,salt:72,food:58,current:55,turbidity:62}},
@@ -221,6 +221,7 @@ function startGame(biome){
   $('startScreen').classList.add('hidden');$('gameScreen').classList.remove('hidden');$('editorScreen').classList.add('hidden');
   resize();
   setupWorld();
+  stockPond();
   refreshHud(true);
   running=true;paused=false;last=performance.now();
   sdkStart();
@@ -588,9 +589,142 @@ function updateFoods(dt){
     }
   }
 }
+// Freshwater encounters use the existing population budget. Sizes are illustrative.
+const pondForms={
+  neck:['라크리마리아',27,'hunter','#85ffde','#126c80'],
+  cup:['버사리아',39,'hunter','#ffdc93','#af484f'],
+  flat:['플라나리아',31,'scavenger','#ffeab9','#96543f'],
+  slipper:['짚신벌레',13,'grazer','#c8eeff','#5472bc']
+};
+function setPondForm(c,form){
+  const [,r,diet]=pondForms[form];
+  Object.assign(c,{form,r,reach:0,sweep:0,digest:0,phase:rand(TAU)});
+  Object.assign(c.traits,{diet,photo:0,filter:0,speed:form==='slipper' ? .58 : .4});
+}
+function stockPond(){
+  if(!['pond','swamp'].includes(selectedBiome.id))return;
+  for(const c of creatures){
+    if(dist2(c,state.player)<260*260)c.x=(c.x+WORLD.w/2)%WORLD.w;
+  }
+  spawnFood('meat',state.player.x+57,state.player.y+95);
+  const forms=['neck','cup','flat','slipper','slipper','slipper','neck','cup','flat','slipper','slipper','slipper'];
+  const sites=[[-154,-42,0],[169,27,Math.PI],[-90,95,-.1],[-77,-55,1],[108,12,2],[12,118,-2]];
+  forms.forEach((form,i)=>{
+    const c=creatures[i];
+    setPondForm(c,form);
+
+    if(sites[i]){
+      const [x,y,a]=sites[i];
+      if(form==='neck')c.phase=.55;
+      c.x=state.player.x+x;c.y=state.player.y+y;c.angle=a;
+    }
+  });
+}
+function pondForage(c,prey,dt){
+  c.digest=Math.max(0,c.digest-dt);
+  const t=state.survival+c.phase;
+  if(c.form==='neck'){
+    const wave=(1-Math.cos(t*3.4))*.5;
+    c.reach=c.r*(.95+3.4*wave);
+    c.sweep=Math.sin(t*4)*(prey ? .13 : .62);
+  }
+  if(!prey||c.digest>0)return;
+  const v=directionVector(c,prey);
+  const a=angleDiff(Math.atan2(v.y,v.x),c.angle);
+  if(c.form==='neck'){
+    // Same endpoint as the rendered neck, including across world seams.
+    if(Math.hypot(v.d*Math.cos(a)-c.reach*Math.cos(c.sweep),
+      v.d*Math.sin(a)-c.reach*Math.sin(c.sweep))>prey.r+5)return;
+  }else{
+    if(Math.abs(a)>.76||v.d>c.r*2.25)return;
+    const pull=Math.min(v.d,dt*131);
+    prey.x=(prey.x-v.x*pull+WORLD.w)%WORLD.w;
+    prey.y=(prey.y-v.y*pull+WORLD.h)%WORLD.h;
+    if(v.d>c.r*.62+prey.r)return;
+  }
+  c.digest=2.2;c.energy+=16;
+  burst(prey.x,prey.y,pondForms[c.form][3]);
+  respawnCreature(prey,prey.species);
+}
+
+function drawPondForm(c,p,r){
+  const [name,,,hi,lo]=pondForms[c.form],t=state.survival+c.phase;
+  const flat=c.form==='flat',cup=c.form==='cup',neck=c.form==='neck';
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(c.angle);ctx.scale(r,r);
+  ctx.lineCap='round';ctx.lineJoin='round';
+  const oval=(x,y,w,h,color,angle=0)=>{
+    ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,w,h,angle,0,TAU);ctx.fill();
+  };
+  const stroke=(color,w)=>{ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke()};
+  const g=ctx.createLinearGradient(0,-.9,0,.9);
+  g.addColorStop(0,hi);g.addColorStop(.43,lo+'df');g.addColorStop(.82,lo+'ac');g.addColorStop(1,hi);
+  if(neck){
+    ctx.save();ctx.rotate(c.sweep);
+    const x=c.reach/c.r,b=.35*Math.sin(5*t);
+    ctx.beginPath();ctx.moveTo(.45,0);ctx.bezierCurveTo(x*.54,b,x*.78,-b,x,0);
+    stroke(lo,.21);stroke(hi,.13);stroke('#ffffffaa',.04);
+    oval(x,0,.21,.15,hi);oval(x+.07,0,.09,.065,lo);
+    ctx.restore();
+  }
+  if(flat){
+    // A continuous tapered body with two auricles and paired eyespots.
+    const bend=.38*Math.sin(t*2);
+    ctx.beginPath();ctx.moveTo(-2,bend);
+    ctx.bezierCurveTo(-1.35,bend-.48,-.35,-.48,.58,-.39);
+    ctx.quadraticCurveTo(.88,-.77,1.16,0);
+    ctx.quadraticCurveTo(.88,.77,.58,.39);
+    ctx.bezierCurveTo(-.35,.48,-1.35,bend+.48,-2,bend);
+    ctx.closePath();
+    ctx.fillStyle=g;ctx.fill();stroke(hi,.038);
+    ctx.beginPath();ctx.moveTo(-1.65,bend);ctx.quadraticCurveTo(-.9,0,.65,0);stroke('#60342c99',.105);
+    for(const side of [-1,1]){
+      for(let i=0;i<8;i++){
+        const x=.45-i*.21,y=bend*Math.pow(i/8,3);
+        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-.11,y+side*(.27-i*.015));stroke('#ffd99299',.043);
+      }
+      oval(.79,side*.19,.14,.105,'#fff9de');oval(.84,side*.19,.069,.075,'#291e32');
+    }
+  }else{
+    const h=cup ? .92 : .58;
+    ctx.beginPath();
+    for(let i=0;i<44;i++){
+      const a=i*TAU/44,x=Math.cos(a),y=h*Math.sin(a);
+      if(cup&&x>.56)continue;
+      ctx.moveTo(x,y);ctx.lineTo(x*1.13-.08,y*1.15+.055*Math.sin(t*13+i));
+    }
+    stroke(hi+'aa',.025);
+    ctx.beginPath();
+    if(cup){
+      ctx.arc(0,0,.96,.73,TAU-.73);
+      ctx.bezierCurveTo(-.69,-.84,-.69,.84,.715,.64);
+    }else ctx.ellipse(0,0,1,h,0,0,TAU);
+    ctx.fillStyle=g;ctx.fill();stroke(c.flash?'white':hi,.045);
+    ctx.save();ctx.clip();
+    for(let i=0;i<24;i++){
+      const a=i*2.4+t*.12,d=.36+.56*(i%7)/7;
+      oval(Math.cos(a)*d,Math.sin(a)*d*h,.052,.044,hi+'91');
+    }
+    oval(cup?-.56:-.18,.04,.19,.3,lo,-.4);oval(cup?-.56:-.18,.04,.14,.24,hi+'aa',-.4);
+    if(c.digest)oval(-.48,-.19,.19,.12,'#d4eeff',t*2);
+    ctx.restore();
+    if(cup){
+      for(let j=-2;j<=2;j++){
+        const x=1-((t*1.4+j*.13+1)%1);
+        oval(.14+x*1.9,j*(.065+.16*x),.12,.022,hi+'b0',j*.1);
+      }
+    }
+  }
+  ctx.restore();
+  if(c.form!=='slipper'&&Math.abs(p.x-viewW/2)>65&&p.y>96&&p.y<viewH-80){
+    ctx.save();ctx.textAlign='center';ctx.font='bold 12px system-ui';
+    ctx.strokeStyle='#062330';ctx.lineWidth=3;ctx.strokeText(name,p.x,p.y+r+23);
+    ctx.fillStyle=hi;ctx.fillText(name,p.x,p.y+r+23);ctx.restore();
+  }
+}
+
 function nearestFood(c){
   let best=null,bd=Infinity;
-  for(const f of foods){const d=dist2(c,f);if(d<bd){bd=d;best=f}}
+  for(const f of foods){if(c.form==="flat"&&f.type!=="meat")continue;const d=dist2(c,f);if(d<bd){bd=d;best=f}}
   return best;
 }
 function scanCreatureRelations(c,idx){
@@ -610,6 +744,7 @@ function respawnCreature(c,seed){
   const inherited=mutateTraits({...base,speed:(base.speed+c.traits.speed)/2,armor:(base.armor+c.traits.armor)/2,sense:(base.sense+c.traits.sense)/2},.1);
   let r=inherited.diet==='hunter'?rand(52,28):rand(41,18);
   Object.assign(c,{x:rand(WORLD.w),y:rand(WORLD.h),vx:0,vy:0,angle:rand(TAU),r,energy:100,health:100,traits:inherited,age:0,flash:0});
+  if(c.form)setPondForm(c,c.form);
 }
 function updateCreatures(dt){
   const p=state.player;
@@ -629,7 +764,7 @@ function updateCreatures(dt){
       const v=directionVector(c,rel.prey);tx=v.x;ty=v.y;goalStrength=1.16;
     }else if(parasite&&rel.host&&rel.hostD<see){
       const v=directionVector(c,rel.host);tx=v.x;ty=v.y;
-    }else if(hunter&&c.r>p.radius*.9&&dp<see*1.15*playerVisibility){
+    }else if(hunter&&!c.form&&c.r>p.radius*.9&&dp<see*1.15*playerVisibility){
       const v=directionVector(c,p);tx=v.x;ty=v.y;goalStrength=1.12;
     }else if(c.r<p.radius*.84&&dp<300){
       const v=directionVector(c,p);tx=-v.x;ty=-v.y;goalStrength=1.2;
@@ -642,14 +777,17 @@ function updateCreatures(dt){
     if(c.traits.photo>0&&lightAt(c.x,c.y)>.65){tx*=.28;ty*=.28;c.energy+=.5*dt}
     const desired=Math.atan2(ty,tx);
     c.angle+=clamp(angleDiff(desired,c.angle),-2.5*dt,2.5*dt);
+    if(c.form==='neck')goalStrength*=rel.preyD<122 ? .05 : .56;
+    if(c.form==='flat')goalStrength*=.63;
     const sp=(38+c.traits.speed*46)/(1+c.traits.armor*.16)*goalStrength;
     c.vx=lerp(c.vx,Math.cos(c.angle)*sp,clamp(dt*3.2,0,1));c.vy=lerp(c.vy,Math.sin(c.angle)*sp,clamp(dt*3.2,0,1));
     c.x=(c.x+c.vx*dt+WORLD.w)%WORLD.w;c.y=(c.y+c.vy*dt+WORLD.h)%WORLD.h;
 
     const f=nearestFood(c);
-    if(f&&dist2(c,f)<Math.pow(c.r+f.r,2)){const i=foods.indexOf(f);if(i>=0){foods.splice(i,1);spawnFood();c.energy+=8}}
+    if(!(c.form&&hunter)&&f&&dist2(c,f)<Math.pow(c.r+f.r,2)){const i=foods.indexOf(f);if(i>=0){foods.splice(i,1);spawnFood();c.energy+=8}}
 
-    if(hunter&&rel.prey&&rel.preyD<c.r+rel.prey.r+5){
+    if(c.form&&hunter)pondForage(c,rel.prey,dt);
+    else if(hunter&&rel.prey&&rel.preyD<c.r+rel.prey.r+5){
       rel.prey.health-=(15+Math.max(0,c.r-rel.prey.r)*.22)*dt;
       rel.prey.flash=.12;c.energy+=1.2*dt;
       if(rel.prey.health<=0){
@@ -1081,7 +1219,8 @@ function drawCreatures(){
   const player=state.player;
   creatures.forEach(c=>{
     const p=worldToScreen(c.x,c.y),vr=c.r*CAMERA_ZOOM;
-    if(p.x<-100||p.x>viewW+100||p.y<-100||p.y>viewH+100)return;
+    const margin=c.form==='neck'?220:110;
+    if(p.x<-margin||p.x>viewW+margin||p.y<-margin||p.y>viewH+margin)return;
     const prey=c.r<player.radius*.78;
     const danger=c.traits.diet==='hunter'&&c.r>player.radius*.92;
     if(prey||danger){
@@ -1092,7 +1231,8 @@ function drawCreatures(){
       ctx.beginPath();ctx.arc(p.x,p.y,vr+9,0,TAU);ctx.stroke();ctx.restore();
     }
     const inside={chloroplast:c.traits.photo?2:0,membrane:c.traits.armor>1.25?1:0,camouflage:0};
-    drawOrganism(p.x,p.y,vr,c.angle,creatureSlots(c),inside,false,c.flash,creatureTint(c));
+    if(c.form)drawPondForm(c,p,vr);
+    else drawOrganism(p.x,p.y,vr,c.angle,creatureSlots(c),inside,false,c.flash,creatureTint(c));
     if(danger&&Math.sqrt(dist2(c,player))<320){
       ctx.save();ctx.fillStyle='rgba(255,133,147,.9)';ctx.font='900 12px system-ui';ctx.textAlign='center';
       ctx.fillText('!',p.x,p.y-vr-14);ctx.restore();
