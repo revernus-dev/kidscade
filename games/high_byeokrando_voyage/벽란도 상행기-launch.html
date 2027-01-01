@@ -18,6 +18,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080a0a}
 (async()=>{
   const frame=document.getElementById('game');
   const status=document.getElementById('patchStatus');
+  setTimeout(()=>status.remove(),2500);
   const source=new URL('./벽란도 상행기.html',location.href);
 
   window.addEventListener('message',e=>{
@@ -32,6 +33,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080a0a}
     if(!response.ok)throw new Error('HTTP '+response.status);
     let html=await response.text();
 
+    // Keep keyboard input as the fallback when the wheel is centred.
+    html=html.replace('const turn=(keys.KeyA','const turn=keys.wheelTurn||(keys.KeyA')
+      .replace(',acc=(keys.KeyW',',acc=keys.wheelDrive||(keys.KeyW');
     const marker='boot();\n})();';
     const bridge=[
       'window.__byeokrandoBridge={',
@@ -42,6 +46,24 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080a0a}
       ' getGoods:()=>GOODS,',
       ' getSailState:()=>sailState,',
       ' persistState,',
+      ' fleetView:{install:(make,view)=>{const tick=sailingUpdate,original=makeAsianShip;',
+      ' makeAsianShip=(type,enemy)=>make(type,enemy)||original(type,enemy);',
+      ' sailingUpdate=(dt,t)=>{if($("eventCard").style.display==="block"&&$("eventTitle").textContent==="해적선 접근")return;tick(dt,t);if(State.mode==="sail")view(sailState,dt,t)}}},',
+      ' sea:{wave,water:()=>water,group:()=>sailGroup,ship:()=>shipObj,enemy:()=>enemyObj,',
+      ' install:(aim,frame)=>{const attack=enemyRangedAttack,tick=sailingUpdate;',
+      ' enemyRangedAttack=()=>aim(sailState,shipObj.position);',
+      ' sailingUpdate=(dt,t)=>{frame(sailState,dt,t,attack);tick(dt,t)}}},',
+      ' voyage:{dist,showModal,original:openMap,select:id=>selectPortOnMap(id),',
+      ' install:(chart,detail,pause,land)=>{const tick=sailingUpdate,end=arrive,pick=selectPortOnMap;',
+      ' openMap=chart;$("mapBtn").onclick=chart;',
+      ' selectPortOnMap=id=>{pick(id);detail(id)};',
+      ' sailingUpdate=(dt,t)=>{if(!pause(sailState))tick(dt,t)};',
+      ' arrive=()=>{if(State.mode==="sail")land(sailState);end()}}},',
+      ' helm:{keys,shoot,ramAttack,attemptBoarding},',
+      ' exchange:{marketPrice,cargoCount,cargoCap,roleSkill,rankTradeBonus,',
+      '   days:dest=>Math.max(2,Math.ceil(dist(State.place,dest)/(190*shipDef().speed))),',
+      '   install:fn=>{renderMarket=fn},facility,updateUI,checkDeliveryMissions,',
+      '   createHotspots,objective,toast,sfx,log},',
       ' hideIllustratedPort,',
       ' showIllustratedPort,',
       ' getBuildPort:()=>buildPort,',
@@ -71,6 +93,12 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080a0a}
       '<script src="./byeokrando-assets.js?v=4"><\/script>',
       '<script src="./byeokrando-trade-intel-core.js?v=1"><\/script>',
       '<script src="./byeokrando-trade-intel.js?v=1"><\/script>',
+      '<script src="./exchange.js?v=1"><\/script>',
+      '<script src="./sea.js?v=1"><\/script>',
+      '<script src="./fleet-view.js?v=1"><\/script>',
+      '<script src="./voyage.js?v=1"><\/script>',
+      '<script src="./wheel.js?v=1"><\/script>',
+      '<script src="./harbour.js?v=1"><\/script>',
       '<script src="./byeokrando-tutorial.js?v=2"><\/script>'
     ].join('\n');
     html=html.replace('</body>',extras+'\n</body>');
