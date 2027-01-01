@@ -406,13 +406,25 @@ function reproductionRequirement(){
   if(state.player?.stage==='colony')return base+16;
   return base;
 }
+const firstDiets={
+  predatorMouth:['포식','작은 생물을 정면으로 들이받아 물어요.'],
+  filter:['여과','플랑크톤 무리 속을 헤엄치며 걸러 먹어요.'],
+  chloroplast:['광합성','밝은 물에 머물면 빛으로 자라요.'],
+  parasite:['기생','큰 생물 곁에 붙어서 양분을 얻어요.']
+};
+function hasGift(part){
+  return state.player.freeDiet===part.id && countPart(part.id)===1;
+}
+function removeGiftIfLast(part){
+  if(hasGift(part))state.player.freeDiet=null;
+}
 function partPurchaseCost(part){
   const owned=countPart(part.id);
   const duplicateScale=1+owned*.32;
   return Math.ceil(part.cost*duplicateScale);
 }
 function partRefundValue(part){
-  if(part.starter)return 0;
+  if(part.starter||hasGift(part))return 0;
   return Math.max(1,Math.floor(part.cost*.45));
 }
 function reproductionProgress(){
@@ -937,9 +949,25 @@ function drawBodyCell(r,appearance,colors,armor,flash,isPlayer,scale=1,ox=0,oy=0
   const body=ctx.createRadialGradient(-r*.25,-r*.25,r*.08,0,0,r*1.2);
   body.addColorStop(0,accent);body.addColorStop(.58,base);body.addColorStop(1,flash>0?'#fff':dark);
   if(isPlayer&&app.pattern==='glow'){ctx.shadowBlur=24;ctx.shadowColor=accent}
+  const t=state.survival;
+  if(isPlayer){
+    const flex=.024*Math.sin(t*3.8+ox)+.085*Math.sin(flash*3.9);
+    ctx.scale(1+flex,1-flex);
+  }
   ctx.fillStyle=body;traceBodyPath(r,app);ctx.fill();
   ctx.lineWidth=2+armor*1.6;ctx.strokeStyle=armor?'rgba(202,247,255,.75)':'rgba(255,255,255,.22)';ctx.stroke();
-  drawBodyPattern(r,app);ctx.restore();
+  drawBodyPattern(r,app);
+  if(isPlayer){
+    traceBodyPath(r,app);ctx.clip();
+    ctx.fillStyle='rgba(255,255,255,.32)';
+    for(let i=0;i<9;i++){
+      const a=i*2.4+t*(.14+i*.012),d=r*(.44+i%4*.11);
+      ctx.beginPath();ctx.arc(Math.cos(a)*d,Math.sin(a)*d*.84,r*(.027+i%3*.012),0,TAU);ctx.fill();
+    }
+    ctx.lineWidth=r*.055;ctx.strokeStyle='rgba(255,255,255,.46)';
+    ctx.beginPath();ctx.ellipse(0,0,r*.85,r*.72,0,3.65,4.46);ctx.stroke();
+  }
+  ctx.restore();
 }
 function drawOrganism(x,y,r,angle,slots,inside,isPlayer=false,flash=0,tint=null,appearance=null,slotMeta=null,stage='unicellular',tissueRoles=null){
   const app=appearance||{shape:'oval',symmetry:'bilateral',base:'#29b5a7',accent:'#8cffe9',pattern:'none',opacity:1,length:1,width:1};
@@ -1011,7 +1039,7 @@ function drawPart(type,r,isPlayer){
     ctx.strokeStyle='rgba(226,255,242,.9)';ctx.lineWidth=2*k;ctx.beginPath();ctx.arc(7*k,0,6*k,-1.15,1.15);ctx.stroke();
     ctx.fillStyle='rgba(185,239,120,.38)';ctx.beginPath();ctx.arc(13*k,0,(2.2+Math.sin(t*5)*.6)*k,0,TAU);ctx.fill();
   }else if(type==='predatorMouth'){
-    const gape=(8+Math.sin(t*7)*3)*k;ctx.fillStyle='#fff2df';ctx.beginPath();ctx.moveTo(0,-gape);ctx.lineTo(18*k,-3*k);ctx.lineTo(5*k,0);ctx.lineTo(18*k,7*k);ctx.lineTo(0,gape);ctx.closePath();ctx.fill();
+    const gape=(isPlayer&&state.player.biteCd>0?3+9*Math.abs(Math.cos(state.player.biteCd*5.4)):8+Math.sin(t*7)*3)*k;ctx.fillStyle='#fff2df';ctx.beginPath();ctx.moveTo(0,-gape);ctx.lineTo(18*k,-3*k);ctx.lineTo(5*k,0);ctx.lineTo(18*k,7*k);ctx.lineTo(0,gape);ctx.closePath();ctx.fill();
     ctx.strokeStyle='rgba(100,35,50,.45)';ctx.lineWidth=1.2*k;ctx.beginPath();ctx.moveTo(4*k,0);ctx.lineTo(17*k,0);ctx.stroke();
   }else if(type==='filter'){
     ctx.strokeStyle='#d5ffb1';ctx.lineWidth=1.5*k;for(let j=-2;j<=2;j++){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo((18+Math.sin(t*6+j)*2)*k,j*4.5*k);ctx.stroke()}
@@ -1139,8 +1167,14 @@ function updateStarterGuide(){
   box.classList.remove('done');
   if(!state.discovered.firstFood){
     step.textContent='1';title.textContent='반짝이는 먹이부터 먹어 보세요';
-    textEl.textContent='WASD·방향키·마우스로 움직여 가까운 영양 입자 군집을 찾아보세요. 가운데의 “나”가 내 세포예요.';
-    hint.textContent='처음의 원시 섭식구는 약해요. 번식 후 포식·여과·광합성·기생 중 하나를 전문화하면 훨씬 빨리 성장합니다.';
+    textEl.textContent='화면을 끌거나 방향키로 움직여 초록빛 먹이에 닿아 보세요.';
+    hint.textContent='첫 번식 때 먹이 기관 하나를 무료로 골라요.';
+  }else if(state.generation>1 && !canReproduce()){
+    const diet=firstDiets[state.player.freeDiet];
+    step.textContent=state.generation;
+    title.textContent=stageLabel()+' · 성장 '+grow+'%';
+    textEl.textContent=diet?diet[1]:'먹이를 모아 다음 세대를 준비하세요.';
+    hint.textContent=state.player.stage==='unicellular'?'군체 목표 · 세포 접착, 세포간 신호, 세포 분화를 모으세요.':'조직 탭에서 세포마다 역할을 정해 보세요.';
   }else if(!canReproduce()){
     step.textContent='2';title.textContent='먹으면서 성장하세요 · '+grow+'%';
     textEl.textContent='지금은 원시 섭식 단계예요. 먹이 군집을 찾아 성장하고 다음 세대에 전문 섭식기관을 선택하세요.';
@@ -1148,7 +1182,7 @@ function updateStarterGuide(){
   }else if(state.generation===1){
     step.textContent='3';title.textContent='번식 준비 완료!';
     textEl.textContent='아래에서 빛나는 “번식 · 진화” 버튼을 눌러 다음 세대의 몸을 설계하세요.';
-    hint.textContent='편모·감각기관·방어기관을 고르면 다음 세대의 생활 방식이 달라져요.';
+    hint.textContent='먹이 탭에서 원하는 기관 하나를 무료로 장착하세요.';
   }else{
     step.textContent='✓';title.textContent=stageLabel()+' · '+state.generation+'세대 생존 중';
     if(state.player.stage==='multicellular'){
@@ -1225,12 +1259,14 @@ function openEditor(){
     toast('아직 번식할 수 없어요 · 생체량 '+Math.floor(state.player.biomass)+'/'+req+', 에너지 '+Math.round(state.player.energy)+'/78');
     return;
   }
-  ensureMorphology();state.editorMode='reproduction';paused=true;editorSnapshot=JSON.parse(JSON.stringify({slots:state.player.slots,inside:state.player.inside,appearance:state.player.appearance,slotMeta:state.player.slotMeta,stage:state.player.stage,tissueRoles:state.player.tissueRoles,dna:state.dna}));
+  ensureMorphology();state.editorMode='reproduction';paused=true;editorSnapshot=JSON.parse(JSON.stringify({freeDiet:state.player.freeDiet,slots:state.player.slots,inside:state.player.inside,appearance:state.player.appearance,slotMeta:state.player.slotMeta,stage:state.player.stage,tissueRoles:state.player.tissueRoles,dna:state.dna}));
   $('gameScreen').classList.add('hidden');$('editorScreen').classList.remove('hidden');
+  $("editorScreen").classList.toggle('first-diet',state.generation===1);
+  $("editorScreen").scrollTop=0;
   sound('event',{volume:.16,rate:1.08});selectedPart=null;activeTab='먹이';renderEditor();
 }
 function closeEditor(saveChanges){
-  if(!saveChanges&&editorSnapshot){state.player.slots=[...editorSnapshot.slots];state.player.inside={...editorSnapshot.inside};state.player.appearance=JSON.parse(JSON.stringify(editorSnapshot.appearance));state.player.slotMeta=JSON.parse(JSON.stringify(editorSnapshot.slotMeta));state.player.stage=editorSnapshot.stage;state.player.tissueRoles=[...editorSnapshot.tissueRoles];state.dna=editorSnapshot.dna}
+  if(!saveChanges&&editorSnapshot){state.player.slots=[...editorSnapshot.slots];state.player.inside={...editorSnapshot.inside};state.player.appearance=JSON.parse(JSON.stringify(editorSnapshot.appearance));state.player.slotMeta=JSON.parse(JSON.stringify(editorSnapshot.slotMeta));state.player.stage=editorSnapshot.stage;state.player.tissueRoles=[...editorSnapshot.tissueRoles];state.player.freeDiet=editorSnapshot.freeDiet;state.dna=editorSnapshot.dna}
   $('editorScreen').classList.add('hidden');$('gameScreen').classList.remove('hidden');paused=false;selectedPart=null;
   if(saveChanges&&state.editorMode==='reproduction'){
     const beforeStage=state.player.stage;advanceGeneration();const n=classifyNiche();save();
@@ -1329,6 +1365,12 @@ function renderEditor(){
     const b=document.createElement('button');b.className='part-card'+(selectedPart===part.id?' selected':'')+((locked||prereqLocked||stageLocked)?' locked':'');b.type='button';if(part.cat==='군체')b.dataset.colony='1';
     const reqText=stageLocked?' · 군체 단계에서 해금':prereqLocked?' · 먼저 '+PARTS[part.requires].name+' 필요':'';
     b.innerHTML='<div class="part-line"><span class="part-icon">'+part.icon+'</span><span class="cost">🧬 '+cost+'</span></div><b>'+part.name+' '+(count?'×'+count:'')+'</b><small>'+part.desc+reqText+(count?' · 같은 기관을 더 달면 DNA 비용이 증가해요.':'')+'</small>';
+    if(state.generation===1 && !state.player.freeDiet && firstDiets[part.id]){
+      const [label,tip]=firstDiets[part.id];
+      b.classList.add('diet-choice');
+      b.dataset.diet=part.id;
+      b.innerHTML='<span class="part-line"><span class="part-icon">'+part.icon+'</span><strong>첫 진화 무료</strong></span><b>'+label+' · '+part.name+'</b><small>'+tip+'</small>';
+    }
     b.addEventListener('click',()=>choosePart(part));list.appendChild(b);
     if(!part.external&&count>0){
       const remove=document.createElement('button');remove.type='button';remove.className='part-remove';
@@ -1341,11 +1383,26 @@ function renderEditor(){
   const finish=$('finishEvolutionBtn');if(finish){
     if(state.player.stage==='unicellular'&&colonyReady())finish.textContent='군체 생물로 진화하기';
     else if(state.player.stage==='colony'&&multicellularReady())finish.textContent='초기 다세포로 진화하기';
-    else finish.textContent='이 모습으로 생존하기';
+    else finish.textContent=state.generation===1 && state.player.freeDiet ? firstDiets[state.player.freeDiet][0]+'형으로 출발하기' : '이 모습으로 생존하기';
   }
 }
 function choosePart(part){
   updateScienceCard(part);
+  if(state.generation===1 && !state.player.freeDiet && firstDiets[part.id]){
+    const p=state.player;
+    if(part.external){
+      const slot=[0,1,11,2,10,3,9,4,8,5,7,6].find(i=>!p.slots[i]);
+      if(slot===undefined){toast('빈 자리를 하나 만들어 주세요.');return}
+      p.slots[slot]=part.id;
+      organStyleSlot=slot;
+    }else p.inside[part.id]=1;
+    p.freeDiet=part.id;
+    selectedPart=null;
+    sound('confirm',{volume:.18,rate:1.1});
+    renderEditor();
+    toast(part.name+' 장착 완료 · 되돌리면 다시 고를 수 있어요.');
+    return;
+  }
   if(part.colonyOnly&&state.player.stage==='unicellular'){sound('error',{volume:.12});toast('군체 단계에 먼저 진입해야 이 조직 형질을 진화시킬 수 있어요.');return}
   if(part.requires&&!countPart(part.requires)){sound('error',{volume:.12});toast(PARTS[part.requires].name+'을(를) 먼저 진화시켜야 해요.');return}
   if(state.player.stage==='colony'&&COLONY_PATH.includes(part.id)&&countPart(part.id)>=part.max){sound('error',{volume:.12});toast('군체 유지에 필요한 핵심 형질이에요.');return}
@@ -1376,18 +1433,20 @@ function removeInternalPart(part){
   if(part.id==='signaling'&&countPart('differentiation')){sound('error',{volume:.12});toast('세포 분화를 먼저 제거해야 세포간 신호를 되돌릴 수 있어요.');return}
   if(part.id==='bodyAxis'&&countPart('epithelium')){sound('error',{volume:.12});toast('상피 조직을 먼저 제거해야 몸의 축을 되돌릴 수 있어요.');return}
   if(part.id==='epithelium'&&(specializedTissueCount()>0||state.player.stage==='multicellular')){sound('error',{volume:.12});toast('세포 역할 분담이 이 조직에 의존하고 있어 제거할 수 없어요.');return}
+  const refund=partRefundValue(part);
+  removeGiftIfLast(part);
   state.player.inside[part.id]=current-1;
-  const refund=partRefundValue(part);state.dna+=refund;selectedPart=null;
+  state.dna+=refund;selectedPart=null;
   sound('click',{volume:.12,rate:.86});toast(part.name+' 제거 · DNA '+refund+' 회수');renderEditor();
 }
 function slotClick(i){
   const old=state.player.slots[i];
   if(selectedPart){
     const part=PARTS[selectedPart],cost=partPurchaseCost(part);if(state.dna<cost){sound('error',{volume:.12});toast('DNA가 부족해요. 필요 '+cost);return}
-    if(old){state.dna+=partRefundValue(PARTS[old])}
+    if(old){state.dna+=partRefundValue(PARTS[old]);removeGiftIfLast(PARTS[old])}
     state.player.slots[i]=selectedPart;state.dna-=cost;organStyleSlot=i;sound('confirm',{volume:.17,rate:1.08});selectedPart=null;renderEditor();
   }else if(old){
-    const refund=partRefundValue(PARTS[old]);state.player.slots[i]=null;state.player.slotMeta[i]={scale:1,twist:0};if(organStyleSlot===i)organStyleSlot=-1;state.dna+=refund;sound('click',{volume:.12,rate:.86});toast(PARTS[old].name+' 제거 · DNA '+refund+' 회수');renderEditor();
+    const refund=partRefundValue(PARTS[old]);removeGiftIfLast(PARTS[old]);state.player.slots[i]=null;state.player.slotMeta[i]={scale:1,twist:0};if(organStyleSlot===i)organStyleSlot=-1;state.dna+=refund;sound('click',{volume:.12,rate:.86});toast(PARTS[old].name+' 제거 · DNA '+refund+' 회수');renderEditor();
   }
 }
 function updateScienceCard(part){
@@ -1422,7 +1481,7 @@ function setupControls(){
   buildBiomeCards();
   $('randomStartBtn').addEventListener('click',randomBiome);$('toggleBiomeBtn').addEventListener('click',()=>{sound('click',{volume:.10});toggleBiomePanel()});$('rerollBtn').addEventListener('click',()=>{sound('select',{volume:.10});buildBiomeCards();toast('생태계 목록을 다시 살펴보세요.')});
   $('openTutorialBtn').addEventListener('click',()=>{sound('event',{volume:.12});$('tutorial').classList.remove('hidden')});$('tutorialCloseBtn').addEventListener('click',()=>{sound('click',{volume:.10});$('tutorial').classList.add('hidden')});$('tutorialPlayBtn').addEventListener('click',()=>{$('tutorial').classList.add('hidden');randomBiome()});
-  $('homeBtn').addEventListener('click',goHome);$('editorBtn').addEventListener('click',openEditor);$('editorCloseBtn').addEventListener('click',()=>closeEditor(false));$('finishEvolutionBtn').addEventListener('click',()=>closeEditor(true));$('undoEvolutionBtn').addEventListener('click',()=>{if(editorSnapshot){state.player.slots=[...editorSnapshot.slots];state.player.inside={...editorSnapshot.inside};state.player.appearance=JSON.parse(JSON.stringify(editorSnapshot.appearance));state.player.slotMeta=JSON.parse(JSON.stringify(editorSnapshot.slotMeta));state.player.stage=editorSnapshot.stage;state.player.tissueRoles=[...editorSnapshot.tissueRoles];state.dna=editorSnapshot.dna;selectedPart=null;organStyleSlot=-1;selectedTissueCell=0;renderEditor();toast('이번 편집을 처음 상태로 되돌렸어요.')}});
+  $('homeBtn').addEventListener('click',goHome);$('editorBtn').addEventListener('click',openEditor);$('editorCloseBtn').addEventListener('click',()=>closeEditor(false));$('finishEvolutionBtn').addEventListener('click',()=>closeEditor(true));$('undoEvolutionBtn').addEventListener('click',()=>{if(editorSnapshot){state.player.slots=[...editorSnapshot.slots];state.player.inside={...editorSnapshot.inside};state.player.appearance=JSON.parse(JSON.stringify(editorSnapshot.appearance));state.player.slotMeta=JSON.parse(JSON.stringify(editorSnapshot.slotMeta));state.player.stage=editorSnapshot.stage;state.player.tissueRoles=[...editorSnapshot.tissueRoles];state.player.freeDiet=editorSnapshot.freeDiet;state.dna=editorSnapshot.dna;selectedPart=null;organStyleSlot=-1;selectedTissueCell=0;renderEditor();toast('이번 편집을 처음 상태로 되돌렸어요.')}});
   $('pulseBtn').addEventListener('click',useSpecial);$('pauseBtn').addEventListener('click',()=>{paused=!paused;sound('click',{volume:.10});if(paused)stopAmbience();else startAmbience();$('pauseBtn').querySelector('b').textContent=paused?'계속하기':'일시정지';last=performance.now()});
   $('envInfoBtn').addEventListener('click',()=>{sound('event',{volume:.10});openEnvInfo()});$('infoCloseBtn').addEventListener('click',()=>{sound('click',{volume:.09});$('infoModal').classList.add('hidden')});
 
