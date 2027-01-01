@@ -746,8 +746,84 @@ function respawnCreature(c,seed){
   Object.assign(c,{x:rand(WORLD.w),y:rand(WORLD.h),vx:0,vy:0,angle:rand(TAU),r,energy:100,health:100,traits:inherited,age:0,flash:0});
   if(c.form)setPondForm(c,c.form);
 }
+// Gameplay analogues, not biological recipes. Both share one digestion timer.
+function huntingTraits(){
+  return {neck:!!(countPart('predatorMouth')&&countPart('tactile')),
+    cup:!!(countPart('filter')&&countPart('cilia'))};
+}
+function huntPose(p,h){
+  const t=state.survival;
+  const extension=(1-Math.cos(t*3.8))*.5;
+  return {...h,reach:p.radius*(1.15+extension*2.7),sweep:.32*Math.sin(t*3.8),
+    range:p.radius*3.1,rest:p.huntRest||0};
+}
+function huntSmallPrey(p,c,h,dt){
+  if(p.huntRest>0||c.r>=p.radius*.78||c.health<=0)return;
+  const v=directionVector(p,c);
+  if(v.d>p.radius*4+c.r+6)return;
+  const a=angleDiff(Math.atan2(v.y,v.x),p.angle);
+  const tipHit=h.neck && Math.hypot(v.d*Math.cos(a)-h.reach*Math.cos(h.sweep),
+    v.d*Math.sin(a)-h.reach*Math.sin(h.sweep))<=c.r+5;
+  if(!tipHit){
+    if(!h.cup||Math.abs(a)>.63||v.d>h.range)return;
+    const pull=Math.min(v.d,dt*156);
+    c.x=(c.x-v.x*pull+WORLD.w)%WORLD.w;
+    c.y=(c.y-v.y*pull+WORLD.h)%WORLD.h;
+    if(v.d-pull>p.radius+c.r*.5)return;
+  }
+  // Let the normal hunt settlement grant DNA, biomass and a single respawn.
+  c.health=0;p.huntRest=2.4;p.biteCd=.58;
+  burst(c.x,c.y,tipHit?'#96ffda':'#ffdb89');
+}
+function drawHunt(p,r,preview=false){
+  const h=huntPose(p,huntingTraits());
+  if(!h.neck&&!h.cup)return;
+  const t=state.survival;
+  ctx.save();ctx.translate(viewW/2,viewH/2);ctx.rotate(preview?0:p.angle);
+  ctx.scale(r,r);ctx.lineCap='round';
+  if(!preview&&h.rest>0)ctx.globalAlpha=.32;
+  if(h.cup){
+    const range=preview?1.94:h.range/p.radius;
+    const flow=ctx.createLinearGradient(.7,0,range,0);
+    flow.addColorStop(0,'#ffd98d55');flow.addColorStop(1,'#ffd98d00');
+    ctx.fillStyle=flow;ctx.beginPath();ctx.moveTo(.65,0);ctx.arc(0,0,range,-.63,.63);ctx.fill();
+    for(const side of [-1,1]){
+      ctx.beginPath();ctx.moveTo(.61,side*.54);ctx.quadraticCurveTo(1.03,side*.22,1.34,side*.81);
+      ctx.strokeStyle='#a56032';ctx.lineWidth=.14;ctx.stroke();
+      ctx.strokeStyle='#ffeaad';ctx.lineWidth=.078;ctx.stroke();
+    }
+    ctx.strokeStyle='#ffe6a8';ctx.lineWidth=.035;
+    for(let i=0;i<13;i++){
+      const a=(i-6)*.091,d=range-((t*1.15+i*.382)%1)*(range-.9);
+      ctx.beginPath();ctx.moveTo(d*Math.cos(a),d*Math.sin(a));
+      ctx.lineTo((d-.15)*Math.cos(a),(d-.15)*Math.sin(a));ctx.stroke();
+    }
+  }
+  if(h.neck){
+    const d=preview?1.98:h.reach/p.radius;
+    ctx.rotate(preview?-.22:h.sweep);
+    const bend=Math.sin(t*6)*.34;
+    ctx.beginPath();ctx.moveTo(.6,0);ctx.bezierCurveTo(d*.57,bend,d*.82,-bend,d,0);
+    for(const [width,color] of [[.215,'#145964'],[.15,'#51c8b6'],[.045,'#d6ffef']]){
+      ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
+    }
+    ctx.fillStyle='#8cffdf';ctx.beginPath();ctx.ellipse(d,0,.205,.157,0,0,TAU);ctx.fill();
+    ctx.fillStyle='#104556';ctx.beginPath();ctx.arc(d+.065,0,.077,0,TAU);ctx.fill();
+  }
+  ctx.restore();
+}
+function huntGuide(){
+  const h=huntingTraits();
+  if(h.neck&&h.cup)return '복합 사냥 · 정면으로 끌어당기고 목 끝으로 잡아요.';
+  if(h.neck)return '라크리마리아형 · 목 끝을 작은 생물에 맞춰요.';
+  if(h.cup)return '버사리아형 · 작은 생물을 입 앞으로 유인하세요.';
+  return '';
+}
+
 function updateCreatures(dt){
   const p=state.player;
+  p.huntRest=Math.max(0,(p.huntRest||0)-dt);
+  const hunt=huntPose(p,huntingTraits());
   creatures.forEach((c,idx)=>{
     c.age+=dt;c.flash=Math.max(0,c.flash-dt);
     let tx=0,ty=0,goalStrength=1;
@@ -796,7 +872,8 @@ function updateCreatures(dt){
       }
     }
 
-    const rr=c.r+p.radius,hit=dist2(c,p)<rr*rr;
+    if(hunt.neck||hunt.cup)huntSmallPrey(p,c,hunt,dt);
+    const rr=c.r+p.radius,hit=c.health>0&&dist2(c,p)<rr*rr;
     if(hit){
       if(hunter&&c.r>p.radius*.86){
         let dmg=(8+c.r*.1)*dt/(1+countPart('membrane')*.32);
@@ -1249,6 +1326,7 @@ function drawPlayer(){
   ctx.restore();
 
   drawOrganism(viewW/2,viewH/2,vr,p.angle,p.slots,p.inside,true,p.feedFlash,null,p.appearance,p.slotMeta,p.stage,p.tissueRoles);
+  drawHunt(p,vr);
   const range=movementStats(p).sense*CAMERA_ZOOM;ctx.strokeStyle='rgba(102,245,231,.07)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(viewW/2,viewH/2,Math.min(range,360),0,TAU);ctx.stroke();
 
   if(countPart('filter')){
@@ -1313,7 +1391,7 @@ function updateStarterGuide(){
     const diet=firstDiets[state.player.freeDiet];
     step.textContent=state.generation;
     title.textContent=stageLabel()+' · 성장 '+grow+'%';
-    textEl.textContent=diet?diet[1]:'먹이를 모아 다음 세대를 준비하세요.';
+    textEl.textContent=huntGuide()||(diet?diet[1]:'먹이를 모아 다음 세대를 준비하세요.');
     hint.textContent=state.player.stage==='unicellular'?'군체 목표 · 세포 접착, 세포간 신호, 세포 분화를 모으세요.':'조직 탭에서 세포마다 역할을 정해 보세요.';
   }else if(!canReproduce()){
     step.textContent='2';title.textContent='먹으면서 성장하세요 · '+grow+'%';
@@ -1520,6 +1598,7 @@ function renderEditor(){
     }
   });
   renderSlots();drawEditorPreview();updateTraitSummary();updateScienceCard();syncMorphologyControls();renderTissueEditor();
+  if(!selectedPart)$('placementTip').textContent=huntGuide()||'부품을 선택하면 배치 가능한 위치가 빛나요.';
   const finish=$('finishEvolutionBtn');if(finish){
     if(state.player.stage==='unicellular'&&colonyReady())finish.textContent='군체 생물로 진화하기';
     else if(state.player.stage==='colony'&&multicellularReady())finish.textContent='초기 다세포로 진화하기';
@@ -1591,13 +1670,18 @@ function slotClick(i){
 }
 function updateScienceCard(part){
   const box=$('scienceCard');
-  if(!part){box.innerHTML='<span class="kicker">과학 노트</span><b>부품을 골라 보세요</b><p>기관마다 실제 생물에서 하는 일이 달라요.</p>';return}
+  if(!part){
+    const guide=huntGuide();
+    const recipes='포식 입 + 감각 탭의 촉각섬모 → 목 사냥<br>여과기관 + 이동 탭의 섬모 → 흡입 사냥';
+    box.innerHTML='<span class="kicker">사냥 조합 · 게임 속 진화</span><b>'+(guide||'두 기관을 달면 자동으로 사냥해요')+'</b><p>'+recipes+'</p>';
+    return;
+  }
   box.innerHTML='<span class="kicker">과학 노트</span><b>'+part.icon+' '+part.name+'</b><p>'+part.science+'</p>';
 }
 function drawEditorPreview(){
   const c=$('editorCanvas'),g=c.getContext('2d'),w=c.width,h=c.height;g.clearRect(0,0,w,h);
   const bg=g.createRadialGradient(w/2,h/2,10,w/2,h/2,w*.48);bg.addColorStop(0,'rgba(71,196,190,.12)');bg.addColorStop(1,'rgba(6,24,31,0)');g.fillStyle=bg;g.fillRect(0,0,w,h);
-  const oldCtx=ctx,oldW=viewW,oldH=viewH;ctx=g;viewW=w;viewH=h;ensureMorphology();const previewStage=state.player.stage==='colony'&&specializedTissueCount()>0?'multicellular':state.player.stage;drawOrganism(w/2,h/2,105,0,state.player.slots,state.player.inside,true,0,null,state.player.appearance,state.player.slotMeta,previewStage,state.player.tissueRoles);ctx=oldCtx;viewW=oldW;viewH=oldH;
+  const oldCtx=ctx,oldW=viewW,oldH=viewH;ctx=g;viewW=w;viewH=h;ensureMorphology();const previewStage=state.player.stage==='colony'&&specializedTissueCount()>0?'multicellular':state.player.stage;drawOrganism(w/2,h/2,105,0,state.player.slots,state.player.inside,true,0,null,state.player.appearance,state.player.slotMeta,previewStage,state.player.tissueRoles);drawHunt(state.player,105,true);ctx=oldCtx;viewW=oldW;viewH=oldH;
 }
 function updateTraitSummary(){
   const s=movementStats(state.player);$('traitSpeed').textContent=(s.speed/76).toFixed(1)+'×';$('traitTurn').textContent=(s.turn/2.35).toFixed(1)+'×';$('traitSense').textContent=(s.sense/110).toFixed(1)+'×';$('traitArmor').textContent=s.armor.toFixed(1)+'×';
