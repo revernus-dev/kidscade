@@ -17,6 +17,13 @@
 #review{margin:10px auto;font-size:14px}
 @media(max-width:500px){.frogTools button{font-size:12px;padding:4px 8px}#spell{gap:1px}}
 @media(max-height:480px){.frogTools{position:absolute;left:10px;bottom:8px}.tip{display:none}}
+.tip{background:#103f42ed;color:#e1fff8;border:2px solid #92dec3;text-align:left;border-radius:18px 18px 18px 4px;opacity:1;padding:10px 13px}
+.tip b,.tip span{display:block}.tip b{font-size:15px;color:#fff09b;margin-bottom:4px}.tip span{font-size:12px}
+.dpad{gap:7px;padding-bottom:6px}
+.dpad button{background:linear-gradient(145deg,#237365,#115143);border:2px solid #b5efa5;border-radius:50% 50% 45% 45%;box-shadow:0 5px #0a392f,0 8px 10px #123e3633;touch-action:none}
+.dpad button.up{color:#154633;background:linear-gradient(#dcfc88,#89df65);border-color:#f9ffd6}
+.dpad button.pressed,.dpad button:active{transform:translateY(4px);box-shadow:0 1px #0a392f;filter:brightness(1.23)}
+@media(max-width:390px){.tip{padding:7px}.tip span{font-size:11px}.tip b{font-size:13px}}
 </style>
 </head>
 <body>
@@ -27,9 +34,9 @@
       <div class="statbox"><div>거리 <b id="distance">0m</b></div><div>단어 <span id="words">0</span> · 콤보 <span id="combo">0</span></div><div class="hearts" id="hearts">❤️❤️❤️</div><div>BEST <span id="best">0</span>m</div></div>
     </div>
     <div class="bottom">
-      <div class="tip" id="tip">글자 앞 풀밭에서 천천히 골라요.</div>
+      <div class="tip" id="tip"><b id="zone">민들레 들판</b><span id="trail">세 칸 앞에 글자</span></div>
       <div class="dpad">
-        <button class="up" data-move="0,1">▲</button><button class="left" data-move="-1,0">◀</button><button class="down" data-move="0,-1">▼</button><button class="right" data-move="1,0">▶</button>
+        <button aria-label="앞으로" class="up" data-move="0,1">▲</button><button aria-label="왼쪽" class="left" data-move="-1,0">◀</button><button aria-label="뒤로" class="down" data-move="0,-1">▼</button><button aria-label="오른쪽" class="right" data-move="1,0">▶</button>
       </div>
     </div>
   </div>
@@ -49,6 +56,6 @@
 <script src="../../audio-manager.js?v=20260917-1"></script>
 <!-- spelling-frog-log-fix.js is loaded after the local runtime by spelling-frog-loader.js -->
 <script type="importmap">{"imports":{"three":"../../assets/vendor/three-r160/three.module.js","three/addons/":"../../assets/vendor/three-r160/addons/"}}</script>
-<script type="module" src="spelling-frog-loader.js?v=20270101-1"></script>
+<script type="module" src="spelling-frog-loader.js?v=20270101-2"></script>
 </body>
 </html>

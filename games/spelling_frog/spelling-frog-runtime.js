@@ -513,8 +513,35 @@ function createFrog(){frog=new THREE.Group();frogVisual=spriteAsset(VIS.frogFall
 function clearWorld(){for(const t of trains)if(t.mesh)scene.remove(t.mesh);for(const r of world.values())scene.remove(r.group);world.clear();vehicles=[];logs=[];trains=[];flies=[];letterRows.clear();hideStork();clearImpactParticles()}
 function makeBase(row,color,h=.12){const g=box(WORLD_WIDTH,h,TILE,color);g.position.set(0,-h/2,zFor(row));return g}
 function addEdgeWalls(group,row,type){if(type!=='grass'&&type!=='letter')return;for(const side of[-1,1]){const wall=box(.22,.46,TILE*.98,type==='letter'?0xc8ab57:0x56735c);wall.position.set(side*(PLAY_HALF+.72),.23,zFor(row));group.add(wall);const cap=box(.34,.58,.34,0x445d4d);cap.position.set(side*(PLAY_HALF+.72),.29,zFor(row));group.add(cap)}}
+const zones=[
+  {name:'민들레 들판',grass:0x86cf69,tree:'treeDefault'},
+  {name:'솔바람 숲',grass:0x48ae86,tree:'treePine'},
+  {name:'노을 마을',grass:0xd6b968,tree:'treeOak'}
+];
+function zoneAt(row){return zones[Math.floor(row/15)%zones.length]}
+function edgeHouse(group,x,z){
+  const part=(w,h,d,c,y,offset=0)=>{
+    const m=box(w,h,d,c);m.position.set(x,y,z+offset);group.add(m);
+  };
+  part(1.9,1.45,1.55,0xffedc3,.72);
+  part(2.18,.35,1.82,0xaa493a,1.55);
+  part(1.7,.38,1.35,0xd06340,1.88);
+  part(.54,.95,.08,0x285a73,.46,.79);
+}
+function decorateBank(group,row,type){
+  if(type!=='grass'||row%3!==2)return;
+  for(const sign of [-1,1]){
+    const x=sign*(PLAY_HALF+1.9),z=zFor(row);
+    if(zoneAt(row)===zones[2])edgeHouse(group,x,z);
+    else if(zoneAt(row)===zones[1])createTree(group,sign<0?-1.5:COLS+.5,row);
+    else for(let j=-1;j<=1;j++){
+      const bloom=box(.21,.18,.21,j===0?0xffbd32:0xfff2ce);
+      bloom.position.set(x+j*.38,.16,z+j*.15);group.add(bloom);
+    }
+  }
+}
 function decorateOuterRow(group,row,type){if(type!=='grass'&&type!=='letter')return;if(row%2!==0)return;for(const side of[-1,1]){for(const step of[3.1,6.2]){const col=side<0?-step:COLS-1+step;if(Math.random()<.78)createTree(group,col,row);else createRock(group,col,row)}}}
-function createTree(group,col,row){const key=choice(['treeDefault','treeOak','treePine']),tree=cloneModel(key,rand(1.28,1.7),'height');if(tree){tree.position.set(xFor(col),.01,zFor(row));tree.rotation.y=rand(0,Math.PI*2);group.add(tree)}else{const fallback=box(.5,1.1,.5,0x4f9d62);fallback.position.set(xFor(col),.55,zFor(row));group.add(fallback)}}
+function createTree(group,col,row){const key=zoneAt(row).tree,tree=cloneModel(key,rand(1.28,1.7),'height');if(tree){tree.position.set(xFor(col),.01,zFor(row));tree.rotation.y=rand(0,Math.PI*2);group.add(tree)}else{const fallback=box(.5,1.1,.5,0x4f9d62);fallback.position.set(xFor(col),.55,zFor(row));group.add(fallback)}}
 function createRock(group,col,row){const rock=cloneModel(Math.random()<.5?'rockA':'rockB',rand(.42,.6));if(rock){rock.position.set(xFor(col),.02,zFor(row));rock.rotation.y=rand(0,Math.PI*2);group.add(rock)}else{const fallback=box(.55,.28,.5,0x89959a);fallback.position.set(xFor(col),.14,zFor(row));group.add(fallback)}}
 function addRoadSurface(group,row){for(let c=-8;c<COLS+8;c++){const road=cloneModel('road',TILE*1.04);if(road){road.rotation.y=Math.PI/2;road.position.set(xFor(c),.015,zFor(row));group.add(road)}}}
 function addRailSurface(group,row){for(const x of[-13.5,-9,-4.5,0,4.5,9,13.5]){const rail=cloneModel('rail',4.65);if(rail){rail.rotation.y=Math.PI/2;rail.position.set(x,.025,zFor(row));group.add(rail)}}}
@@ -523,7 +550,7 @@ function addVehicleGlass(group,w,dir){const glass=box(Math.max(.38,w*.34),.22,.6
 function createRow(row,type){
  const group=new THREE.Group();scene.add(group);const data={row,type,group,blocked:new Set(),objects:[],prepared:false};world.set(row,data);
  if(type==='grass'){
-   group.add(makeBase(row,0x67c979));
+   group.add(makeBase(row,zoneAt(row).grass));
    if(row>1&&(row+1)%LETTER_GAP!==0){const reserved=new Set(choiceCols()),candidates=[];for(let c=0;c<COLS;c++)if(!reserved.has(c))candidates.push(c);const n=Math.min(Math.floor(rand(1,4)),candidates.length);for(let i=0;i<n;i++){const pick=Math.floor(Math.random()*candidates.length),c=candidates.splice(pick,1)[0];data.blocked.add(c);if(Math.random()<.72)createTree(group,c,row);else createRock(group,c,row)}}
  }
  if(type==='road'){
@@ -543,7 +570,7 @@ function createRow(row,type){
    const signal=box(.16,1.02,.16,0x414b50);signal.position.set(xFor(-.8),.51,zFor(row));group.add(signal);const lamp=box(.26,.26,.18,0x34c759);lamp.position.set(xFor(-.8),1.08,zFor(row));group.add(lamp);data.signal=lamp;trains.push({row,group:null,mesh:null,phase:rand(0,7.5),speed:.13*cfg.train,dir:Math.random()<.5?1:-1,signal:lamp,armed:true})
  }
  if(type==='letter'){group.add(makeBase(row,0xe9c95f,.12));for(let c=0;c<COLS;c++){const tile=box(TILE*.91,.065,TILE*.86,c%2?0xffefb5:0xfff5cf);tile.position.set(xFor(c),.04,zFor(row));group.add(tile)}data.letterTiles=[]}
- addEdgeWalls(group,row,type);decorateOuterRow(group,row,type);
+ addEdgeWalls(group,row,type);decorateOuterRow(group,row,type);decorateBank(group,row,type);
  return data
 }
 function laneType(row){if(row<=1)return'grass';if(row%LETTER_GAP===0)return'letter';if((row+1)%LETTER_GAP===0)return'grass';const prev=world.get(row-1)?.type;const r=Math.random();if(prev==='river'&&Math.random()<.52)return'river';if(prev==='road'&&Math.random()<.35)return'road';if(r<.38)return'road';if(r<.60)return'grass';if(r<.82)return'river';return'rail'}
@@ -573,11 +600,13 @@ function prepareLetterRow(row){
 }
 function dataBlockLetter(d,cols){d.blocked=new Set();for(let c=0;c<COLS;c++)if(!cols.includes(c))d.blocked.add(c)}
 async function setupGame(){
-  retryWords=[...missed.values()];missed.clear();current=null;hopping=false;
-  const startBtn=$('startBtn');if(startBtn){startBtn.disabled=true;startBtn.textContent='3D 세상 준비 중…'}await prime3DAssets();cfg=MODES[mode];setFrogState('idle');hideStork();clearImpactParticles();impactShake=0;clearWorld();vehicles=[];logs=[];trains=[];flies=[];frogRow=0;frogCol=4;maxRow=0;checkpoint={row:0,col:4};lives=cfg.lives;score=0;wordsDone=0;combo=0;bestCombo=0;idle=0;deathLock=false;landingFrom=null;rowCounter=1;frog.position.set(xFor(4),.12,zFor(0));frog.rotation.y=0;frog.scale.set(1,1,1);createRow(0,'grass');ensureRows(34);chooseWord();running=true;lastTime=performance.now();startBgm();$('startOverlay').classList.add('hidden');$('gameOver').classList.add('hidden');if(startBtn){startBtn.disabled=false;startBtn.textContent='길 건너기 시작!'}updateUI();}
+  retryWords=[...missed.values()];missed.clear();current=null;hopping=false;upcoming=null;settleTime=0;
+  const startBtn=$('startBtn');if(startBtn){startBtn.disabled=true;startBtn.textContent='3D 세상 준비 중…'}await prime3DAssets();cfg=MODES[mode];setFrogState('idle');hideStork();clearImpactParticles();impactShake=0;clearWorld();vehicles=[];logs=[];trains=[];flies=[];frogRow=0;frogCol=4;maxRow=0;checkpoint={row:0,col:4};lives=cfg.lives;score=0;wordsDone=0;combo=0;bestCombo=0;idle=0;deathLock=false;landingFrom=null;rowCounter=1;frog.position.set(xFor(4),.12,zFor(0));frog.rotation.set(0,0,0);frog.scale.set(1,1,1);createRow(0,'grass');ensureRows(34);chooseWord();running=true;lastTime=performance.now();startBgm();$('startOverlay').classList.add('hidden');$('gameOver').classList.add('hidden');if(startBtn){startBtn.disabled=false;startBtn.textContent='길 건너기 시작!'}updateUI();}
 function updateUI(){
   if(!current)return;
   ui.meaning.textContent=current.meaning;
+  $('zone').textContent=zoneAt(frogRow).name;
+  $('trail').textContent=(frogRow+1)%LETTER_GAP===0?'안전한 풀밭 · 좌우로 골라요':(LETTER_GAP-frogRow%LETTER_GAP)+'칸 앞에 글자';
   ui.spell.innerHTML=[...current.word].map((ch,i)=>{
     const cls=i<letterIndex?'done':i===letterIndex?'next':'wait';
     return '<span class="'+cls+'">'+(visibleLetter(i)?ch:'_')+'</span>';
@@ -587,7 +616,24 @@ function updateUI(){
   ui.distance.textContent=(maxRow*5)+'m';ui.words.textContent=wordsDone;ui.combo.textContent=combo;ui.hearts.textContent='❤️'.repeat(lives)+'♡'.repeat(Math.max(0,cfg.lives-lives));ui.best.textContent=localStorage.getItem('spellingFrogHighScore')||0;ui.meta.textContent=cfg.label+' · '+(letterIndex+1)+' / '+current.word.length+'번째 글자';}
 let toastTimer;function toast(t){ui.toast.textContent=t;ui.toast.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>ui.toast.classList.remove('on'),950)}
 function canMoveTo(row,col){if(col<0||col>=COLS||row<0)return false;ensureRows(row+28);const d=world.get(row);if(!d)return false;if(d.type==='letter'){prepareLetterRow(row)}return !d.blocked.has(col)}
-function move(dx,dz){if(!running||hopping||deathLock)return;idle=0;hideStork();const nr=frogRow+dz,nc=frogCol+dx;if(!canMoveTo(nr,nc)){sound('bad');toast('🌳 길이 막혔어요!');return}const fromRow=frogRow,fromCol=frogCol;hopFrom={x:frog.position.x,z:frog.position.z};hopTo={x:xFor(nc),z:zFor(nr)};frogRow=nr;frogCol=nc;hopping=true;hopT=0;setFrogState('leap');sound('hop');frog.rotation.y=dx<0?Math.PI/2:dx>0?-Math.PI/2:dz<0?Math.PI:0;if(dz>0&&frogRow>maxRow){maxRow=frogRow;score+=5;localStorage.setItem('spellingFrogHighScore',Math.max(Number(localStorage.getItem('spellingFrogHighScore')||0),maxRow*5));pruneWorld();}landingFrom={row:fromRow,col:fromCol};updateUI()}
+let upcoming=null,settleTime=0;
+function bufferAllowed(row,phase){
+  return phase>=.58&&row%LETTER_GAP===1;
+}
+function move(dx,dz){
+  if(!running||deathLock)return;
+  if(hopping){
+    // Do not rush through a choice, bounce or checkpoint.
+    if(landingFrom&&bufferAllowed(frogRow,hopT))upcoming=[dx,dz];
+    return;
+  }
+  upcoming=null;settleTime=0;
+  const button=document.querySelector('[data-move="'+dx+','+dz+'"]');
+  if(button){
+    button.classList.add('pressed');
+    setTimeout(()=>button.classList.remove('pressed'),120);
+  }
+  idle=0;hideStork();const nr=frogRow+dz,nc=frogCol+dx;if(!canMoveTo(nr,nc)){sound('bad');toast('🌳 길이 막혔어요!');return}const fromRow=frogRow,fromCol=frogCol;hopFrom={x:frog.position.x,z:frog.position.z};hopTo={x:xFor(nc),z:zFor(nr)};frogRow=nr;frogCol=nc;hopping=true;hopT=0;setFrogState('leap');sound('hop');frog.rotation.y=dx<0?Math.PI/2:dx>0?-Math.PI/2:dz<0?Math.PI:0;if(dz>0&&frogRow>maxRow){maxRow=frogRow;score+=5;localStorage.setItem('spellingFrogHighScore',Math.max(Number(localStorage.getItem('spellingFrogHighScore')||0),maxRow*5));pruneWorld();}landingFrom={row:fromRow,col:fromCol};updateUI()}
 function afterLand(oldRow,oldCol){if(deathLock||!running)return;const d=world.get(frogRow);if(d?.type==='letter'&&frogRow>checkpoint.row){prepareLetterRow(frogRow);const cols=choiceCols();if(cols.includes(frogCol)){const idx=cols.indexOf(frogCol),pad=d.letterTiles[idx*2],letter=pad?.userData?.letter;if(letter===targetLetter()){pad.material.color.setHex(0x58d68b);pad.scale.set(1.12,1,1.12);sound('good');hintShown=false;letterIndex++;score+=60+combo*8;checkpoint={row:frogRow,col:frogCol};toast('✨ '+letter+' 정답!');if(letterIndex>=current.word.length){completeWord()}else{refreshFutureLetters();prepareUpcomingLetterRow()}}else{pad.material.color.setHex(0xef7a73);pad.scale.set(1.08,1,1.08);sound('bad');missed.set(current.word,current);hintShown=true;combo=0;updateUI();score=Math.max(0,score-10);toast('💡 '+letter+' 말고 '+targetLetter()+'!');const oldType=world.get(oldRow)?.type;const safe=(oldType==='grass'||oldType==='letter')?{row:oldRow,col:oldCol}:checkpoint;bounceTo(safe.row,safe.col);return}}}
 if(d?.type==='river'&&!isOnLog(frogRow,frog.position.x)){loseLife('💦 물에 풍덩!',0,'water');return}collectFly();updateUI()}
 function bounceTo(r,c){frogRow=r;frogCol=c;hopFrom={x:frog.position.x,z:frog.position.z};hopTo={x:xFor(c),z:zFor(r)};hopping=true;hopT=0}
@@ -597,7 +643,7 @@ function collectFly(){for(const f of flies){if(!f.taken&&f.row===frogRow&&Math.a
 function clearImpactParticles(){for(const p of impactParticles)scene.remove(p.mesh);impactParticles=[]}
 function triggerImpact(kind='hit',pushX=0){impactShake=kind==='train'?1.25:kind==='car'?.82:kind==='stork'?.95:.65;const color=kind==='water'?0x78e4ff:kind==='train'?0xff5c5c:kind==='stork'?0xf7f0cf:0xffbd5a;for(let i=0;i<12;i++){const m=box(rand(.07,.14),rand(.07,.16),rand(.07,.14),color);m.position.set(frog.position.x+rand(-.18,.18),frog.position.y+.45+rand(0,.35),frog.position.z+rand(-.18,.18));scene.add(m);impactParticles.push({mesh:m,vel:new THREE.Vector3(rand(-1.7,1.7)+pushX*2,rand(1.5,3.6),rand(-1.5,1.5)),life:rand(.35,.65)})}if(ui.flash){ui.flash.style.setProperty('--impact',kind==='water'?'#6ee5ff':kind==='train'?'#ff4b4b':kind==='stork'?'#fff3b0':'#ffb84f');ui.flash.classList.remove('on');void ui.flash.offsetWidth;ui.flash.classList.add('on')}}
 function updateImpactFX(dt){for(let i=impactParticles.length-1;i>=0;i--){const p=impactParticles[i];p.life-=dt;p.vel.y-=7.2*dt;p.mesh.position.addScaledVector(p.vel,dt);p.mesh.rotation.x+=dt*8;p.mesh.rotation.z+=dt*7;p.mesh.scale.multiplyScalar(.97);if(p.life<=0){scene.remove(p.mesh);impactParticles.splice(i,1)}}impactShake=Math.max(0,impactShake-dt*2.7)}
-function loseLife(reason,pushX=0,kind='hit'){if(deathLock||!running)return;deathLock=true;hideStork();setFrogState('hit');sound('hit');triggerImpact(kind,pushX);lives--;combo=0;toast(reason);hopping=false;frog.position.x+=pushX*.34;frog.position.y=.36;frog.rotation.z=-pushX*.34+rand(-.16,.16);frog.scale.set(1.24,.7,1.24);setTimeout(()=>{if(lives<=0){setFrogState('dead');finish();return}frogRow=checkpoint.row;frogCol=checkpoint.col;frog.position.set(xFor(frogCol),.12,zFor(frogRow));frog.rotation.x=0;frog.rotation.z=0;frog.scale.set(1,1,1);setFrogState('idle');idle=0;deathLock=false;updateUI()},780);updateUI()}
+function loseLife(reason,pushX=0,kind='hit'){if(deathLock||!running)return;deathLock=true;upcoming=null;settleTime=0;hideStork();setFrogState('hit');sound('hit');triggerImpact(kind,pushX);lives--;combo=0;toast(reason);hopping=false;frog.position.x+=pushX*.34;frog.position.y=.36;frog.rotation.z=-pushX*.34+rand(-.16,.16);frog.scale.set(1.24,.7,1.24);setTimeout(()=>{if(lives<=0){setFrogState('dead');finish();return}frogRow=checkpoint.row;frogCol=checkpoint.col;frog.position.set(xFor(frogCol),.12,zFor(frogRow));frog.rotation.x=0;frog.rotation.z=0;frog.scale.set(1,1,1);setFrogState('idle');idle=0;deathLock=false;updateUI()},780);updateUI()}
 function finish(){running=false;renderReview();stopBgm();deathLock=false;if(lives<=0)setFrogState('dead');$('rDistance').textContent=(maxRow*5)+'m';$('rWords').textContent=wordsDone;$('rCombo').textContent=bestCombo;$('resultMsg').textContent='총 '+score.toLocaleString()+'점 · '+WORDS.length.toLocaleString()+'개 단어 중 '+wordsDone+'개를 완성했어요.';$('gameOver').classList.remove('hidden')}
 function spawnFly(row){const d=world.get(row);if(!d||Math.random()>.18||d.type==='river'||d.type==='rail'||d.type==='letter')return;const c=Math.floor(rand(0,COLS));if(d.blocked.has(c))return;const mesh=new THREE.Group();const body=box(.18,.14,.18,0xffd93d);body.position.y=.5;mesh.add(body);for(const s of[-1,1]){const wing=box(.18,.04,.12,0xffffff);wing.position.set(s*.16,.58,0);mesh.add(wing)}mesh.position.set(xFor(c),0,zFor(row));d.group.add(mesh);flies.push({mesh,row,col:c,taken:false,phase:rand(0,6)})}
 function animateObjects(dt,time){for(const v of vehicles){v.mesh.position.x+=v.speed*dt*60;if(v.mesh.position.x>v.wrap/2)v.mesh.position.x=-v.wrap/2;if(v.mesh.position.x<-v.wrap/2)v.mesh.position.x=v.wrap/2;if(running&&!deathLock&&v.row===frogRow&&Math.abs(v.mesh.position.x-frog.position.x)<v.width/2+.38)loseLife('🚗 차에 부딪혔어요!',Math.sign(v.speed),'car')}
@@ -605,13 +651,24 @@ for(const l of logs){l.mesh.position.x+=l.speed*dt*60;if(l.mesh.position.x>l.wra
 for(const t of trains){t.phase+=dt;const cycle=10.2,ph=t.phase%cycle;if(ph<4.1)t.armed=true;const warning=t.armed&&ph>4.8&&ph<6.35;t.signal.material.color.setHex(warning?0xff3131:0x35c759);if(t.armed&&ph>=6.35&&!t.mesh){const tr=new THREE.Group(),loco=cloneModel(Math.random()<.5?'trainLoco':'trainCity',3.4),carriageA=cloneModel('trainCarriage',3.05),carriageB=cloneModel('trainCarriage',3.05);if(loco){loco.position.z=0;tr.add(loco)}else{const fallback=box(3.4,.9,.85,0xd44545);fallback.position.y=.5;tr.add(fallback)}if(carriageA){carriageA.position.z=-3.25;tr.add(carriageA)}if(carriageB){carriageB.position.z=-6.35;tr.add(carriageB)}tr.rotation.y=t.dir>0?Math.PI/2:-Math.PI/2;tr.position.set(t.dir>0?-TRAIN_LIMIT:TRAIN_LIMIT,0,zFor(t.row));scene.add(tr);t.mesh=tr;t.armed=false}if(t.mesh){t.mesh.position.x+=t.speed*t.dir*dt*60;if(running&&!deathLock&&t.row===frogRow&&Math.abs(t.mesh.position.x-frog.position.x)<5.3)loseLife('🚆 기차가 덮쳤어요!',t.dir,'train');const gone=t.dir>0?t.mesh.position.x>TRAIN_LIMIT:t.mesh.position.x<-TRAIN_LIMIT;if(gone){scene.remove(t.mesh);t.mesh=null}}}
 for(const f of flies){if(!f.taken){f.mesh.position.y=.09+Math.sin(time*3+f.phase)*.08;f.mesh.rotation.y+=dt*2.4}}
 if(running&&!deathLock&&world.get(frogRow)?.type==='river'&&!hopping&&!isOnLog(frogRow,frog.position.x))loseLife('💦 통나무를 놓쳤어요!',0,'water')}
-function animate(){requestAnimationFrame(animate);if(!clock)clock=new THREE.Clock();const dt=Math.min(.04,clock.getDelta()),time=performance.now()/1000;if(frogMixer)frogMixer.update(dt);if(hopping){hopT+=dt/0.24;const t=Math.min(1,hopT),e=1-Math.pow(1-t,3);frog.position.x=THREE.MathUtils.lerp(hopFrom.x,hopTo.x,e);frog.position.z=THREE.MathUtils.lerp(hopFrom.z,hopTo.z,e);frog.position.y=.12+Math.sin(Math.PI*t)*.62;const sq=Math.sin(Math.PI*t);frog.scale.set(1-.08*sq,1+.18*sq,1-.08*sq);if(t>=1){hopping=false;frog.position.set(hopTo.x,.12,hopTo.z);frog.scale.set(1,1,1);setFrogState('idle');const landed=landingFrom;landingFrom=null;if(landed&&running&&!deathLock)afterLand(landed.row,landed.col)}}shadowDisc.position.set(frog.position.x,.025,frog.position.z);shadowDisc.scale.setScalar(1-clamp((frog.position.y-.12)*.35,0,.25));animateObjects(dt,time);updateImpactFX(dt);if(running&&!deathLock){if((frogRow+1)%LETTER_GAP===0)idle=0;else idle+=dt;updateStorkThreat(dt,time);if(idle>10.3){hideStork();loseLife('🪽 황새가 덮쳤어요!',0,'stork');idle=0}}else hideStork();const mobile=innerWidth<650,frogZ=frog?.position?.z??zFor(frogRow),lead=mobile?TILE*1.55:TILE*2.15,lookZ=running?frogZ-lead:zFor(Math.max(3,maxRow+2)),focusX=mobile?(frog?.position?.x||0)*.55:0;const desired=new THREE.Vector3((mobile?5.9:6.7)+focusX,mobile?13.2:11.8,lookZ+(mobile?9.0:9.2));if(impactShake>0){const s=impactShake*.28;desired.x+=rand(-s,s);desired.y+=rand(-s,s);desired.z+=rand(-s,s)}camera.position.lerp(desired,impactShake>0?.22:(mobile?.09:.055));const look=new THREE.Vector3(focusX,0,lookZ-(mobile?1.35:2.7));camera.lookAt(look);renderer.render(scene,camera)}
+function settleHop(dt){
+  if(settleTime<=0||deathLock||hopping)return;
+  settleTime=Math.max(0,settleTime-dt);
+  const q=Math.sin(Math.PI*settleTime/.14);
+  frog.scale.set(1+.09*q,1-.15*q,1+.09*q);
+}
+function animate(){requestAnimationFrame(animate);if(!clock)clock=new THREE.Clock();const dt=Math.min(.04,clock.getDelta()),time=performance.now()/1000;if(frogMixer)frogMixer.update(dt);settleHop(dt);if(hopping){hopT+=dt/0.24;const t=Math.min(1,hopT),e=t*t*(3-2*t);frog.position.x=THREE.MathUtils.lerp(hopFrom.x,hopTo.x,e);frog.position.z=THREE.MathUtils.lerp(hopFrom.z,hopTo.z,e);frog.position.y=.12+Math.sin(Math.PI*t)*.62;const sq=Math.sin(Math.PI*t)-Math.max(0,1-t*6)*.75;frog.scale.set(1-.08*sq,1+.18*sq,1-.08*sq);if(t>=1){hopping=false;frog.position.set(hopTo.x,.12,hopTo.z);frog.scale.set(1,1,1);setFrogState('idle');const landed=landingFrom;landingFrom=null;if(landed&&running&&!deathLock){
+  settleTime=.14;
+  afterLand(landed.row,landed.col);
+  const next=upcoming;upcoming=null;
+  if(next&&!deathLock&&!hopping)move(...next);
+}}}shadowDisc.position.set(frog.position.x,.025,frog.position.z);shadowDisc.scale.setScalar(1-clamp((frog.position.y-.12)*.35,0,.25));animateObjects(dt,time);updateImpactFX(dt);if(running&&!deathLock){if((frogRow+1)%LETTER_GAP===0)idle=0;else idle+=dt;updateStorkThreat(dt,time);if(idle>10.3){hideStork();loseLife('🪽 황새가 덮쳤어요!',0,'stork');idle=0}}else hideStork();const mobile=innerWidth<650,frogZ=frog?.position?.z??zFor(frogRow),lead=mobile?TILE*1.55:TILE*2.15,lookZ=running?frogZ-lead:zFor(Math.max(3,maxRow+2)),focusX=mobile?(frog?.position?.x||0)*.55:0;const desired=new THREE.Vector3((mobile?5.9:6.7)+focusX,mobile?13.2:11.8,lookZ+(mobile?9.0:9.2));if(impactShake>0){const s=impactShake*.28;desired.x+=rand(-s,s);desired.y+=rand(-s,s);desired.z+=rand(-s,s)}camera.position.lerp(desired,impactShake>0?.22:(mobile?.09:.055));const look=new THREE.Vector3(focusX,0,lookZ-(mobile?1.35:2.7));camera.lookAt(look);renderer.render(scene,camera)}
 function bind(){
   $('listen').onclick=()=>{if(running)pronounce(current.word)};
   $('reveal').onclick=()=>{
     if(!running||visibleLetter(letterIndex))return;
     hintShown=true;missed.set(current.word,current);updateUI();
   };
-  document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{document.querySelectorAll('.mode').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');mode=b.dataset.mode});$('startBtn').onclick=setupGame;$('retryBtn').onclick=setupGame;document.querySelectorAll('[data-move]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const [x,z]=b.dataset.move.split(',').map(Number);move(x,z)}));addEventListener('keydown',e=>{const k=e.key.toLowerCase(),m={arrowup:[0,1],w:[0,1],arrowdown:[0,-1],s:[0,-1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]}[k];if(m){e.preventDefault();move(...m)}});renderer.domElement.addEventListener('pointerdown',e=>{touchStart={x:e.clientX,y:e.clientY}});renderer.domElement.addEventListener('pointerup',e=>{if(!touchStart)return;const dx=e.clientX-touchStart.x,dy=e.clientY-touchStart.y;touchStart=null;if(Math.hypot(dx,dy)<26)return;if(Math.abs(dx)>Math.abs(dy))move(dx>0?1:-1,0);else move(0,dy<0?1:-1)})}
+  document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{document.querySelectorAll('.mode').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');mode=b.dataset.mode});$('startBtn').onclick=setupGame;$('retryBtn').onclick=setupGame;document.querySelectorAll('[data-move]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const [x,z]=b.dataset.move.split(',').map(Number);move(x,z)}));addEventListener('keydown',e=>{const k=e.key.toLowerCase(),m={arrowup:[0,1],w:[0,1],arrowdown:[0,-1],s:[0,-1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]}[k];if(m&&running){e.preventDefault();if(!e.repeat||(!hopping&&(frogRow+1)%LETTER_GAP!==0))move(...m)}});renderer.domElement.addEventListener('pointerdown',e=>{touchStart={x:e.clientX,y:e.clientY}});renderer.domElement.addEventListener('pointerup',e=>{if(!touchStart)return;const dx=e.clientX-touchStart.x,dy=e.clientY-touchStart.y;touchStart=null;if(Math.hypot(dx,dy)<26)return;if(Math.abs(dx)>Math.abs(dy))move(dx>0?1:-1,0);else move(0,dy<0?1:-1)})}
 function decorateAhead(){for(let r=2;r<34;r++)spawnFly(r)}
 init3D();bind();updateUI();animate();prime3DAssets();

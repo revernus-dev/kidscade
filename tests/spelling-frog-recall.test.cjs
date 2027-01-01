@@ -40,3 +40,17 @@ test('One award per checkpoint even for adjacent identical letters and no life l
   assert.equal(ctx.frogRow,2);assert.equal(ctx.lives,3);assert.ok(ctx.missed.has('APPLE'));
   assert.equal(ctx.combo,0);assert.equal(ctx.hintShown,true);
 });
+test('Districts change every 75 metres and cycle',()=>{
+  const ctx={};
+  vm.runInNewContext(part('const zones=','function edgeHouse'),ctx);
+  assert.deepEqual([0,14,15,30,45].map(r=>ctx.zoneAt(r).name),
+    ['민들레 들판','민들레 들판','솔바람 숲','노을 마을','민들레 들판']);
+});
+test('A late tap can queue one hop but cannot skip the spelling decision',()=>{
+  const ctx={LETTER_GAP:3};
+  vm.runInNewContext(part('function bufferAllowed','function move(dx'),ctx);
+  assert.equal(ctx.bufferAllowed(1,.3),false);
+  assert.equal(ctx.bufferAllowed(1,.8),true);
+  assert.equal(ctx.bufferAllowed(2,.8),false);
+  assert.equal(ctx.bufferAllowed(3,.8),false);
+});
