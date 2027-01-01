@@ -4160,7 +4160,7 @@
       "id": "low_pattern_lock",
       "addedAt": "2026-09-29T11:04:07+09:00",
       "title": "패턴 락",
-      "href": "games/low_pattern_lock/index.html?v=6",
+      "href": "games/low_pattern_lock/index.html?v=7",
       "category": "trivia",
       "age": "low",
       "ages": [
@@ -4168,7 +4168,7 @@
         "high"
       ],
       "icon": "🔐",
-      "description": "여러 비밀 패턴 중 단서에 맞는 모양을 골라 잠금을 풀어요! 카드를 눌러 미리 보고, 힌트로 후보를 좁히고, 친구가 만든 패턴도 맞혀 보세요.",
+      "description": "화살표를 읽고 사라진 선을 기억해 금고를 열어요! 빈칸을 추리해 보물 18개를 모으고 친구에게 비밀 패턴도 내 보세요.",
       "subject": "thinking",
       "genre": "puzzle",
       "difficulty": "medium",
