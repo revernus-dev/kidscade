@@ -18,3 +18,7 @@ node --check /tmp/micro/game.js 및 node diet.cjs 통과. 로컬 Chromium에서 
 ## 플레이어 사냥 조합 · [PR #904](https://github.com/revernus-dev/kidscade/pull/904)
 NPC 사냥 방식을 플레이어 기관 조합으로 확장. game.js에서 포식 입과 촉각섬모, 여과기관과 섬모 조합별 사냥 판정과 Canvas 연출, 조합 안내 및 편집 미리보기 추가. index.html 스크립트 캐시 갱신. 합성 기관은 게임 규칙이며 실제 생물의 진화 경로를 나타내지 않음.
 첫 테스트에서 숨겨진 감각 텍스트를 탭해 시간 초과. 테스트 선택자를 부품 탭으로 제한하고 재실행. node --check /tmp/micro/game.js, node hunt.cjs, node diet.cjs, node pond.cjs 통과. 로컬 Chromium 1024×768에서 DNA와 번식 조건, 먹이 위치를 주입. 두 조합 터치 장착 후 포획마다 1.35 DNA 획득, 소화 중 추가 지급 없음. 기존 첫 식성 네 종류와 NPC 포획 회귀 확인. 실기기, 장기 밸런스, 두 조합 동시 장착은 미검증. 다음에는 실제 도달 시간과 장기 보상량 점검.
+
+## 담수 6종과 관찰 도감 · [PR #904](https://github.com/revernus-dev/kidscade/pull/904)
+요청에 따라 game.js, index.html, style.css에 나팔벌레, 종벌레, 윤충, 아메바, 히드라, 물곰과 10종 도감을 추가. Canvas 재사용. 연못과 습지 40마리 중 18마리만 전용 형태. 화면 안 근접 관찰 시 브라우저 로컬 저장. 도감 열람 중 진행 정지.
+첫 검토에서 종벌레와 나팔벌레 윤곽이 비슷해 종벌레 몸과 자루 모양 수정 및 아메바 섭식 표시. node --check /tmp/micro/game.js, node book.cjs 통과. Chromium에서 플레이어 위치를 주입해 10종 수집, 일시정지, 새로고침 유지, 360/740/1280px 가로 넘침 없음 확인. 모의 접근 시 두 종 수축, 윤충 먹이 거리 40→35.3, 히드라 포획 확인. 1차 node diet.cjs, node hunt.cjs, node pond.cjs 회귀 통과. 실제 기기와 자연 수집 시간, 장기 균형은 미검증. 다음은 수집 속도와 서식지별 조정 검토. API 비용과 운영 DB 변경 없음.
