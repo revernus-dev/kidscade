@@ -17,7 +17,7 @@ function sound(name,rate=1){const pool=audioPools[name];if(!pool)return;const a=
 function clamp(v,a,z){return Math.max(a,Math.min(z,v))}
 function lerp(a,b,t){return a+(b-a)*t}
 
-let mode='cpu',difficulty='normal',target=7,playing=false,paused=false,last=0,acc=0,practice=false,simTime=0,renderDirty=true;
+let mode='cpu',difficulty='normal',cpuStyle='mixed',target=7,playing=false,paused=false,last=0,acc=0,practice=false,simTime=0,renderDirty=true;
 let score=[0,0],serveSide=0,rally=0,bestRally=readBestRally(),hintTimer=0;
 function readBestRally(){try{return Number(localStorage.getItem('seedVolleyBestRally'))||0}catch{return 0}}
 let hitStop=0,matchBest=0;
@@ -186,7 +186,9 @@ function resetEntities(server){
  const cpuServing=(mode==='cpu'||mode==='practice')&&server===1;const serveKey=matchMedia('(pointer: coarse)').matches?'공격':server===0?'S':'↓';serveText.textContent=cpuServing?'파랑 팀 서브 충전':(server===0?'초록 팀':'파랑 팀')+' · '+serveKey+' 꾹 누르고 떼서 서브';serveText.classList.add('show');
 }
 function startGame(){
- mode=document.querySelector('.mode.active[data-mode]')?.dataset.mode||'cpu';difficulty=document.getElementById('difficulty').value;target=Number(document.getElementById('target').value)||7;practice=mode==='practice';practiceStage=0;
+ mode=document.querySelector('.mode.active[data-mode]')?.dataset.mode||'cpu';difficulty=document.getElementById('difficulty').value;
+ cpuStyle=mode==='cpu'?document.getElementById('cpuStyle').value:'mixed';
+ target=Number(document.getElementById('target').value)||7;practice=mode==='practice';practiceStage=0;
  score=[0,0];matchBest=0;cpuState.shotMean=720;cpuState.shotCount=0;cpuState.coverage=0;cpuState.samples=0;playing=true;paused=false;simTime=0;last=performance.now();acc=0;if(mode==='cpu'||mode==='practice')rotateCpuAvatarPreset();refreshTeams();menu.classList.add('hidden');result.classList.add('hidden');pauseLayer.classList.add('hidden');pad2.classList.toggle('hidden',mode!=='2p');app.classList.toggle('solo',mode!=='2p');document.getElementById('pauseBtn').textContent='⏸';
  document.getElementById('matchInfo').textContent=practice?'연습 모드 · 최고 '+bestRally:target+'점 · 2점 차 승리';updateScore();resetEntities(0);showTip(practice?'먼저 좌우로 움직여 공 아래에 자리 잡아 보세요.':'공을 쫓지 말고 먼저 타점으로 이동하세요.',2600);app.focus();
  try{window.KidscadeGame?.start?.({mode,difficulty,target})}catch(_){}
@@ -283,25 +285,21 @@ function resetCpuPoint(){
 const CPU_LEVELS={
  easy:{
    think:.15,err:134,dead:22,behind:18,airTrack:.32,jumpLead:.31,reaction:.34,attackCheck:.13,
-   slideMargin:115,slideBuffer:-.06,shotCooldown:.24,oppPrediction:0,
-   serveMax:.52,serveStyle:'safe',attackStyle:'safe'
+   slideMargin:115,slideBuffer:-.06,shotCooldown:.24,oppPrediction:0
  },
  normal:{
    think:.080,err:54,dead:12,behind:23,airTrack:.62,jumpLead:.48,reaction:.15,attackCheck:.085,
-   slideMargin:175,slideBuffer:.035,shotCooldown:.17,oppPrediction:.20,
-   serveMax:.78,serveStyle:'mixed',attackStyle:'mixed'
+   slideMargin:175,slideBuffer:.035,shotCooldown:.17,oppPrediction:.20
  },
  hard:{
    think:.045,err:18,dead:7,behind:25,airTrack:.82,jumpLead:.54,reaction:.075,attackCheck:.045,
-   slideMargin:225,slideBuffer:.065,shotCooldown:.14,oppPrediction:.55,
-   serveMax:1,serveStyle:'best',attackStyle:'best'
+   slideMargin:225,slideBuffer:.065,shotCooldown:.14,oppPrediction:.55
  },
  boss:{
    // Boss wins by reading the play, not by twitching every physics frame.
    // Self-play showed that hyper-reactive movement jumped/slid too early and became weaker than Hard.
    think:.035,err:4,dead:5,behind:27,airTrack:.88,jumpLead:.52,reaction:.035,attackCheck:.035,
-   slideMargin:215,slideBuffer:.02,shotCooldown:.105,oppPrediction:1,
-   serveMax:1,serveStyle:'predict',attackStyle:'predict'
+   slideMargin:215,slideBuffer:.02,shotCooldown:.105,oppPrediction:1
  }
 };
 // Read the player's defensive position at each new return, never future inputs.
@@ -314,7 +312,22 @@ function homePosition(style){
  if(style==='predict'&&cpuState.shotCount>=2)return 720+clamp((cpuState.shotMean-720)*.48,-68,68);
  return 720;
 }
-function cpuConfig(){return CPU_LEVELS[difficulty]||CPU_LEVELS.normal}
+// Cache all 16 pairs so simulation ticks don't allocate fresh configurations.
+const CPU_STYLES={
+ safe:{serveMax:.52,description:'뒤에서 기다리며 안정적으로 받아 넘겨요.'},
+ mixed:{serveMax:.78,description:'중앙에서 수비하고 공격 방향을 바꿔요.'},
+ best:{serveMax:1,description:'네트에 붙어 빠른 강타와 강서브를 노려요.'},
+ predict:{serveMax:1,description:'내가 자주 서는 위치와 타구 방향을 기억해 빈 곳을 노려요.'}
+};
+const CPU_PAIRS=Object.fromEntries(Object.entries(CPU_LEVELS).map(([level,skills])=>[
+ level,Object.fromEntries(Object.entries(CPU_STYLES).map(([style,plan])=>[
+   style,{...skills,...plan,serveStyle:style,attackStyle:style}
+ ]))
+]));
+function cpuConfig(){
+ const level=CPU_PAIRS[difficulty]||CPU_PAIRS.normal;
+ return level[cpuStyle]||level.mixed;
+}
 
 
 function cpuBallClone(){
@@ -785,7 +798,13 @@ function draw(){if(playing)syncCourt();ctx.drawImage(bg,0,0);ctx.save();if(shake
 function frame(t){requestAnimationFrame(frame);if(!playing||paused){if(renderDirty){draw();renderDirty=false}last=t;return}let delta=Math.min(.033,Math.max(0,(t-last)/1000||0));last=t;acc=Math.min(acc+delta,FIXED*4);let steps=0;while(acc>=FIXED&&steps<4){update(FIXED);acc-=FIXED;steps++}if(steps===4)acc=Math.min(acc,FIXED*.5);draw()}
 requestAnimationFrame(frame);
 
-document.getElementById('modeGrid').addEventListener('click',e=>{const btn=e.target.closest('[data-mode]');if(!btn)return;document.querySelectorAll('.mode[data-mode]').forEach(x=>x.classList.remove('active'));btn.classList.add('active');document.getElementById('difficulty').disabled=btn.dataset.mode!=='cpu'});
+const styleSelect=document.getElementById('cpuStyle');
+function refreshStyleHint(){
+ document.getElementById('styleHint').textContent=styleSelect.disabled?'':CPU_STYLES[styleSelect.value].description;
+}
+styleSelect.addEventListener('change',refreshStyleHint);
+refreshStyleHint();
+document.getElementById('modeGrid').addEventListener('click',e=>{const btn=e.target.closest('[data-mode]');if(!btn)return;document.querySelectorAll('.mode[data-mode]').forEach(x=>x.classList.remove('active'));btn.classList.add('active');styleSelect.disabled=document.getElementById('difficulty').disabled=btn.dataset.mode!=='cpu';refreshStyleHint()});
 document.getElementById('startBtn').addEventListener('click',startGame);document.getElementById('helpBtn').addEventListener('click',()=>help.classList.remove('hidden'));document.getElementById('closeHelp').addEventListener('click',()=>help.classList.add('hidden'));
 document.getElementById('rematchBtn').addEventListener('click',startGame);document.getElementById('menuBtn').addEventListener('click',()=>{result.classList.add('hidden');menu.classList.remove('hidden');renderDirty=true});
 function togglePause(force){if(!playing)return;paused=typeof force==='boolean'?force:!paused;pauseLayer.classList.toggle('hidden',!paused);document.getElementById('pauseBtn').textContent=paused?'▶':'⏸';renderDirty=true;if(!paused){last=performance.now();acc=0;app.focus()}}

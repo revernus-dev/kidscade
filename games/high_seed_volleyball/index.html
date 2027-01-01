@@ -25,9 +25,9 @@ canvas{position:absolute;left:50%;top:50%;display:block;width:min(100vw,177.7778
 h1,h2{margin:0 0 8px}h1{font-size:clamp(34px,7vw,62px);line-height:1}.sub{margin:0 0 18px;color:#cbd5e1}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
 .mode{background:#1e293b;color:#fff;border:2px solid transparent}.mode.active{border-color:#facc15;background:#334155}
-.options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
 .field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#cbd5e1}
-.field select{border:1px solid #475569;border-radius:12px;background:#0f172a;color:#fff;padding:11px}
+.field select{min-width:0;border:1px solid #475569;border-radius:12px;background:#0f172a;color:#fff;padding:11px}
 .primary{width:100%;background:#facc15;color:#111827;font-size:18px;margin-top:8px}.secondary{width:100%;background:#334155;color:#fff;margin-top:8px}
 .keys{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.keys>div{background:#111827;padding:12px;border-radius:16px;font-size:13px;line-height:1.65}
 kbd{display:inline-block;min-width:28px;text-align:center;padding:2px 6px;border-radius:7px;background:#e2e8f0;color:#111827;font-weight:900;box-shadow:inset 0 -2px rgba(0,0,0,.18)}
@@ -104,6 +104,8 @@ kbd{display:inline-block;min-width:28px;text-align:center;padding:2px 6px;border
   #serveGauge{top:39%;padding:6px}
   #serveText{top:32%}
 }
+#styleHint:not(:empty){margin:-3px 0 12px;color:#a7f3d0;font-size:13px;line-height:1.5}
+@media(max-width:560px){.options{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.options .field:last-child{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between}.options .field:last-child select{width:48%}}
 </style>
 <link rel="stylesheet" href="../../app/platform/game-result.css?v=6">
 </head>
@@ -147,9 +149,11 @@ kbd{display:inline-block;min-width:28px;text-align:center;padding:2px 6px;border
       <button class="mode" type="button" id="helpBtn">조작 설명</button>
     </div>
     <div class="options">
-      <label class="field">CPU 난이도<select id="difficulty"><option value="easy">쉬움 · 입문</option><option value="normal" selected>보통 · 기본기</option><option value="hard">어려움 · 전술</option><option value="boss">보스 · 예측</option></select></label>
+      <label class="field">CPU 난이도<select id="difficulty"><option value="easy">쉬움</option><option value="normal" selected>보통</option><option value="hard">어려움</option><option value="boss">보스</option></select></label>
+      <label class="field">CPU 플레이 스타일<select id="cpuStyle" aria-describedby="styleHint"><option value="safe">수비형</option><option value="mixed" selected>균형형</option><option value="best">공격형</option><option value="predict">전략형</option></select></label>
       <label class="field">승리 점수<select id="target"><option>5</option><option selected>7</option><option>11</option></select></label>
     </div>
+    <div id="styleHint" aria-live="polite"></div>
     <div class="keys">
       <div><strong>초록 팀</strong><br><kbd>A</kbd><kbd>D</kbd> 이동 · <kbd>W</kbd> 점프 · 공중 <kbd>S</kbd> 강타 · 지상 방향+<kbd>S</kbd> 슬라이드</div>
       <div><strong>파랑 팀</strong><br><kbd>←</kbd><kbd>→</kbd> 이동 · <kbd>↑</kbd> 점프 · 공중 <kbd>↓</kbd> 강타 · 지상 방향+<kbd>↓</kbd> 슬라이드</div>
@@ -187,7 +191,7 @@ kbd{display:inline-block;min-width:28px;text-align:center;padding:2px 6px;border
 <script src="../../app/platform/game-result-awards.js?v=2"></script>
 <script src="../../app/platform/personal-rank.js?v=5" data-rank-game="high_seed_volleyball"></script>
 <script src="../../app/features/avatar/season-gear.js"></script>
-<script src="./game.js?v=30"></script>
+<script src="./game.js?v=31"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="high_seed_volleyball" data-title="씨앗 배구" data-shell="true" data-mute="false" data-orientation="landscape"></script>
 </body>
 </html>
