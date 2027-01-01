@@ -14,3 +14,7 @@ node --check /tmp/micro/game.js 및 node diet.cjs 통과. 로컬 Chromium에서 
 
 ## 담수 생태계 · [PR #904](https://github.com/revernus-dev/kidscade/pull/904)
 실제 생물을 닮은 생태계와 그래픽 요청. game.js의 기존 40개체 중 12마리에 담수 전용 행동과 Canvas 표현을 추가하고 index.html 캐시 버전 갱신. 1차 화면에서 다른 개체가 플라나리아를 가리고 먹이가 없던 경우를 확인해 시작 배치와 먹이 조각 보정. 2차 node --check /tmp/micro/game.js, node pond.cjs, node diet.cjs 실행. Chromium 1024×768에서 연못 화면 확인. 모의 먹이 위치에서 목 끝 포획, 입 앞 거리 60→46.9 후 포획, 플라나리아 meat 선택 확인. 습지 12, 심해 0. 4종 첫 진화 회귀 통과. 실제 크기와 사냥 거리는 축약. NPC 전용이며 장기 균형과 실기기 성능은 미검증. 다음은 플레이어 기관 조합과 관찰 기록 검토.
+
+## 플레이어 사냥 조합 · [PR #904](https://github.com/revernus-dev/kidscade/pull/904)
+NPC 사냥 방식을 플레이어 기관 조합으로 확장. game.js에서 포식 입과 촉각섬모, 여과기관과 섬모 조합별 사냥 판정과 Canvas 연출, 조합 안내 및 편집 미리보기 추가. index.html 스크립트 캐시 갱신. 합성 기관은 게임 규칙이며 실제 생물의 진화 경로를 나타내지 않음.
+첫 테스트에서 숨겨진 감각 텍스트를 탭해 시간 초과. 테스트 선택자를 부품 탭으로 제한하고 재실행. node --check /tmp/micro/game.js, node hunt.cjs, node diet.cjs, node pond.cjs 통과. 로컬 Chromium 1024×768에서 DNA와 번식 조건, 먹이 위치를 주입. 두 조합 터치 장착 후 포획마다 1.35 DNA 획득, 소화 중 추가 지급 없음. 기존 첫 식성 네 종류와 NPC 포획 회귀 확인. 실기기, 장기 밸런스, 두 조합 동시 장착은 미검증. 다음에는 실제 도달 시간과 장기 보상량 점검.
