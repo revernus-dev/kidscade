@@ -594,11 +594,93 @@ const pondForms={
   neck:['라크리마리아',27,'hunter','#85ffde','#126c80'],
   cup:['버사리아',39,'hunter','#ffdc93','#af484f'],
   flat:['플라나리아',31,'scavenger','#ffeab9','#96543f'],
+  stentor:['나팔벌레',24,'filter','#8ff5ff','#205cbc'],
+  bell:['종벌레',17,'filter','#fff3ae','#b67845'],
+  wheel:['윤충',21,'filter','#ffdfad','#bb657f'],
+  blob:['아메바',24,'grazer','#bdffbc','#3d9271'],
+  hydra:['히드라',32,'hunter','#c5ff86','#4b9348'],
+  bear:['물곰',26,'grazer','#ffecbd','#a77054'],
   slipper:['짚신벌레',13,'grazer','#c8eeff','#5472bc']
 };
+const pondNotes={
+  neck:'가느다란 목을 길게 뻗어 끝으로 먹이를 잡아요.',
+  cup:'넓은 입 안으로 작은 생물을 쓸어 넣어요.',
+  flat:'배 쪽 섬모로 바닥을 미끄러지듯 움직여요.',
+  slipper:'온몸의 짧은 섬모를 저으며 헤엄쳐요.',
+  stentor:'자극을 받으면 나팔처럼 펼친 몸을 오므려요.',
+  bell:'위험이 다가오면 긴 자루를 용수철처럼 감아요.',
+  wheel:'머리의 섬모가 수레바퀴처럼 움직여 먹이를 모아요.',
+  blob:'위족으로 몸의 모양을 바꾸며 먹이를 감싸요.',
+  hydra:'한곳에 붙어 긴 촉수로 작은 동물을 붙잡아요.',
+  bear:'발톱이 달린 여덟 다리로 천천히 걸어요.'
+};
+const animals=new Set(['flat','bear','wheel','hydra']);
+const rooted=new Set(['bell','stentor','hydra']);
+const journalKey=SAVE_KEY+':pond-v1';
+const sightings=new Set();
+let memoryOnly=false;
+function readJournal(){
+  try{
+    const records=JSON.parse(localStorage.getItem(journalKey)||'[]');
+    if(Array.isArray(records))for(const id of records)if(Object.hasOwn(pondForms,id))sightings.add(id);
+  }catch{memoryOnly=true}
+  $('journalCount').textContent=sightings.size+' / '+Object.keys(pondForms).length;
+}
+function observePond(){
+  if(sightings.size===10)return;
+  const before=sightings.size;
+  for(const c of creatures){
+    if(!c.form||sightings.has(c.form)||dist2(c,state.player)>145*145)continue;
+    const q=worldToScreen(c.x,c.y);
+    if(q.x<15||q.x>viewW-15||q.y<80||q.y>viewH-76)continue;
+    sightings.add(c.form);
+  }
+  if(before===sightings.size)return;
+  try{localStorage.setItem(journalKey,JSON.stringify([...sightings]))}catch{memoryOnly=true}
+  $('journalCount').textContent=sightings.size+' / '+Object.keys(pondForms).length;
+  $('journalBtn').classList.add('new-find');
+}
+function showJournal(){
+  const list=$('journalList');
+  list.replaceChildren();
+  $('journalBtn').classList.remove('new-find');
+  $('journalIntro').textContent=$('journalCount').textContent+' · 연못과 습지에서 가까이 다가가면 기록돼요. '+(memoryOnly?'이번 실행 동안만 기록해요.':'이 브라우저에 저장돼요.');
+  for(const [form,[name,r]] of Object.entries(pondForms)){
+    const found=sightings.has(form),card=document.createElement('article');
+    card.className=found?'observed':'unknown';
+    card.innerHTML='<canvas width="240" height="144"></canvas><small>'+(animals.has(form)?'다세포 동물':'단세포 생물')+'</small><b>'+name+'</b><p>'+(found?pondNotes[form]:'아직 만나지 못했어요.')+'</p>';
+    const old=ctx;
+    try{
+      ctx=card.querySelector('canvas').getContext('2d');
+      drawPondForm({form,r,angle:0,phase:0,reach:r*2.9,sweep:-.18,fold:0},{x:form==='neck'?75:120,y:72},form==='neck'?43:form==='hydra'?40:51,true);
+    }finally{ctx=old}
+    list.append(card);
+  }
+  $('journal').showModal();
+  $('journal').scrollTop=0;
+}
+function pondMotion(c,dp,dt){
+  if(!rooted.has(c.form))return;
+  if(c.form==='hydra')return;
+  const alarm=dp<95;
+  c.fold=lerp(c.fold,alarm?1:0,Math.min(1,dt*(alarm?18:2.2)));
+  const shift=c.fold*c.r*(c.form==='bell'?1.68:.58);
+  c.x=(c.baseX-shift*Math.cos(c.angle)+WORLD.w)%WORLD.w;
+  c.y=(c.baseY-shift*Math.sin(c.angle)+WORLD.h)%WORLD.h;
+}
+function gatherFood(c,f,dt){
+  if(!f||c.fold>.5)return;
+  const v=directionVector(c,f);
+  if(v.d>c.r*3.1)return;
+  if(['wheel','stentor','bell'].includes(c.form)&&Math.abs(angleDiff(Math.atan2(v.y,v.x),c.angle))<1){
+    f.x=(f.x-v.x*dt*47+WORLD.w)%WORLD.w;
+    f.y=(f.y-v.y*dt*47+WORLD.h)%WORLD.h;
+  }
+}
+
 function setPondForm(c,form){
   const [,r,diet]=pondForms[form];
-  Object.assign(c,{form,r,reach:0,sweep:0,digest:0,phase:rand(TAU)});
+  Object.assign(c,{form,r,fold:0,baseX:c.x,baseY:c.y,reach:0,sweep:0,digest:0,phase:rand(TAU)});
   Object.assign(c.traits,{diet,photo:0,filter:0,speed:form==='slipper' ? .58 : .4});
 }
 function stockPond(){
@@ -607,10 +689,15 @@ function stockPond(){
     if(dist2(c,state.player)<260*260)c.x=(c.x+WORLD.w/2)%WORLD.w;
   }
   spawnFood('meat',state.player.x+57,state.player.y+95);
-  const forms=['neck','cup','flat','slipper','slipper','slipper','neck','cup','flat','slipper','slipper','slipper'];
+  const forms=['neck','cup','flat','slipper','slipper','slipper','neck','cup','flat','slipper','slipper','slipper','stentor','bell','wheel','blob','hydra','bear'];
   const sites=[[-154,-42,0],[169,27,Math.PI],[-90,95,-.1],[-77,-55,1],[108,12,2],[12,118,-2]];
   forms.forEach((form,i)=>{
     const c=creatures[i];
+    if(i>=12){
+      const a=(i-12)*TAU/6+.4;
+      c.x=state.player.x+295*Math.cos(a);c.y=state.player.y+295*Math.sin(a);
+      c.angle=a+Math.PI;
+    }
     setPondForm(c,form);
 
     if(sites[i]){
@@ -629,6 +716,12 @@ function pondForage(c,prey,dt){
     c.sweep=Math.sin(t*4)*(prey ? .13 : .62);
   }
   if(!prey||c.digest>0)return;
+  if(c.form==='hydra'){
+    const v=directionVector(c,prey);
+    if(v.d>c.r*2.12||Math.abs(angleDiff(Math.atan2(v.y,v.x),c.angle))>1.16)return;
+    c.digest=2.2;c.energy+=16;burst(prey.x,prey.y,'#bcff84');
+    respawnCreature(prey,prey.species);return;
+  }
   const v=directionVector(c,prey);
   const a=angleDiff(Math.atan2(v.y,v.x),c.angle);
   if(c.form==='neck'){
@@ -647,7 +740,7 @@ function pondForage(c,prey,dt){
   respawnCreature(prey,prey.species);
 }
 
-function drawPondForm(c,p,r){
+function drawPondForm(c,p,r,portrait=false){
   const [name,,,hi,lo]=pondForms[c.form],t=state.survival+c.phase;
   const flat=c.form==='flat',cup=c.form==='cup',neck=c.form==='neck';
   ctx.save();ctx.translate(p.x,p.y);ctx.rotate(c.angle);ctx.scale(r,r);
@@ -666,7 +759,80 @@ function drawPondForm(c,p,r){
     oval(x,0,.21,.15,hi);oval(x+.07,0,.09,.065,lo);
     ctx.restore();
   }
-  if(flat){
+  const line=(x,y,u,v,color,width)=>{
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);stroke(color,width);
+  };
+  const fan=(x,y,size)=>{
+    for(let i=-6;i<=6;i++){
+      const a=i*.21,b=a+.31*Math.sin(t*14+i*.7);
+      line(x+size*Math.cos(a),y+size*Math.sin(a),x+size*1.52*Math.cos(b),y+size*1.52*Math.sin(b),hi,.038);
+    }
+  };
+  if(c.form==='bear'){
+    for(let i=0;i<4;i++){
+      const x=i*.47-.76;
+      for(const side of [-1,1]){
+        const step=Math.sin(t*6+i*2+side*1.57),end=x+.14*step;
+        line(x,side*.27,end,side*.73,lo,.25);
+        oval(end,side*.71,.13,.12,hi);
+        for(let j=-1;j<=1;j++)line(end+j*.07,side*.76,end+j*.085-.055,side*.89,hi,.034);
+      }
+      oval(x,0,.39,.57-i*.015,g);
+      oval(x-.05,-.31,.18,.06,hi+'99');
+    }
+    oval(.94,0,.39,.42,g);
+    for(const side of [-1,1])oval(1.07,side*.21,.056,.05,'#39283a');
+    oval(1.29,0,.11,.095,hi);
+  }else if(c.form==='blob'){
+    ctx.beginPath();
+    for(let i=0;i<=80;i++){
+      const a=i*TAU/80,d=.8+.13*Math.sin(5*a+t*2)+.08*Math.cos(7*a-t)+.39*Math.pow(Math.max(0,Math.cos(a)),16);
+      ctx.lineTo(d*Math.cos(a),d*Math.sin(a));
+    }
+    ctx.fillStyle=g;ctx.fill();stroke(hi,.05);
+    if(c.digest)oval(.2+c.digest*.57,0,.13,.12,'#eaff98');
+    oval(-.17,.09,.27,.24,lo);oval(-.21,.02,.14,.11,hi+'99');
+    for(let i=0;i<9;i++)oval(.52*Math.cos(i*2.4+t*.3),.45*Math.sin(i*2.4+t*.3),.07,.07,hi+'aa');
+  }else if(c.form==='hydra'){
+    for(let i=-3;i<=3;i++){
+      const a=i*.36+Math.sin(t*2+i)*.14,len=c.digest ? .65 : 1.78;
+      ctx.beginPath();ctx.moveTo(.31,0);
+      ctx.bezierCurveTo(.84,.12*i,.8+Math.cos(a)*.7,.3*i+.24*Math.cos(t+i),.31+len*Math.cos(a),len*Math.sin(a));
+      stroke(lo,.104);stroke(hi,.051);
+    }
+    line(-1.16,0,.34,0,lo,.42);line(-1.13,-.06,.31,-.06,hi,.12);
+    oval(-1.17,0,.11,.34,g);oval(.36,0,.23,.31,g);
+  }else if(c.form==='wheel'){
+    line(-.7,0,-1.27,.12,hi,.09);
+    oval(-.14,0,.91,.46,g);oval(-.23,0,.43,.23,lo);
+    for(const side of [-1,1]){
+      oval(.64,side*.31,.32,.32,g);
+      fan(.64,side*.31,.31);
+      oval(.64,side*.31,.13,.13,hi);
+    }
+  }else if(c.form==='bell'||c.form==='stentor'){
+    const bell=c.form==='bell',k=c.fold;
+    if(bell){
+      ctx.beginPath();ctx.moveTo(-.47+.23*k,0);
+      for(let i=1;i<=64;i++)ctx.lineTo(-.47+.23*k-(1.73-1.45*k)*i/64,.14*k*Math.sin(i*TAU/8));
+      stroke(hi,.059);
+    }
+    ctx.save();ctx.scale(1-.48*k,1-.25*k);
+    ctx.beginPath();ctx.moveTo(bell?-.61:-1.2,0);
+    if(bell){
+      ctx.bezierCurveTo(-.34,-.91,.32,-.44,.74,-.77);
+      ctx.lineTo(.74,.77);
+      ctx.bezierCurveTo(.32,.44,-.34,.91,-.61,0);
+    }else{
+      ctx.quadraticCurveTo(.15,-.26,.74,-.77);ctx.lineTo(.74,.77);
+      ctx.quadraticCurveTo(.15,.26,-1.2,0);
+    }
+    ctx.fillStyle=g;ctx.fill();stroke(hi,.042);
+    oval(.74,0,.17,.77,hi);oval(.77,0,.11,.62,lo);
+    for(let i=-6;i<=6;i++)line(.81,i*.1,1.02+Math.sin(t*11+i)*.06,i*.116,hi,.035);
+    for(let i=0;i<5;i++)oval(.03+i*.124,.09*Math.sin(i),.063,.072,hi);
+    ctx.restore();
+  }else if(flat){
     // A continuous tapered body with two auricles and paired eyespots.
     const bend=.38*Math.sin(t*2);
     ctx.beginPath();ctx.moveTo(-2,bend);
@@ -715,7 +881,7 @@ function drawPondForm(c,p,r){
     }
   }
   ctx.restore();
-  if(c.form!=='slipper'&&Math.abs(p.x-viewW/2)>65&&p.y>96&&p.y<viewH-80){
+  if(!portrait&&c.form!=='slipper'&&Math.abs(p.x-viewW/2)>65&&p.y>96&&p.y<viewH-80){
     ctx.save();ctx.textAlign='center';ctx.font='bold 12px system-ui';
     ctx.strokeStyle='#062330';ctx.lineWidth=3;ctx.strokeText(name,p.x,p.y+r+23);
     ctx.fillStyle=hi;ctx.fillText(name,p.x,p.y+r+23);ctx.restore();
@@ -852,15 +1018,23 @@ function updateCreatures(dt){
 
     if(c.traits.photo>0&&lightAt(c.x,c.y)>.65){tx*=.28;ty*=.28;c.energy+=.5*dt}
     const desired=Math.atan2(ty,tx);
-    c.angle+=clamp(angleDiff(desired,c.angle),-2.5*dt,2.5*dt);
+    pondMotion(c,dp,dt);
+    if(!rooted.has(c.form))c.angle+=clamp(angleDiff(desired,c.angle),-2.5*dt,2.5*dt);
     if(c.form==='neck')goalStrength*=rel.preyD<122 ? .05 : .56;
     if(c.form==='flat')goalStrength*=.63;
+    if(rooted.has(c.form))goalStrength=0;
+    if(c.form==='bear')goalStrength*=.21;
+    if(c.form==='blob'){
+      goalStrength*=.34;
+      c.digest=Math.max(0,c.digest-dt);
+    }
     const sp=(38+c.traits.speed*46)/(1+c.traits.armor*.16)*goalStrength;
     c.vx=lerp(c.vx,Math.cos(c.angle)*sp,clamp(dt*3.2,0,1));c.vy=lerp(c.vy,Math.sin(c.angle)*sp,clamp(dt*3.2,0,1));
     c.x=(c.x+c.vx*dt+WORLD.w)%WORLD.w;c.y=(c.y+c.vy*dt+WORLD.h)%WORLD.h;
 
     const f=nearestFood(c);
-    if(!(c.form&&hunter)&&f&&dist2(c,f)<Math.pow(c.r+f.r,2)){const i=foods.indexOf(f);if(i>=0){foods.splice(i,1);spawnFood();c.energy+=8}}
+    if(c.form)gatherFood(c,f,dt);
+    if(!(c.form&&hunter)&&!(c.fold>.5)&&f&&dist2(c,f)<Math.pow(c.r+f.r,2)){const i=foods.indexOf(f);if(i>=0){foods.splice(i,1);spawnFood();c.energy+=8;if(c.form==='blob')c.digest=1}}
 
     if(c.form&&hunter)pondForage(c,rel.prey,dt);
     else if(hunter&&rel.prey&&rel.preyD<c.r+rel.prey.r+5){
@@ -997,10 +1171,10 @@ function classifyNiche(){
 }
 
 function update(dt){
-  if(paused)return;
+  if(paused||$('journal').open)return;
   state.survival+=dt;state.generationClock+=dt;state.eventClock+=dt;
   updateEnvironment(dt);
-  updatePlayer(dt);updateFoods(dt);updateCreatures(dt);updateParticles(dt);updateMissions();
+  updatePlayer(dt);updateFoods(dt);updateCreatures(dt);observePond();updateParticles(dt);updateMissions();
   if(state.eventClock>=45){state.eventClock=0;triggerEvent()}
   if(Math.random()<dt*.5&&foods.length<112)spawnFood();
   if(Math.random()<dt*.18&&countPart('mechano')){const source=pick(creatures);if(source)ripples.push({x:source.x,y:source.y,r:5,life:1});}
@@ -1702,6 +1876,10 @@ function save(){
 }
 
 function setupControls(){
+  readJournal();
+  $('journalBtn').addEventListener('click',showJournal);
+  $('journalClose').addEventListener('click',()=>$('journal').close());
+  $('journal').addEventListener('close',()=>{last=performance.now()});
   buildBiomeCards();
   $('randomStartBtn').addEventListener('click',randomBiome);$('toggleBiomeBtn').addEventListener('click',()=>{sound('click',{volume:.10});toggleBiomePanel()});$('rerollBtn').addEventListener('click',()=>{sound('select',{volume:.10});buildBiomeCards();toast('생태계 목록을 다시 살펴보세요.')});
   $('openTutorialBtn').addEventListener('click',()=>{sound('event',{volume:.12});$('tutorial').classList.remove('hidden')});$('tutorialCloseBtn').addEventListener('click',()=>{sound('click',{volume:.10});$('tutorial').classList.add('hidden')});$('tutorialPlayBtn').addEventListener('click',()=>{$('tutorial').classList.add('hidden');randomBiome()});
@@ -1734,7 +1912,7 @@ function setupControls(){
     const finish=$('finishEvolutionBtn');if(finish)finish.textContent=state.player.stage==='colony'&&multicellularReady()?'초기 다세포로 진화하기':'이 모습으로 생존하기';
   });
 
-  window.addEventListener('keydown',e=>{keys[e.key]=true;if(e.key==='e'||e.key==='E')openEditor();if(e.key===' ')useSpecial();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});
+  window.addEventListener('keydown',e=>{if($('journal').open)return;keys[e.key]=true;if(e.key==='e'||e.key==='E')openEditor();if(e.key===' ')useSpecial();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});
   window.addEventListener('keyup',e=>{keys[e.key]=false});
   window.addEventListener('resize',resize);
 
