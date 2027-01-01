@@ -100,7 +100,7 @@
 | `polygon_area` | (사-1)각형 넓이 | [개선 이력](./polygon_area.md) | 보상 실기기 확인 |
 | `korean_vocab` | 초등 어휘력 퀴즈 | [개선 이력](./korean_vocab.md) | 보상 실기기 확인 |
 | `language_arcade` | 월드 랭귀지 아케이드 | [개선 이력](./language_arcade.md) | 보상 실기기 확인 |
-| `spelling_frog` | 스펠링 프로그 | [개선 이력](./spelling_frog.md) | 보상 실기기 확인 |
+| `spelling_frog` | 스펠링 프로그 | [개선 이력](./spelling_frog.md) | #902 발음·보상 실기기 확인 |
 | `hanja_test` | 한자 급수 테스트 | [개선 이력](./hanja_test.md) | 보상 실기기 확인 |
 | `gigacity_lite` | 기가시티: 소수 추격전 | [개선 이력](./gigacity_lite.md) | 보상 실기기 확인 |
 | `high_story_builder` | 이야기 만들기 | [개선 이력](./high_story_builder.md) | 문맥별 오검출 점검 |
