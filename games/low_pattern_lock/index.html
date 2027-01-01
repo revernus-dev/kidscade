@@ -1,150 +1,52 @@
 <!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="theme-color" content="#07111f">
-  <title>패턴 락</title>
-  <link rel="stylesheet" href="./style.css?v=6">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101c28">
+<title>패턴 락 · 비밀 금고 대작전</title>
+<link rel="stylesheet" href="./style.css?v=7">
 </head>
 <body>
-<div id="app">
-  <div class="phone" aria-label="패턴 락 게임">
-    <header class="statusbar" aria-hidden="true">
-      <span id="clock">10:09</span>
-      <div class="status-icons"><span>●●●</span><span>◔</span><span class="battery">87</span></div>
-    </header>
-
-    <section id="menuScreen" class="screen menu-screen">
-      <div class="hero-lock" aria-hidden="true"><div class="lock-shackle"></div><div class="lock-body">?</div></div>
-      <p class="eyebrow">눈으로 찾는 비밀 패턴 퍼즐</p>
-      <h1>패턴 락</h1>
-      <p class="hero-copy"><b>누가 휴대폰에 비밀 패턴을 걸어 놨어!</b><br>모양을 고르고 단서와 비교해서 잠금을 풀어 봐.</p>
-
-      <div class="progress-card">
-        <div><span class="mini-label">해제한 패턴</span><strong id="progressText">0 / 18</strong></div>
-        <div><span class="mini-label">모은 별</span><strong><span id="starText">0</span> ★</strong></div>
-      </div>
-
-      <div class="concepts" aria-label="게임 순서">
-        <div class="concept"><span>1</span><b>모양 고르기</b><small>후보를 눌러요</small></div>
-        <div class="concept"><span>2</span><b>단서 보기</b><small>같은지 비교해요</small></div>
-        <div class="concept"><span>3</span><b>잠금 풀기</b><small>정답에 도전!</small></div>
-      </div>
-
-      <div class="level-select-wrap">
-        <div class="section-head"><b>누구의 패턴을 추리할까?</b><button id="helpBtn" class="text-btn" type="button">게임 방법</button></div>
-        <div id="levelGrid" class="level-grid" aria-label="단계 선택"></div>
-      </div>
-
-      <button id="continueBtn" class="primary-btn" type="button">이어하기</button>
-      <button id="freeBtn" class="ghost-btn" type="button">친구에게 비밀 패턴 내기</button>
-    </section>
-
-    <section id="gameScreen" class="screen game-screen hidden">
-      <div class="game-head">
-        <button id="backBtn" class="icon-btn" type="button" aria-label="처음 화면으로">‹</button>
-        <div><span id="levelBadge" class="level-badge">기초 추리</span><strong id="levelTitle">하린의 패턴</strong></div>
-        <div id="levelCounter" class="counter">1 / 18</div>
-      </div>
-
-      <div class="owner-card deduction-owner">
-        <div id="ownerAvatar" class="owner-avatar">🧒</div>
-        <div class="owner-copy">
-          <span id="ownerLabel">하린의 휴대폰</span>
-          <strong id="phaseText">모양을 고르고 비교해 보세요</strong>
-        </div>
-        <div class="owner-badges">
-          <div id="candidateBadge" class="candidate-badge">남은 모양 4개</div>
-          <div id="attemptBadge" class="length-badge">도전 1</div>
-        </div>
-      </div>
-
-      <div class="mission-card clue-panel">
-        <p id="missionText">아래 모양 중에 단서와 맞는 것은 무엇일까?</p>
-        <div id="logicChips" class="logic-chips" aria-label="알고리즘 구조 단서"></div>
-        <div id="clueList" class="clue-list"></div>
-        <div id="feedbackCard" class="feedback-card hidden"></div>
-      </div>
-
-      <section id="candidatePanel" class="candidate-panel" aria-label="선택할 수 있는 패턴 모양">
-        <div class="candidate-head">
-          <strong>🔎 어떤 모양일까?</strong>
-          <span id="candidateGuide">옆으로 넘겨 더 살펴봐요 →</span>
-        </div>
-        <div id="candidateGallery" class="candidate-gallery"></div>
-      </section>
-
-      <div id="boardWrap" class="board-wrap">
-        <svg class="trace-layer" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-          <polyline id="traceShadow" class="trace-shadow" points=""></polyline>
-          <polyline id="trace" class="trace" points=""></polyline>
-        </svg>
-        <div id="board" class="board" role="application" aria-label="패턴 잠금판"></div>
-        <div id="toast" class="toast" role="status" aria-live="polite"></div>
-      </div>
-
-      <div class="algorithm-panel">
-        <div class="panel-title"><span>내 예상 패턴</span><small id="moveCount">0개 점</small></div>
-        <div id="algorithmText" class="algorithm-text">후보 모양을 누르거나 직접 선을 그려 봐.</div>
-      </div>
-
-      <div class="controls deduction-controls">
-        <button id="undoBtn" type="button">↶ 되돌리기</button>
-        <button id="resetBtn" type="button">↻ 지우기</button>
-        <button id="clueBtn" type="button">💡 힌트 보기</button>
-        <button id="submitBtn" class="submit-guess" type="button" disabled>🔓 잠금 풀기!</button>
-      </div>
-      <p id="releaseTip" class="release-tip">모양을 눌러 자동으로 그리거나, 점을 직접 이어도 돼요.</p>
-      <button id="savePatternBtn" class="primary-btn hidden" type="button" disabled>이 패턴을 비밀 문제로 내기</button>
-    </section>
-
-    <section id="tutorial" class="overlay hidden" aria-modal="true" role="dialog">
-      <div class="modal tutorial-modal">
-        <div class="tutorial-demo mystery-demo" aria-hidden="true">
-          <span class="demo-dot a"></span><span class="demo-dot b"></span><span class="demo-dot c"></span>
-          <span class="mystery-mark">?</span>
-        </div>
-        <p class="eyebrow">게임 방법</p>
-        <h2>세 가지만 기억해!</h2>
-        <div class="tutorial-steps simple-steps">
-          <p><b>① 모양을 눌러 봐.</b> 아래 카드에서 패턴을 고르면 크게 보여 줘.</p>
-          <p><b>② 단서를 비교해.</b> 점 몇 개인지, 어디서 시작하는지 살펴봐. 어려우면 💡 힌트를 눌러!</p>
-          <p><b>③ 잠금을 풀어 봐!</b> 틀려도 괜찮아. 틀린 모양은 사라지고 남은 모양을 다시 고르면 돼.</p>
-        </div>
-        <p class="keyboard-tip">힌트와 재도전을 적게 쓸수록 별을 많이 받아! 직접 그리고 싶다면 점을 손가락이나 마우스로 이어 봐. 손을 떼어도 제출되지 않아.</p>
-        <button id="tutorialCloseBtn" class="primary-btn" type="button">좋아, 시작!</button>
-      </div>
-    </section>
-
-    <section id="handoffOverlay" class="overlay hidden" aria-modal="true" role="dialog">
-      <div class="modal handoff-modal">
-        <div class="handoff-icon">🤫</div>
-        <p class="eyebrow">친구 문제</p>
-        <h2>비밀 패턴 저장 완료</h2>
-        <p>휴대폰을 친구에게 건네 줘!<br>친구에게는 여러 모양과 단서가 보이고, 네 비밀 패턴을 찾아야 해.</p>
-        <button id="handoffStartBtn" class="primary-btn" type="button">친구가 추리 시작</button>
-      </div>
-    </section>
-
-    <section id="successOverlay" class="overlay hidden" aria-modal="true" role="dialog">
-      <div class="modal result-modal">
-        <div class="result-lock" aria-hidden="true">🔓</div>
-        <p class="eyebrow" id="resultEyebrow">추리 성공</p>
-        <h2 id="resultTitle">잠금 해제!</h2>
-        <div id="earnedStars" class="earned-stars">★★★</div>
-        <p id="resultMessage" class="result-message"></p>
-        <div class="result-algorithm"><span>숨겨져 있던 정답 패턴</span><strong id="resultAlgorithm"></strong></div>
-        <p id="conceptExplain" class="concept-explain"></p>
-        <button id="nextBtn" class="primary-btn" type="button">다음 사람</button>
-        <button id="resultMenuBtn" class="ghost-btn" type="button">처음 화면</button>
-      </div>
-      <div id="burst" class="burst" aria-hidden="true"></div>
-    </section>
-  </div>
+<main>
+<section id="menuScreen">
+<header><b>보물 수집실</b><button id="helpBtn">게임 방법</button></header>
+<div class="lobby">
+<div class="intro">
+<div class="wheel" aria-hidden="true"><i></i><i></i><i></i><strong>★</strong></div>
+<h1>패턴 락</h1><p>비밀 금고 대작전</p>
+<button id="continueBtn" class="gold"></button>
+<button id="freeBtn">친구에게 비밀 패턴 내기</button>
 </div>
+<div><div class="stats"><b id="progressText"></b><b id="starText"></b></div>
+<div id="levelGrid"></div></div>
+</div>
+</section>
+<section id="gameScreen" hidden>
+<header><button id="backBtn" aria-label="금고 목록">‹ 목록</button><b id="levelTitle"></b><span id="stars"></span></header>
+<div class="play">
+<div class="brief">
+<small id="badge"></small>
+<h2 id="mission"></h2>
+<div id="clues"></div>
+<p id="feedback" role="status"></p>
+</div>
+<div id="boardWrap" tabindex="0" aria-label="패턴 입력판" role="application">
+<svg viewBox="0 0 1000 1000" aria-hidden="true"><polyline id="trace"/><line id="tail"/></svg>
+<div id="board"></div>
+</div>
+<div class="controls">
+<div><button id="undoBtn">↶ 한 칸</button><button id="resetBtn">지우기</button><button id="clueBtn">힌트</button></div>
+<button class="gold" id="submitBtn">금고 열기</button>
+</div>
+</div>
+</section>
+</main>
+<dialog id="popup" aria-labelledby="resultTitle">
+<div id="prize"></div><h2 id="resultTitle"></h2><p id="detail"></p>
+<button id="nextBtn" class="gold"></button><button id="resultMenuBtn">목록으로</button>
+</dialog>
 <script src="../../kidscade-storage.js"></script>
-<script src="../../kidscade-game-sdk.js" data-game-id="low_pattern_lock" data-title="패턴 락" data-shell="true" data-mute="true" data-orientation="portrait"></script>
-<script src="./game.js?v=6"></script>
-</body>
-</html>
+<script src="../../kidscade-game-sdk.js" data-game-id="low_pattern_lock" data-title="패턴 락" data-shell="true" data-mute="true"></script>
+<script src="./game.js?v=7"></script>
+</body></html>
