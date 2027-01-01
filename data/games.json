@@ -1862,11 +1862,11 @@
     {
       "id": "high_top_king",
       "title": "팽이왕: 불꽃 회전",
-      "href": "games/high_top_king/팽이왕： 불꽃 회전.html",
+      "href": "games/high_top_king/팽이왕： 불꽃 회전.html?v=2",
       "category": "trivia",
       "age": "high",
       "icon": "🎮",
-      "description": "빛나는 방향에서 팽이를 정확히 쳐 회전력과 균형을 유지하세요. 점점 좁아지는 경기장에서 오래 버티는 3D 기록 게임입니다.",
+      "description": "팽이를 조립하고 손끝으로 발사해 CPU와 3판 2선승 대결을 펼쳐요! 6개 경기장과 150초 생존 모드를 만나 보세요.",
       "iconHtml": "<svg width=\"76\" height=\"76\" viewBox=\"0 0 76 76\">\n            <ellipse cx=\"38\" cy=\"45\" rx=\"29\" ry=\"19\" fill=\"#ff5b4d\"/>\n            <path d=\"M12 42L38 28L64 42L38 55Z\" fill=\"#ffcf3d\"/>\n            <path d=\"M22 49L38 39L55 49L38 59Z\" fill=\"#4e78ff\"/>\n            <rect x=\"32\" y=\"14\" width=\"12\" height=\"17\" rx=\"5\" fill=\"#283652\"/>\n            <path d=\"M34 61H42L39 72H37Z\" fill=\"#263550\"/>\n            <path d=\"M9 25C17 15 25 11 32 10\"\n                  fill=\"none\" stroke=\"#ffb62e\" stroke-width=\"4\"\n                  stroke-linecap=\"round\"/>\n            <path d=\"M67 25C59 15 51 11 44 10\"\n                  fill=\"none\" stroke=\"#4e78ff\" stroke-width=\"4\"\n                  stroke-linecap=\"round\"/>\n        </svg>",
       "cover": "assets/gate-image/팽이왕.png",
       "subject": "thinking",
