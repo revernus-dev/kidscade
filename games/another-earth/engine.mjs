@@ -61,8 +61,45 @@ export function activeRoutes(world){
     .filter(([a,b])=>alive.has(a)&&alive.has(b));
 }
 
+// Same monthly settlement for a partial year, a replay and a fast-forward.
+const harvest=[0.55,0.6,0.75,0.85,1,1.1,1.15,1.25,1.5,1.65,0.95,0.65];
+export const localMonth=(m,latitude)=>(m+(latitude<0?6:0))%12;
+function supply(world){
+  const partners=new Set(activeRoutes(world).flat());
+  const gift=world.blessing;
+  return world.names.map((_,id)=>{
+    const style=styleOf(world,id);
+    const trade=partners.has(id)?(style==="상업"?1.9:1.6):1;
+    const bonus=gift?.id===id&&gift.kind==="harvest"&&world.year<gift.end?2:1;
+    return trade*bonus*(style==="농업"?1.2:1);
+  });
+}
+export function preserveMonths(world,count){
+  const rates=supply(world);
+  world.prior??=[];
+  while(world.prior.length<count)world.prior.push(rates);
+  world.prior.length=count;
+}
+export function monthly(map,world,count){
+  const rates=supply(world);
+  let food=0;
+  const residents=world.residents.map((initial,i)=>{
+    const node=map.nodes[i],id=world.owner[i],base=yieldByTerrain[node.terrain];
+    let n=initial;
+    for(let m=0;m<=count;m++){
+      const crop=base*(world.prior?.[m]??rates)[id]*harvest[localMonth(m,node.y)];
+      if(m===count){food+=crop;break}
+      n+=Math.round((18000*crop-n)*0.00096);
+    }
+    return n;
+  });
+  return {...world,residents,food:Math.round(food*100)};
+}
+
 export function step(map,world) {
   if (world.year >= MAX_YEAR) return;
+  world.residents=monthly(map,world,12).residents;
+  delete world.prior;
   world.year++;
   if (world.year % 4) return;
   const {owner,names,capitals,pressure,treaties} = world;
@@ -72,17 +109,8 @@ export function step(map,world) {
     regions[k].push(i);
     output[k] += yieldByTerrain[map.nodes[i].terrain];
   });
-  // Residents stay on their land through border changes. Trade increases food supply.
   const gift=world.blessing;
   const has=(id,kind)=>gift?.id===id&&gift.kind===kind&&gift.end>world.year;
-  const partners=new Set(activeRoutes(world).flat());
-  owner.forEach((id,i)=>{
-    const supply=yieldByTerrain[map.nodes[i].terrain]
-      *(partners.has(id)?(styleOf(world,id)==="상업"?1.9:1.6):1)
-      *(styleOf(world,id)==="농업"?1.2:1)*(has(id,"harvest")?2:1);
-    const capacity=18000*supply;
-    world.residents[i]+=Math.round((capacity-world.residents[i])*.045);
-  });
   regions.forEach((list,k)=>{
     if (!list.length) return;
     if (owner[capitals[k]] !== k) capitals[k]=list[0];
