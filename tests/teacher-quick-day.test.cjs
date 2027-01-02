@@ -92,3 +92,20 @@ test('20개 교실 활동의 음악과 종례 마침곡을 모두 연주할 수 
   assert.ok(notes.length>0&&notes.every(([t,hz])=>Number.isFinite(t)&&hz>0),scene);
  }
 });
+test('시험 감독 중 두 번 이상 옆을 보는 학생은 한 명뿐이다',async()=>{
+ const {examLook,seconds}=await game;
+ const ids=Array.from({length:15},(_,i)=>(i+7)%15);
+ const seen=new Set();
+ for(let turn=0;turn<=Math.floor(seconds.관찰/.85);turn++){
+  const looking=examLook(ids,turn);
+  if(turn%2===0){assert.deepEqual(looking,[]);continue}
+  assert.equal(looking.length,2);
+  assert.equal(looking[0],ids[0]);
+  assert.ok(ids.includes(looking[1])&&looking[1]!==ids[0]&&!seen.has(looking[1]));
+  seen.add(looking[1]);
+ }
+});
+test('졸음, 연필, 가방은 두 번 확인하고 출석과 알림장은 세 번 확인한다',async()=>{
+ const {deskCount}=await game;
+ assert.deepEqual([0,4,5,12,13,17,18].map(deskCount),[3,1,2,2,1,2,3]);
+});
