@@ -1,11 +1,15 @@
-import {tickMonths,city,terrainArt,harbors,shipping} from "./atlas.mjs";
+import {armies,stage,weather} from "./frontier.mjs";
+import {powers,impact,effects} from "./calamities.mjs";
+import {gestures,zoomAt} from "./navigation.mjs";
+import {roadCandidates,settlementPlan,villages,tickMonths,city,terrainArt,harbors,shipping} from "./atlas.mjs?v=town-1";
 import {maps} from "./scenarios.mjs";
-import {monthly,preserveMonths,localMonth,bless,gifts,styleOf,census,activeRoutes,createWorld,advance,ally,palette,MAX_YEAR,nationName,nameAtEvent,eventText} from "./engine.mjs?v=seasons-1";
+import {disaster,front,monthly,preserveMonths,localMonth,bless,gifts,styleOf,census,activeRoutes,createWorld,advance,ally,palette,MAX_YEAR,nationName,nameAtEvent,eventText} from "./engine.mjs?v=front-1";
 
 import {overview,majorEvent,transferredRegions,focusView,projectInView,outerEdges} from "./event-focus.mjs";
 const $=id=>document.getElementById(id);
 const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
 const coarsePointer=matchMedia("(pointer: coarse)");
+let routes,plans;
 let ports,month=0,lastPaint=0;
 let map, project, sites, land, rivers, cells, polygons, frameBounds;
 
@@ -21,6 +25,9 @@ function loadScenario(id) {
   sites=map.nodes.map(({x,y})=>project([x,y]));
   land=new Path2D();
   map.land.forEach(points=>pathLine(land,points,true));
+  plans=new Map();
+  const surface=$("map").getContext("2d");
+  routes=roadCandidates(map,sites,(x,y)=>surface.isPointInPath(land,x,y));
   ports=harbors($("map").getContext("2d"),land,sites,map.nodes,frameBounds);
   rivers=new Path2D();
   map.river.forEach(points=>pathLine(rivers,points));
@@ -31,7 +38,7 @@ function loadScenario(id) {
     path.closePath();
     return path;
   });
-  $("region").textContent=map.label+" · 가상 역사";
+  $("region").textContent=map.label;
 }
 function pathLine(path,coordinates,close=false) {
   coordinates.forEach((point,i)=>path[i?"lineTo":"moveTo"](...project(point)));
@@ -66,27 +73,40 @@ function prepareScene(event){
   outerEdges(regions,polygons).forEach(([a,b])=>{outline.moveTo(...a);outline.lineTo(...b)});
   return {regions,fill,outline,view:focusView(regions,polygons,frameBounds),expanded:true,started:performance.now()};
 }
-function sceneView(){return scene?.expanded?scene.view:overview}
+let camera,minimum,tool="",source=null,selected=null;
+function sceneView(){
+  if(!scene?.expanded)return camera;
+  const k=Math.min(innerWidth/1000,innerHeight/520);
+  if(innerWidth<640&&innerHeight>500)
+    return {scale:scene.view.scale*k,x:scene.view.x*k,y:innerHeight*.35-260*k+scene.view.y*k};
+  return {scale:scene.view.scale*k,x:(innerWidth-1000*k)/2+scene.view.x*k,y:(innerHeight-520*k)/2+scene.view.y*k};
+}
+function centerMap(){
+  const width=innerWidth,height=innerHeight;
+  minimum=Math.min((width-16)/frameBounds[2],(height-130)/frameBounds[3]);
+  const scale=Math.max(minimum,Math.min((height-54)/520,width/frameBounds[2]*1.45));
+  camera={scale,x:width/2-500*scale,y:height/2-260*scale};
+  for(const canvas of [$("map"),$("reference")]){
+    canvas.width=width;canvas.height=height;
+  }
+}
 const color=id=>id<palette.length?palette[id]:"hsl("+Math.round(id*137.508%360)+" 43% 63%)";
 
 function draw(canvas,state,journal,highlight,view=overview,activeScene=null,now=performance.now()) {
   const ctx=canvas.getContext("2d");
-  ctx.fillStyle="#194953";
-  ctx.fillRect(0,0,1000,520);
-  ctx.strokeStyle="#3b6770";
-  ctx.lineWidth=0.5;
-  for(let i=40;i<1000;i+=80){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,520);ctx.stroke();}
-  for(let i=20;i<520;i+=80){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(1000,i);ctx.stroke();}
-  if(activeScene||view!==overview){
-    const [left,top,width,height]=frameBounds;
-    const [x,y]=projectInView([left,top],view);
-    const outside=new Path2D();
-    outside.rect(0,0,1000,520);outside.rect(x,y,width*view.scale,height*view.scale);
-    ctx.save();ctx.clip(outside,"evenodd");
-    ctx.fillStyle="#142c33";ctx.fillRect(0,0,1000,520);
-    ctx.strokeStyle="#27424a";ctx.lineWidth=1;ctx.beginPath();
-    for(let i=-520;i<1000;i+=18){ctx.moveTo(i,520);ctx.lineTo(i+520,0);}
-    ctx.stroke();ctx.restore();
+  const w=canvas.width,h=canvas.height;
+  const detailed=$("layer").value==="world";
+  const water=ctx.createLinearGradient(0,0,0,h);
+  water.addColorStop(0,"#103748");water.addColorStop(.55,"#1b5964");water.addColorStop(1,"#0f3947");
+  ctx.fillStyle=water;ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle="#91d7c524";ctx.lineWidth=.7;
+  ctx.beginPath();
+  for(let x=view.x%84;x<w;x+=84){ctx.moveTo(x,0);ctx.lineTo(x,h)}
+  for(let y=view.y%84;y<h;y+=84){ctx.moveTo(0,y);ctx.lineTo(w,y)}
+  ctx.stroke();
+  for(let i=1;i<110;i++){
+    const x=i*197%w,y=i*i*31%h;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+6,y-2);ctx.lineTo(x+11,y);ctx.lineTo(x+17,y-2);ctx.stroke();
   }
   ctx.save();
   ctx.translate(view.x,view.y);
@@ -94,6 +114,8 @@ function draw(canvas,state,journal,highlight,view=overview,activeScene=null,now=
   ctx.save();
   ctx.beginPath();ctx.rect(...frameBounds);ctx.clip();
   ctx.save();
+  ctx.strokeStyle="#459c9b50";ctx.lineWidth=12/view.scale;ctx.stroke(land);
+  ctx.strokeStyle="#78c4ad88";ctx.lineWidth=5/view.scale;ctx.stroke(land);
   ctx.clip(land);
   ctx.fillStyle="#d9bb86";
   ctx.fill(land);
@@ -104,15 +126,52 @@ function draw(canvas,state,journal,highlight,view=overview,activeScene=null,now=
     ctx.fill(cells[i]);
     ctx.stroke(cells[i]);
   });
-  state.owner.forEach((_,i)=>{
-    const [x,y]=sites[i];
-    const terrain=map.nodes[i].terrain;
-    terrainArt(ctx,x,y,terrain,i);
-    if(terrain==="평야"&&i%4===1){
-      const season=localMonth(monthIndex(),map.nodes[i].y);
-      ctx.fillStyle=season===11||season<2?"#d3e3df":season<5?"#a5c65c":season<8?"#558647":"#ffcd55";
-      for(let j=0;j<3;j++)ctx.fillRect(x-6+j*4,y-4,3,8);
+  const phase=reducedMotion.matches?0:month;
+  let network;
+  if(detailed&&!activeScene&&view.scale>=1.25){
+    const capitals=state.capitals.map((c,id)=>state.owner[c]===id?c:state.owner.indexOf(id)).filter(c=>c>=0);
+    const key=state.owner.join(",")+"|"+capitals.join(",");
+    if(!plans.has(key)){
+      if(plans.size>=4)plans.delete(plans.keys().next().value);
+      const roads=settlementPlan(routes,state.owner,capitals);
+      plans.set(key,{roads,towns:new Set([...capitals,...roads.map(r=>r[1])])});
     }
+    network=plans.get(key);
+  }
+  state.owner.forEach((_,i)=>{
+    const [x,center]=sites[i];
+    const y=center+(network?.towns.has(i)?11:0);
+    const terrain=map.nodes[i].terrain;
+    if(!detailed)return;
+    if(view.scale>.71&&!map.nodes[i].name)terrainArt(ctx,x,y,terrain,i);
+    if(terrain==="평야"&&(i%4===1||network?.towns.has(i)&&i%3===0)){
+      const season=localMonth(monthIndex(),map.nodes[i].y);
+      ctx.fillStyle="#59432960";
+      ctx.fillRect(x-7,y-4,14,8);
+      ctx.fillStyle=season===11||season<2?"#cbd8b8":season<5?"#a5c65c":season<8?"#558647":"#ffcd55";
+      for(let j=0;j<4;j++)ctx.fillRect(x-6+j*3.3,y-3,2.4,6);
+    }
+  });
+  if(network) villages(ctx,network.roads,sites,state,phase,view.scale,map.nodes);
+  const danger=effects(state,state.year*12+monthIndex());
+  if(!activeScene){
+    for(const [i,d] of danger){
+      ctx.fillStyle=d.crop<1?"#85281288":"#78cc9370";ctx.fill(cells[i]);
+    }
+    if(preview&&canvas.id==="map"){
+      for(const i of preview.tiles){
+        ctx.fillStyle="#ffd56788";ctx.fill(cells[i]);
+        ctx.strokeStyle="#fff4b2";ctx.lineWidth=2/view.scale;ctx.stroke(cells[i]);
+      }
+    }
+  }
+  const changed=comparisonView&&canvas.id==="map";
+  state.owner.forEach((id,i)=>{
+    if(changed&&id!==comparisonView.owner[i]){
+      ctx.fillStyle="#ffcb4a99";ctx.fill(cells[i]);
+      ctx.strokeStyle="#fff0a3";ctx.lineWidth=2/view.scale;ctx.stroke(cells[i]);
+    }
+    if(id===selected){ctx.fillStyle="#fff4b047";ctx.fill(cells[i])}
   });
   ctx.strokeStyle="#2f6978";
   ctx.lineWidth=1.5;
@@ -134,7 +193,7 @@ function draw(canvas,state,journal,highlight,view=overview,activeScene=null,now=
   ctx.stroke(land);
   ctx.restore();
   ctx.restore();
-  if(!activeScene&&view===overview)shipping(ctx,ports,reducedMotion.matches?0:month);
+  if(detailed&&!activeScene&&view.scale>.68)shipping(ctx,ports.map(p=>({...p,u:view.x+p.u*view.scale,v:view.y+p.v*view.scale,dx:p.dx*view.scale,dy:p.dy*view.scale})),reducedMotion.matches?0:month);
   const counts=territories(state);
   const population=census(state);
   const seat=id=>state.owner[state.capitals[id]]===id?state.capitals[id]:state.owner.indexOf(id);
@@ -151,7 +210,8 @@ function draw(canvas,state,journal,highlight,view=overview,activeScene=null,now=
     }
     ctx.restore();
   }
-  if(!activeScene&&view===overview){
+  if(detailed&&!activeScene&&view.scale>.8){
+    ctx.save();ctx.translate(view.x,view.y);ctx.scale(view.scale,view.scale);
     const seen=new Set();
     for(const [a,b,sea] of map.edges){
       const id=state.owner[a],rival=state.owner[b];
@@ -171,21 +231,23 @@ function draw(canvas,state,journal,highlight,view=overview,activeScene=null,now=
       ctx.restore();
       if(seen.size>=5)break;
     }
+    ctx.restore();
   }
   const labels=[];
-  ctx.font="bold 16px system-ui";
+  ctx.font="bold "+(w<650?12:15)+"px system-ui";
   ctx.textAlign="center";
   counts.forEach(([id])=>{
     const point=seat(id);
     const [x,y]=projectInView(sites[point],view);
-    if(x<6||x>994||y<3||y>517)return;
+    if(x<6||x>w-6||y<3||y>h-3)return;
     ctx.globalAlpha=activeScene ? .62 : 1;
-    city(ctx,x,y,population[id]);
+    if(detailed&&view.scale>.64)city(ctx,x,y,population[id],view.scale,phase);
+    else{ctx.fillStyle="#fff3bf";ctx.fillRect(x-2,y-2,5,5)}
     if(activeScene&&id===highlight?.nation)return;
     const name=nationName(state,id,journal);
-    const w=ctx.measureText(name).width+10;
-    const label=[Math.max(w/2,Math.min(1000-w/2,x)),Math.max(16,Math.min(510,y-15)),w];
-    if(labels.some(([a,b,c])=>Math.abs(a-label[0])<(w+c)/2&&Math.abs(b-label[1])<18))return;
+    const labelWidth=ctx.measureText(name).width+10;
+    const label=[Math.max(labelWidth/2,Math.min(canvas.width-labelWidth/2,x)),Math.max(16,Math.min(h-10,y-(detailed&&view.scale>1.25?(view.scale>=2.4?34:24):15))),labelWidth];
+    if(labels.some(([a,b,c])=>Math.abs(a-label[0])<(labelWidth+c)/2&&Math.abs(b-label[1])<18))return;
     labels.push(label);
     ctx.lineWidth=3.4;ctx.strokeStyle="#262e28";
     ctx.strokeText(name,label[0],label[1]);
@@ -193,6 +255,11 @@ function draw(canvas,state,journal,highlight,view=overview,activeScene=null,now=
     ctx.fillText(name,label[0],label[1]);
   });
   ctx.globalAlpha=1;
+  if(!activeScene){
+    const clash=front(map,state);
+    if(clash)armies(ctx,clash,{[clash.a]:projectInView(sites[clash.a],view),[clash.b]:projectInView(sites[clash.b],view)},state.year,reducedMotion.matches?0:month,color);
+    for(const [i,d] of danger)weather(ctx,d.kind,...projectInView(sites[i],view),phase,d.center,view.scale);
+  }
   if(activeScene&&highlight){
     const [x,y]=projectInView(sites[highlight.to],view);
     ctx.fillStyle="#fff4c5";ctx.strokeStyle="#26312c";ctx.lineWidth=2.5;
@@ -268,8 +335,8 @@ function renderScene(state){
     const [x,y]=projectInView(sites[selectedEvent.to],sceneView());
     const marker=$("map-event-name");
     marker.textContent=name;marker.title=name;
-    marker.style.setProperty("--marker-x",100*x/1000+"%");
-    marker.style.setProperty("--marker-y",100*y/520+"%");
+    marker.style.setProperty("--marker-x",100*x/innerWidth+"%");
+    marker.style.setProperty("--marker-y",100*y/innerHeight+"%");
     marker.classList.toggle("marker-below",y<110);
     marker.style.setProperty("--marker-shift",x<300?"0%":x>700?"-100%":"-50%");
     $("event-view").textContent=scene.expanded?"전체 지도 보기":"바뀐 영토 확대";
@@ -284,7 +351,9 @@ function render() {
   paintCurrent();
   renderScene(state);
   $("reference-panel").hidden=!baseline;
-  $("current-title").textContent=baseline?"개입한 역사":scene?.expanded?"바뀐 영토 · 확대 지도":"관찰 지도";
+  $("compare").hidden=!baseline;
+  if(!baseline)restoreMap();
+  $("news").hidden=!baseline;
   if(baseline)draw($("reference"),baseline,referenceChanges,null,sceneView());
   if(baseline && forkKind==="trade" && chosenYear-forkYear>=10 && !comparedHistory){
     try{if(window.KidscadeGame?.milestone?.('history_compare',{years:chosenYear-forkYear}))comparedHistory=true;}catch(_){}
@@ -322,14 +391,20 @@ function render() {
   const waiting=state.ready-chosenYear;
   $("charge").textContent=waiting>0?nationName(state,gift.id,changes)+" · "+gifts[gift.kind]+" · "+waiting+"년 후 재충전":"권능 하나를 골라 40년간 사용해요.";
   document.querySelectorAll("[data-gift]").forEach(b=>b.disabled=waiting>0||chosenYear===MAX_YEAR);
+  const clash=front(map,state);
+  $("battle").hidden=!clash;
+  if(clash)$("battle").textContent="⚔ "+stage(clash,chosenYear,month)+" · "+nationName(state,clash.attacker,changes)+" → "+nationName(state,clash.defender,changes);
+  $("battle").title="전투 지역으로 이동";
+  $("storm").disabled=chosenYear===MAX_YEAR;
   const latest=state.events[0];
-  $("dispatch").textContent=latest.kind==="gift"?eventText(state,latest,changes):latest.year?latest.year+"년 · "+eventText(state,latest,changes):"첫 국가들이 건국됐어요. 재생을 눌러 보세요.";
+  $("dispatch").textContent=latest.kind==="gift"||latest.kind==="disaster"?eventText(state,latest,changes):latest.year?latest.year+"년 · "+eventText(state,latest,changes):chosenYear||monthIndex()?$("census").textContent:"나라를 누르거나 재생으로 역사를 시작하세요";
   $("fork").disabled=rankings.length<2||chosenYear>=MAX_YEAR;
+  document.querySelector('[data-tool="trade"]').disabled=$("fork").disabled;
   $("status").textContent=baseline?forkYear+"년 협정에서 갈라진 두 역사입니다.":chosenYear<world.year?"과거를 보는 중입니다.":"";
   if(baseline){
     const delta=total-baseline.residents.reduce((a,b)=>a+b,0);
     const changed=state.owner.filter((id,i)=>baseline.owner[i]!==id).length;
-    $("status").textContent=forkYear+"년 "+(gifts[forkKind]||"협정")+" · "+(chosenYear-forkYear)+"년 경과";
+    $("status").textContent=forkYear+"년 "+(powers[forkKind]?.[0]||gifts[forkKind]||"협정")+" · "+(chosenYear-forkYear)+"년 경과";
     $("news").textContent="개입 전 흐름 대비 인구 "+(delta>0?"+":"")+delta.toLocaleString("ko-KR")+"명 · 영토가 다른 곳 "+changed+"개";
   }
   const milestones=$("event-filter").value==="milestones";
@@ -360,6 +435,7 @@ function seek(year) {
 }
 
 function openEvent(event,canName=true) {
+  dismiss();
   playing=false;
   month=0;chosenYear=event.year;
   selectedEvent=canName?event:null;
@@ -409,7 +485,9 @@ function nextEvent() {
 }
 
 function reset(){
+  dismiss();
   loadScenario($("scenario").value);
+  centerMap();
   changes=[];
   referenceChanges=[];
   const seed=Math.max(1,Math.min(4294967295,Math.trunc(Number($("seed").value)||1482)));
@@ -425,6 +503,7 @@ function reset(){
 $("scenario").replaceChildren(...Object.entries(maps).map(([id,data])=>new Option(data.label,id)));
 $("scenario").value="east-asia";
 $("scenario").onchange=reset;
+$("layer").onchange=closeAll;
 $("event-filter").onchange=render;
 $("name-form").onsubmit=event=>{
   event.preventDefault();
@@ -453,26 +532,12 @@ function describeTarget(){
   const m=localMonth(monthIndex(),map.nodes[location].y);
   const season=["겨울","봄","여름","가을"][Math.floor(((m+1)%12)/3)];
   $("season").textContent=season+" · "+(m===8||m===9?"수확기":m===2||m===3?"파종기":"월간 생산");
-  $("profile").textContent=nationName(state,id,changes)+" · "+trait+"형 · "+traits[trait];
+  $("nation").textContent=nationName(state,id,changes);
+  $("numbers").textContent=census(currentView)[id].toLocaleString("ko-KR")+"명 · 영토 "+state.owner.filter(n=>n===id).length+"곳";
+   $("profile").textContent=trait+"형 · "+traits[trait];
 }
 $("first").onchange=describeTarget;
-$("map").onclick=e=>{
-  const rect=e.currentTarget.getBoundingClientRect(),view=sceneView();
-  const x=((e.clientX-rect.left)*1000/rect.width-view.x)/view.scale;
-  const y=((e.clientY-rect.top)*520/rect.height-view.y)/view.scale;
-  const ctx=e.currentTarget.getContext("2d");
-  if(!ctx.isPointInPath(land,x,y))return;
-  const i=cells.findIndex(cell=>ctx.isPointInPath(cell,x,y));
-  if(i<0)return;
-  playing=false;
-  const id=String(history[chosenYear].owner[i]);
-  if($("second").value===id)$("second").value=$("first").value;
-  $("first").value=id;
-  render();
-};
-$("fork").onclick=()=>intervene("trade");
-document.querySelectorAll("[data-gift]").forEach(button=>button.onclick=()=>intervene(button.dataset.gift));
-function intervene(kind){
+function intervene(kind,site){
   const a=Number($("first").value),b=Number($("second").value);
   if(kind==="trade"&&a===b){$("status").textContent="서로 다른 두 나라를 골라 주세요.";return;}
   playing=false;
@@ -490,6 +555,7 @@ function intervene(kind){
   const locations=[a,b].map(id=>world.owner.indexOf(id));
   preserveMonths(world,monthIndex());
   if(kind==="trade")ally(world,a,b,...locations);
+  else if(powers[kind])disaster(map,world,kind,site,monthIndex());
   else bless(world,a,kind);
   remember(world,history);
   render();
@@ -513,7 +579,7 @@ function frame(time){
         lastPaint=time;
         paintCurrent(time);
         const baseline=comparisonView;
-        if(baseline)draw($("reference"),baseline,referenceChanges,null,overview);
+        if(baseline)draw($("reference"),baseline,referenceChanges,null,sceneView());
       }
     }
   }else if(scene&&!reducedMotion.matches&&time<scene.started+PULSE_MS+35){
@@ -522,5 +588,196 @@ function frame(time){
   lastTime=time;
   requestAnimationFrame(frame);
 }
+
+let audio,muted=true,noticeTimer;
+function feedback(x,y){
+  const el=$("burst");
+  el.style.left=x+"px";el.style.top=y+"px";
+  if(!reducedMotion.matches)el.animate([{transform:"scale(1)",opacity:1},{transform:"scale(6)",opacity:0}],550);
+  if(!muted&&audio){
+    const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;
+    osc.frequency.setValueAtTime(760,t);osc.frequency.exponentialRampToValueAtTime(240,t+.16);
+    gain.gain.setValueAtTime(.06,t);gain.gain.exponentialRampToValueAtTime(.001,t+.18);
+    osc.connect(gain).connect(audio.destination);osc.start();osc.stop(t+.19);
+  }
+}
+$("sound").onclick=()=>{
+  if(!window.AudioContext)return;
+  audio??=new AudioContext();audio.resume();muted=!muted;
+  $("sound").textContent=muted?"효과음 켜기":"효과음 끄기";
+};
+function hint(message,temporary=false){
+  clearTimeout(noticeTimer);
+  $("hint").textContent=message;
+  if(temporary)noticeTimer=setTimeout(()=>hint(""),2400);
+}
+let preview=null;
+const cooldown=new Map();
+function timers(){
+  for(const b of $("spells").children){
+    const seconds=Math.ceil(((cooldown.get(b.dataset.power)||0)-performance.now())/1000);
+    b.disabled=seconds>0;
+    b.querySelector("b").textContent=b.disabled?seconds+"초 남음":powers[b.dataset.power][1]+"초";
+  }
+}
+for(const [kind,[name,delay,,duration,description]] of Object.entries(powers)){
+  const b=document.createElement("button");
+  b.dataset.power=kind;
+  b.innerHTML="<b></b>"+name+" · "+duration+"개월<small>"+description+"</small>";
+  b.onclick=()=>{
+    dismiss();tool=kind;playing=false;
+    document.body.classList.add("aim");
+    hint(name+" · 땅을 눌러 범위 확인");
+    render();
+  };
+  $("spells").append(b);
+}
+$("storm").addEventListener("click",timers);
+setInterval(()=>{if(!$("disasters").hidden)timers()},500);
+$("battle").onclick=()=>{
+  const clash=front(map,currentView);
+  if(!clash)return;
+  dismiss();
+  const [x,y]=sites[clash.a],[u,v]=sites[clash.b];
+  const scale=Math.min(3.5,innerWidth*.68/(Math.abs(u-x)+1),innerHeight*.55/(Math.abs(v-y)+1));
+  const offset=(size,middle,start,span)=>{
+    const target=size/2-middle*scale;
+    const margin=Math.min(size*.22,Math.max(0,(span*scale-size)/2));
+    return Math.max(target-margin,Math.min(target+margin,Math.max(size-(start+span)*scale,Math.min(-start*scale,target))));
+  };
+  camera={scale,x:offset(innerWidth,(x+u)/2,frameBounds[0],frameBounds[2]),
+    y:offset(innerHeight,(y+v)/2,frameBounds[1],frameBounds[3])};
+  render();
+};
+function dismiss(){
+  preview=null;
+  for(const panel of document.querySelectorAll(".sheet"))panel.hidden=true;
+  $("gifts").hidden=true;
+  tool="";source=null;selected=null;scene=null;selectedEvent=null;
+  document.body.classList.remove("aim");
+  for(const button of document.querySelectorAll("[data-tool]"))button.setAttribute("aria-pressed","false");
+  hint("");
+}
+function closeAll(){dismiss();render()}
+for(const b of document.querySelectorAll(".close"))b.onclick=closeAll;
+for(const b of document.querySelectorAll("[data-panel]"))b.onclick=()=>{
+  const panel=$(b.dataset.panel),opening=panel.hidden;
+  if(opening)playing=false;
+  closeAll();panel.hidden=!opening;
+};
+for(const id of ["step","play","next-event"])$(id).addEventListener("click",dismiss,true);
+function arm(kind,first=null){
+  if(kind==="trade"&&$("fork").disabled)return;
+  const cancel=kind===tool;
+  playing=false;dismiss();
+  if(!cancel){
+    tool=kind;source=selected=first;
+    document.body.classList.add("aim");
+    document.querySelector('[data-tool="'+kind+'"]').setAttribute("aria-pressed","true");
+    hint(kind==="trade"?(first===null?"교역할 첫 나라를 누르세요":"다른 나라를 눌러 80년 교역 시작"):gifts[kind]+" · 지도에서 적용할 나라를 누르세요");
+  }
+  render();
+}
+for(const b of document.querySelectorAll("[data-tool]"))b.onclick=()=>arm(b.dataset.tool);
+function apply(kind,x,y){
+  const message=kind==="trade"?"80년 교역 시작":nationName(currentView,Number($("first").value),changes)+" · "+gifts[kind]+" 40년";
+  dismiss();intervene(kind);feedback(x,y);hint(message,true);
+}
+$("fork").onclick=()=>{
+  if($("first").value===$("second").value){$("status").textContent="다른 두 나라를 선택하세요";return}
+  apply("trade",innerWidth/2,innerHeight/2);
+};
+$("partner").onclick=()=>arm("trade",selected);
+$("blessings").onclick=()=>{
+  if(currentView.ready>chosenYear){hint($("charge").textContent,true);return}
+  $("gifts").hidden=!$("gifts").hidden;
+  placeCard();
+};
+for(const [kind,name] of Object.entries(gifts)){
+  const b=document.createElement("button");
+  b.textContent=name;b.dataset.gift=kind;
+  b.onclick=()=>apply(kind,anchor.x,anchor.y);
+  $("gifts").append(b);
+}
+let anchor;
+function placeCard(){
+  const card=$("country");
+  const left=anchor.x+18+card.offsetWidth<innerWidth?anchor.x+18:anchor.x-card.offsetWidth-18;
+  card.style.left=Math.max(6,Math.min(innerWidth-card.offsetWidth-6,left))+"px";
+  const preferred=innerWidth<640&&anchor.y>innerHeight/2?anchor.y-card.offsetHeight-24:anchor.y+16;
+  card.style.top=Math.max(6,Math.min(innerHeight-card.offsetHeight-98,preferred))+"px";
+}
+function inspect(id,x,y){
+  dismiss();playing=false;selected=id;anchor={x,y};
+  if($("second").value===String(id))$("second").value=$("first").value;
+  $("first").value=id;
+  render();
+  $("partner").disabled=$("fork").disabled;
+  $("blessings").disabled=chosenYear===MAX_YEAR;
+  $("country").hidden=false;placeCard();
+}
+$("inspect").onclick=()=>inspect(Number($("first").value),innerWidth/2,innerHeight/2);
+function pick(x,y){
+  if(document.body.classList.contains("original"))return;
+  const view=sceneView(),px=(x-view.x)/view.scale,py=(y-view.y)/view.scale;
+  const ctx=$("map").getContext("2d");
+  const [l,t,w,h]=frameBounds;
+  if(px<l||px>l+w||py<t||py>t+h||!ctx.isPointInPath(land,px,py)){closeAll();return}
+  const i=cells.findIndex(cell=>ctx.isPointInPath(cell,px,py));
+  if(i<0)return;
+  const id=currentView.owner[i];
+  if(!tool){inspect(id,x,y);return}
+  if(powers[tool]){
+    const kind=tool,[name,delay]=powers[kind];
+    if(preview?.site!==i){
+      preview={site:i,tiles:impact(map,i,kind)};
+      hint(name+" · "+preview.tiles.length+"곳 · 같은 땅을 다시 누르면 발동");
+      paintCurrent();return;
+    }
+    if((cooldown.get(kind)||0)>performance.now())return;
+    cooldown.set(kind,performance.now()+delay*1000);
+    dismiss();intervene(kind,i);feedback(x,y);
+    hint(name+" 발동 · 재생으로 변화 보기",true);
+    return;
+  }
+  if(tool==="trade"){
+    if(source===null){source=selected=id;hint(nationName(currentView,id,changes)+" · 다른 나라를 눌러 교역");render();return}
+    if(id===source){hint("다른 나라를 누르세요");return}
+    $("first").value=source;$("second").value=id;
+  }else $("first").value=id;
+  apply(tool,x,y);
+}
+function refreshCamera(){
+  if(!tool)dismiss();
+  const [l,t,w,h]=frameBounds,k=camera.scale;
+  camera.x=Math.max(innerWidth*.28-(l+w)*k,Math.min(innerWidth*.72-l*k,camera.x));
+  camera.y=Math.max(innerHeight*.28-(t+h)*k,Math.min(innerHeight*.72-t*k,camera.y));
+  renderScene(currentView);
+  paintCurrent();
+  if(comparisonView)draw($("reference"),comparisonView,referenceChanges,null,sceneView());
+}
+function zoom(x,y,factor){
+  camera=zoomAt(camera,x,y,factor,minimum,Math.max(4,minimum*4));
+  refreshCamera();
+}
+gestures($("map"),{tap:pick,zoom,pan(dx,dy){camera.x+=dx;camera.y+=dy;refreshCamera()}});
+$("plus").onclick=()=>zoom(innerWidth/2,innerHeight/2,1.35);
+$("minus").onclick=()=>zoom(innerWidth/2,innerHeight/2,1/1.35);
+$("fit").onclick=()=>{centerMap();camera={scale:minimum,x:innerWidth/2-500*minimum,y:innerHeight/2-260*minimum};refreshCamera()};
+function restoreMap(){
+  document.body.classList.remove("original");
+  $("compare").textContent="꾹 눌러 원래 역사";
+}
+function original(){
+  if(!comparisonView)return;
+  document.body.classList.add("original");
+  $("compare").textContent="개입 전 역사";
+}
+$("compare").onpointerdown=e=>{$("compare").setPointerCapture(e.pointerId);original()};
+$("compare").onlostpointercapture=restoreMap;
+$("compare").onkeydown=e=>{if(e.key===" "||e.key==="Enter")original()};
+$("compare").onkeyup=$("compare").onblur=window.onblur=restoreMap;
+window.addEventListener("keydown",e=>{if(e.key==="Escape")closeAll()});
+window.addEventListener("resize",()=>{centerMap();if(!$("country").hidden)placeCard();render()});
 reset();
 requestAnimationFrame(frame);

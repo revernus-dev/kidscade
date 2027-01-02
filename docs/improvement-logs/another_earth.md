@@ -113,3 +113,33 @@
 ### 2027-01-02 배포 복구 [PR #909](https://github.com/revernus-dev/kidscade/pull/909)
 
 고정 456년과 과거 업적 코드 경계에서 실패. 첫 병합 전후 소유권을 확인하고 교역 10년 및 권능 제외 조건 검증. node --test --test-name-pattern 대상 6/6 통과. 브라우저 미실행. fix/restore-cloudflare-gate-908 기록 시점 병합 전, 사용자 병합 및 자동 배포 승인. 다음은 Actions 전체 검사와 배포 결과 확인. 수동 배포 및 DB 변경 없음.
+
+
+### 2027-01-02 지도 중심 화면 [PR #911](https://github.com/revernus-dev/kidscade/pull/911)
+
+지도 바깥에서의 선택과 스크롤을 줄여 달라는 요청. games/another-earth/index.html, style.css, app.mjs, navigation.mjs 및 tests/another-earth-navigation.test.mjs 변경. 기존 지도·픽셀 자산과 엔진 재사용. 키·요금·학생 기록·운영 DB·배포 설정 변경 없음.
+
+- 1차 화면 전체 지도, 국가 정보창, 지도 터치 교역·권능, 누르는 동안 같은 위치에서 원래 역사 확인. 휴대폰 확대 조작이 국명과 겹쳐 2차에 하단 이동. 3차에 국경 보기와 제스처 회귀 검사 추가.
+- node --test tests/another-earth* fix/tests/another-earth-event-focus* 로컬 16/16, node --test --test-name-pattern='phase 7 game boundaries' tests/achievement-system.test.cjs 1/1. fix는 main 테스트와 의존성을 받은 임시 사본. 기존 자동 검사 범위 변경 없음.
+- 로컬 Chromium node mapui.cjs, node mtest.cjs에서 화면 7종(320~1920px), 6개 지도, 국가 선택·교역·10년 진행·비교·개명·드래그 중 권능 방지·풍년·되감기 확인. node pinch.cjs에서 두 접점 입력과 가로 전환, 국경 보기, 사건 열기 확인. 실제 iOS와 전체 CI는 미확인. 다음은 실제 태블릿에서 비교 제스처 및 지도 글자 크기 확인.
+
+game/another-earth-map-first 미병합·미배포.
+
+
+### 도시와 마을 [PR #911](https://github.com/revernus-dev/kidscade/pull/911)
+
+- 확대 시 도시 주변에 길과 생활 풍경을 추가해 달라는 요청. games/another-earth/atlas.mjs, app.mjs, index.html 및 tests/another-earth-roads.test.mjs 변경. 기존 지도와 지역 인구를 활용해 수도에서 같은 영토 안으로 길을 연결하고 국경 변화 시 다시 계산. 주민·수레·시장·풍차·연기는 시각 효과이며 경제 엔진은 유지.
+- 1차 확대에서 산과 마을 중첩 확인. 2차 지형을 옮기고 중간 영토와 물을 지나는 경로 제외. 3차 밭과 풍차 반복을 줄임. node --test tests/another-earth* fix/tests/another-earth-event-focus* 18/18. 로컬 Chromium node towns.cjs 확대 화면 확인, node mtest.cjs 7개 크기·6개 지도·교역·비교·개명·풍년·되감기, node pinch.cjs 두 접점 확대·회전·국경 보기·사건 통과. 실기기와 전체 CI 미검증. 다음은 저사양 태블릿의 확대 재생 성능 점검. game/another-earth-map-first 미병합·미배포.
+
+
+### 전선과 자연의 힘 [PR #911](https://github.com/revernus-dev/kidscade/pull/911)
+
+- 전쟁과 재해 연동 요청. games/another-earth의 engine.mjs, calamities.mjs, frontier.mjs, app.mjs, index.html, style.css와 tests/another-earth-frontier.test.mjs 변경. 전선 예측·집결·진군·교전·방어 성공, 지역 범위 확인 후 7종 권능 적용, 월 생산량·인구 및 공격과 방어에 영향. 기존 지도와 엔진 재사용. 실제 시간 재충전은 새 권능만 적용.
+- 1차 지도 가장자리 전투 여백과 동일 화산 반복 확인. 2차 카메라와 분화구 조정. 3차 세로 전선의 양측 표시 겹침을 분리하고 Chromium node battlepreview.cjs 재확인. node --test tests/another-earth* fix/tests/another-earth-event-focus* 23/23, phase 7 game boundaries 1/1. 동아시아 1483 지진 개입으로 첫 점령 결과 변화와 재현 확인. 로컬 node storm.cjs 7종 범위·발동·재충전 잠금, node mtest.cjs와 node pinch.cjs 통과. 전체 CI와 실제 iOS 미확인.
+- 기존 4년 판정에 맞춘 예상 전선이며 독립 등으로 예정 충돌이 바뀔 수 있음. 독립 부대 AI·난민 이동 없음. 다음은 모바일 전투 밀도 검토. game/another-earth-map-first 미병합·미배포. 비용·학생 기록·운영 DB 변경 없음.
+
+
+### 검색 대표 이미지 [PR #911](https://github.com/revernus-dev/kidscade/pull/911)
+
+- 검색에 기본 이미지가 표시되던 another_earth의 data/games.json cover에 assets/gate-image/another_earth.svg 연결. 640×360 지구·성·범선·화산을 직접 제작. 외부 의존성과 유료 API 없음. 다른 게임 변경 없음.
+- node cover.cjs에서 로컬 Chromium 렌더링 확인. node searchcover.cjs에서 실제 game-cover-placeholders.js로 154px 카드의 명시적 경로와 카탈로그 조회 경로 모두 640×360 로드 확인. 운영 검색 화면은 배포 후 확인 필요. game/another-earth-map-first 기록 당시 미병합·미배포. 병합 승인됨.

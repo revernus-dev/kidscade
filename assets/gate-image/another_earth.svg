@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 640 360" width="640" height="360">
+<title>또 다른 지구</title>
+<defs>
+ <radialGradient id="sky"><stop stop-color="#197686"/><stop offset="1" stop-color="#102340"/></radialGradient>
+ <radialGradient id="sea" cx=".35" cy=".22" r=".78"><stop stop-color="#81f3ef"/><stop offset=".65" stop-color="#17abcf"/><stop offset="1" stop-color="#1455a4"/></radialGradient>
+ <linearGradient id="grass" x2=".3" y2="1"><stop stop-color="#f8df67"/><stop offset=".5" stop-color="#91d455"/><stop offset="1" stop-color="#219877"/></linearGradient>
+ <clipPath id="planet"><circle cx="320" cy="207" r="135"/></clipPath>
+ <pattern id="stars" width="147" height="129" patternUnits="userSpaceOnUse"><path fill="#6fd6e4" d="M14 30h4v4h-4zM82 104h3v3h-3zM45 76h2v2h-2zM104 12h3v3h-3z"/></pattern>
+ <g id="star"><path fill="#ffdf85" d="M0-14 3-3 14 0 3 3 0 14-3 3-14 0-3-3Z"/></g>
+ <g id="tree" stroke="#163b49" stroke-width="4" stroke-linejoin="round"><path d="M0 0v-14"/><path fill="#1c915b" d="M-16-9-7-24H-12L0-48 12-24H7L16-9Z"/><path fill="#9ad84e" stroke="none" d="M0-41-8-26H-3L-11-12H0Z"/></g>
+ <g id="tower" stroke="#302f45" stroke-width="5" stroke-linejoin="round">
+ <path fill="#ffdf9b" d="M-18 0V-54H18V0Z"/><path fill="#c27856" stroke="none" d="M5-52H16V-2H5Z"/>
+ <path fill="#f54c32" d="M-24-51 0-93 24-51Z"/><path fill="#ffab38" stroke="none" d="M-18-54 0-86-6-54Z"/>
+ <path d="M0-38V-24" stroke-linecap="round"/></g>
+ <g id="land" stroke-linejoin="round" stroke-width="5" stroke="#f8ec94" fill="url(#grass)">
+ <path d="M167 180 210 103 275 63 369 65 448 122 452 166 423 183 387 167 361 177 346 204 307 212 297 230 269 222 252 197 214 196 203 178Z"/>
+ <path d="M193 229 229 221 255 238 260 256 292 267 290 288 267 297 260 330 205 293Z"/>
+ <path d="M343 243 373 228 389 211 432 204 460 235 401 327 378 298 380 273 350 269Z"/>
+ <path d="M310 297 333 289 347 305 328 317 307 309Z"/>
+ </g>
+</defs>
+<rect width="640" height="360" fill="url(#sky)"/><rect width="640" height="360" fill="url(#stars)"/>
+<use xlink:href="#star" x="100" y="85"/><use xlink:href="#star" x="537" y="231"/><use xlink:href="#star" x="207" y="44"/>
+<path d="M587 22 490 100 553 29 532 64Z" fill="#ffb43c"/><circle cx="491" cy="100" r="16" fill="#ff7138" stroke="#ffe990" stroke-width="6"/>
+<ellipse cx="320" cy="207" rx="277" ry="62" transform="rotate(-14 320 207)" fill="none" stroke="#fbcc69" stroke-width="4" stroke-dasharray="10 9"/>
+<circle cx="320" cy="207" r="139" fill="url(#sea)" stroke="#9dfbf7" stroke-width="6"/>
+<g clip-path="url(#planet)">
+ <use xlink:href="#land" y="8" opacity=".45"/><use xlink:href="#land"/>
+ <path stroke="#cb893d" stroke-width="3" fill="none" d="M272 131 290 166 270 191 291 228M291 166 339 184 356 148M404 207 406 245 377 268"/>
+ <path stroke="#fff5ba" stroke-width="5" fill="none" stroke-dasharray="6 6" d="M213 139Q219 183 315 149T438 147"/>
+ <path fill="#063f72" opacity=".27" d="M190 227Q340 376 454 182V363H193Z"/>
+ <path fill="none" stroke="#8ffbfa" stroke-width="4" stroke-linecap="round" d="M283 247h15m-5 7h16m93-69h14m-9 7h18m-115 89h15"/>
+</g>
+<g transform="translate(223 166) rotate(-21)"><use xlink:href="#tree" x="-26"/><use xlink:href="#tree" y="-15"/><use xlink:href="#tree" x="21"/></g>
+<g transform="translate(425 149) rotate(22)" stroke="#302f45" stroke-width="5" stroke-linejoin="round"><path fill="#90505a" d="M-43 0-13-55H13L41 0Z"/><path fill="#ff9432" d="M-13-55H13L28-25 11-36 6-12-3-39-28-26Z"/><path fill="none" stroke="#ffb232" stroke-width="8" d="M0-68-8-99M12-64 26-86M-15-63-36-78"/></g>
+<g transform="translate(310 148)">
+ <path fill="#ffca43" stroke="#302f45" stroke-width="5" d="M0-84V-128L50-120 39-109 51-99 0-104Z"/>
+ <use xlink:href="#tower" transform="scale(1.22 1.09)"/>
+ <use xlink:href="#tower" transform="translate(-43 5) scale(.85 .76)"/><use xlink:href="#tower" transform="translate(43 5) scale(.85 .76)"/>
+ <path d="M-35 6V-32H-21V-22H-9V-32H9V-22H21V-32H35V6Z" fill="#ffedbd" stroke="#302f45" stroke-width="5"/>
+ <path fill="#573b42" d="M-11 8V-3A11 11 0 0 1 11-3V8Z"/>
+</g>
+<g transform="translate(344 258) rotate(9)" stroke="#192d49" stroke-width="5" stroke-linejoin="round">
+ <path fill="#fff5cd" d="M-3-52-39-7H-3ZM4-43 32-9H4Z"/>
+ <path fill="#ee6634" d="M-3-51V-66L22-59Z"/><path fill="#c57238" d="M-45 0H43L25 16H-27Z"/>
+ <path fill="none" stroke="#afffff" d="M-35 19H34"/>
+</g>
+<path fill="none" stroke="#ffe78f" stroke-width="4" stroke-dasharray="10 9" d="M51 274Q121 344 440 239"/>
+<use xlink:href="#star" x="145" y="292"/><use xlink:href="#star" x="462" y="285"/>
+</svg>
