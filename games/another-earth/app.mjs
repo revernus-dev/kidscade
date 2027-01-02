@@ -1,5 +1,5 @@
 import {gestures,zoomAt} from "./navigation.mjs";
-import {tickMonths,city,terrainArt,harbors,shipping} from "./atlas.mjs";
+import {roadCandidates,settlementPlan,villages,tickMonths,city,terrainArt,harbors,shipping} from "./atlas.mjs?v=town-1";
 import {maps} from "./scenarios.mjs";
 import {monthly,preserveMonths,localMonth,bless,gifts,styleOf,census,activeRoutes,createWorld,advance,ally,palette,MAX_YEAR,nationName,nameAtEvent,eventText} from "./engine.mjs?v=seasons-1";
 
@@ -7,6 +7,7 @@ import {overview,majorEvent,transferredRegions,focusView,projectInView,outerEdge
 const $=id=>document.getElementById(id);
 const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
 const coarsePointer=matchMedia("(pointer: coarse)");
+let routes,plans;
 let ports,month=0,lastPaint=0;
 let map, project, sites, land, rivers, cells, polygons, frameBounds;
 
@@ -22,6 +23,9 @@ function loadScenario(id) {
   sites=map.nodes.map(({x,y})=>project([x,y]));
   land=new Path2D();
   map.land.forEach(points=>pathLine(land,points,true));
+  plans=new Map();
+  const surface=$("map").getContext("2d");
+  routes=roadCandidates(map,sites,(x,y)=>surface.isPointInPath(land,x,y));
   ports=harbors($("map").getContext("2d"),land,sites,map.nodes,frameBounds);
   rivers=new Path2D();
   map.river.forEach(points=>pathLine(rivers,points));
@@ -120,17 +124,33 @@ function draw(canvas,state,journal,highlight,view=overview,activeScene=null,now=
     ctx.fill(cells[i]);
     ctx.stroke(cells[i]);
   });
+  const phase=reducedMotion.matches?0:month;
+  let network;
+  if(detailed&&!activeScene&&view.scale>=1.25){
+    const capitals=state.capitals.map((c,id)=>state.owner[c]===id?c:state.owner.indexOf(id)).filter(c=>c>=0);
+    const key=state.owner.join(",")+"|"+capitals.join(",");
+    if(!plans.has(key)){
+      if(plans.size>=4)plans.delete(plans.keys().next().value);
+      const roads=settlementPlan(routes,state.owner,capitals);
+      plans.set(key,{roads,towns:new Set([...capitals,...roads.map(r=>r[1])])});
+    }
+    network=plans.get(key);
+  }
   state.owner.forEach((_,i)=>{
-    const [x,y]=sites[i];
+    const [x,center]=sites[i];
+    const y=center+(network?.towns.has(i)?11:0);
     const terrain=map.nodes[i].terrain;
     if(!detailed)return;
-    if(view.scale>.71)terrainArt(ctx,x,y,terrain,i);
-    if(terrain==="평야"&&i%4===1){
+    if(view.scale>.71&&!map.nodes[i].name)terrainArt(ctx,x,y,terrain,i);
+    if(terrain==="평야"&&(i%4===1||network?.towns.has(i)&&i%3===0)){
       const season=localMonth(monthIndex(),map.nodes[i].y);
-      ctx.fillStyle=season===11||season<2?"#d3e3df":season<5?"#a5c65c":season<8?"#558647":"#ffcd55";
-      for(let j=0;j<3;j++)ctx.fillRect(x-6+j*4,y-4,3,8);
+      ctx.fillStyle="#59432960";
+      ctx.fillRect(x-7,y-4,14,8);
+      ctx.fillStyle=season===11||season<2?"#cbd8b8":season<5?"#a5c65c":season<8?"#558647":"#ffcd55";
+      for(let j=0;j<4;j++)ctx.fillRect(x-6+j*3.3,y-3,2.4,6);
     }
   });
+  if(network) villages(ctx,network.roads,sites,state,phase,view.scale,map.nodes);
   const changed=comparisonView&&canvas.id==="map";
   state.owner.forEach((id,i)=>{
     if(changed&&id!==comparisonView.owner[i]){
@@ -207,12 +227,12 @@ function draw(canvas,state,journal,highlight,view=overview,activeScene=null,now=
     const [x,y]=projectInView(sites[point],view);
     if(x<6||x>w-6||y<3||y>h-3)return;
     ctx.globalAlpha=activeScene ? .62 : 1;
-    if(detailed&&view.scale>.64)city(ctx,x,y,population[id]);
+    if(detailed&&view.scale>.64)city(ctx,x,y,population[id],view.scale,phase);
     else{ctx.fillStyle="#fff3bf";ctx.fillRect(x-2,y-2,5,5)}
     if(activeScene&&id===highlight?.nation)return;
     const name=nationName(state,id,journal);
     const labelWidth=ctx.measureText(name).width+10;
-    const label=[Math.max(labelWidth/2,Math.min(canvas.width-labelWidth/2,x)),Math.max(16,Math.min(h-10,y-15)),labelWidth];
+    const label=[Math.max(labelWidth/2,Math.min(canvas.width-labelWidth/2,x)),Math.max(16,Math.min(h-10,y-(detailed&&view.scale>1.25?(view.scale>=2.4?34:24):15))),labelWidth];
     if(labels.some(([a,b,c])=>Math.abs(a-label[0])<(labelWidth+c)/2&&Math.abs(b-label[1])<18))return;
     labels.push(label);
     ctx.lineWidth=3.4;ctx.strokeStyle="#262e28";
@@ -353,7 +373,7 @@ function render() {
   $("charge").textContent=waiting>0?nationName(state,gift.id,changes)+" · "+gifts[gift.kind]+" · "+waiting+"년 후 재충전":"권능 하나를 골라 40년간 사용해요.";
   document.querySelectorAll("[data-gift]").forEach(b=>b.disabled=waiting>0||chosenYear===MAX_YEAR);
   const latest=state.events[0];
-  $("dispatch").textContent=latest.kind==="gift"?eventText(state,latest,changes):latest.year?latest.year+"년 · "+eventText(state,latest,changes):"나라를 누르거나 재생으로 역사를 시작하세요";
+  $("dispatch").textContent=latest.kind==="gift"?eventText(state,latest,changes):latest.year?latest.year+"년 · "+eventText(state,latest,changes):chosenYear||monthIndex()?$("census").textContent:"나라를 누르거나 재생으로 역사를 시작하세요";
   $("fork").disabled=rankings.length<2||chosenYear>=MAX_YEAR;
   document.querySelector('[data-tool="trade"]').disabled=$("fork").disabled;
   $("status").textContent=baseline?forkYear+"년 협정에서 갈라진 두 역사입니다.":chosenYear<world.year?"과거를 보는 중입니다.":"";
