@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10292e">
 <title>또 다른 지구</title>
-<link rel="stylesheet" href="./style.css?v=cities-1">
+<link rel="stylesheet" href="./style.css?v=powers-2">
 </head>
 <body>
 <header>
@@ -41,6 +41,7 @@
     </div>
     <figure id="reference-panel" hidden><figcaption id="reference-title">개입 전 흐름</figcaption><canvas id="reference" width="1000" height="520" aria-label="개입 없는 비교 지도"></canvas></figure>
   </section>
+  <div id="dispatch"></div>
   <section class="controls" aria-label="시간 조작">
     <button id="play">▶ 재생</button><button id="step">10년 진행</button>
     <button id="next-event" aria-describedby="event-jump-help">다음 독립·병합</button>
@@ -52,9 +53,16 @@
   </div>
   <section class="details">
     <div>
-      <h2>교역으로 역사 바꾸기</h2>
-      <p>두 나라가 80년간 식량을 교역해요. 10년 뒤 인구와 국경을 비교해 보세요.</p>
-      <div class="choices"><select id="first" aria-label="첫 번째 국가"></select><select id="second" aria-label="두 번째 국가"></select><button id="fork">협정 맺고 비교</button></div>
+      <h2>지도에서 나라를 골라 보세요</h2>
+      <p>첫 나라에 권능을 쓰거나 두 나라를 연결해요.</p>
+      <div class="choices"><select id="first" aria-label="첫 번째 국가"></select><select id="second" aria-label="두 번째 국가"></select><button id="fork">80년 교역 협정</button></div>
+      <p id="profile"></p>
+      <div class="powers">
+        <button data-gift="harvest">풍년<small>식량 2배</small></button>
+        <button data-gift="shield">수호<small>방어 강화</small></button>
+        <button data-gift="peace">평화<small>교전 중지</small></button>
+      </div>
+      <p id="charge"></p>
       <p id="status" role="status"></p>
       <h2>영토 순위 · 인구</h2><ol id="ranking"></ol>
     </div>
@@ -67,6 +75,6 @@
 </main>
 <footer>지도 자료 <a href="https://www.naturalearthdata.com/">Natural Earth</a> · 지형 분류와 국가 역사는 게임용으로 단순화했습니다.</footer>
 <script src="../../kidscade-game-sdk.js" data-game-id="another_earth" data-title="또 다른 지구" data-shell="false"></script>
-<script type="module" src="./app.mjs?v=cities-1"></script>
+<script type="module" src="./app.mjs?v=powers-2"></script>
 </body>
 </html>
