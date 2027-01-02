@@ -96,3 +96,9 @@
 - 교역 외 개입 수단과 전투 표현 추가 요청. 같은 게임의 engine.mjs, app.mjs, index.html, style.css 및 tests/another-earth-cities.test.mjs 변경. 정복·수비·농업·상업·해양 보정, 점령 시 병사와 깃발, 지도 선택과 40년 풍년·수호·평화, 개입 비교. 기존 교역 업적 조건 유지.
 - 1차 1366×768에서 재생 하단 772px. 2차 간격 조정 후 750px. node --test tests/another-earth-cities.test.mjs 8/8. 임시 Chromium node powers.cjs로 지도 터치, 권능 3종, 되감기 후 10년 비교 동일, 40년 충전과 점령 문구 확인. node earthcheck.cjs 지도 6종과 비교·명명 통과. 동아시아 1482 교역 45쌍 재검사 10년 후 인구 증가 45, 영토 변화 11.
 - 독립된 부대 AI 없이 점령 결과를 표현. 실기기와 학생 난이도 미검증. 다음은 휴대폰 비교 지도 가독성 점검. game/another-earth-cities 미병합·미배포.
+
+
+### 월 단위 재생과 픽셀 지도 [PR #908](https://github.com/revernus-dev/kidscade/pull/908)
+
+- 기본 1초에 한 달, 1·8·40·120년 가속. app.mjs, index.html, atlas.mjs, tests/another-earth-cities.test.mjs 변경. 픽셀 도시·성벽·산·숲·부두와 연안 선박 연출 추가. 월 표시는 재생용이며 과거 탐색은 연 단위, 인구와 국경 판정은 4년 간격 유지.
+- node --test tests/another-earth-cities.test.mjs 9/9. 로컬 Chromium node earthcheck.cjs에서 7개 화면 크기와 지도 전환·교역·명명 확인. node month.cjs에서 2월 정지·유지, 가속 4종, 천 년 종료, 지도 6종 초기화 및 화면 검토. 실제 기기 성능 미확인. 다음은 첫 48초 체감 점검. game/another-earth-cities 미병합·미배포.
