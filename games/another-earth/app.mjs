@@ -1,5 +1,5 @@
 import {maps} from "./scenarios.mjs";
-import {census,activeRoutes,createWorld,advance,ally,palette,MAX_YEAR,nationName,nameAtEvent,eventText} from "./engine.mjs?v=cities-1";
+import {bless,gifts,styleOf,census,activeRoutes,createWorld,advance,ally,palette,MAX_YEAR,nationName,nameAtEvent,eventText} from "./engine.mjs?v=powers-2";
 
 import {overview,majorEvent,transferredRegions,focusView,projectInView,outerEdges} from "./event-focus.mjs";
 const $=id=>document.getElementById(id);
@@ -51,6 +51,7 @@ function cell(site) {
   return polygon;
 }
 
+let forkKind="trade";
 let world,reference,history,referenceHistory,chosenYear,forkYear,playing=false,elapsed=0,lastTime=0;
 let changes=[],referenceChanges=[],selectedEvent=null,scene=null;
 const PULSE_MS=880;
@@ -193,6 +194,17 @@ function draw(canvas,state,journal,highlight,view=overview,activeScene=null,now=
       ctx.setLineDash([5,4]);
       ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();
       ctx.setLineDash([]);
+      if(["border","annexation"].includes(highlight.kind)){
+        const t=reducedMotion.matches?1:Math.min(1,(state.year-highlight.year+1)/5);
+        ctx.save();ctx.translate(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t);
+        ctx.lineWidth=2;ctx.strokeStyle="#302632";ctx.fillStyle=color(highlight.nation);
+        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-29);ctx.lineTo(19,-23);ctx.lineTo(0,-17);ctx.fill();ctx.stroke();
+        for(const x of [-9,0,9]){
+          ctx.fillStyle="#fff0c5";ctx.beginPath();ctx.arc(x,-10,3.6,0,Math.PI*2);ctx.fill();ctx.stroke();
+          ctx.fillStyle=color(highlight.nation);ctx.fillRect(x-3,-6,6,8);ctx.strokeRect(x-3,-6,6,8);
+        }
+        ctx.restore();
+      }
     }
     ctx.beginPath();ctx.arc(...b,9,0,Math.PI*2);ctx.stroke();
   }
@@ -254,7 +266,7 @@ function render() {
   $("reference-panel").hidden=!baseline;
   $("current-title").textContent=baseline?"개입한 역사":scene?.expanded?"바뀐 영토 · 확대 지도":"관찰 지도";
   if(baseline)draw($("reference"),baseline,referenceChanges,null,sceneView());
-  if(baseline && chosenYear-forkYear>=10 && !comparedHistory){
+  if(baseline && forkKind==="trade" && chosenYear-forkYear>=10 && !comparedHistory){
     try{if(window.KidscadeGame?.milestone?.('history_compare',{years:chosenYear-forkYear}))comparedHistory=true;}catch(_){}
   }
   $("year").value=chosenYear+"년 / "+MAX_YEAR+"년";
@@ -285,12 +297,19 @@ function render() {
     list.replaceChildren(...ids.map((n,i)=>new Option(labels[i],n)));
     list.value=ids.includes(previous)?previous:ids[id==="first"?0:1]??"";
   }
+  describeTarget();
+  const gift=state.blessing;
+  const waiting=state.ready-chosenYear;
+  $("charge").textContent=waiting>0?nationName(state,gift.id,changes)+" · "+gifts[gift.kind]+" · "+waiting+"년 후 재충전":"권능 하나를 골라 40년간 사용해요.";
+  document.querySelectorAll("[data-gift]").forEach(b=>b.disabled=waiting>0||chosenYear===MAX_YEAR);
+  const latest=state.events[0];
+  $("dispatch").textContent=latest.year?latest.year+"년 · "+eventText(state,latest,changes):"첫 국가들이 건국됐어요. 재생을 눌러 보세요.";
   $("fork").disabled=rankings.length<2||chosenYear>=MAX_YEAR;
   $("status").textContent=baseline?forkYear+"년 협정에서 갈라진 두 역사입니다.":chosenYear<world.year?"과거를 보는 중입니다.":"";
   if(baseline){
     const delta=total-baseline.residents.reduce((a,b)=>a+b,0);
     const changed=state.owner.filter((id,i)=>baseline.owner[i]!==id).length;
-    $("status").textContent=forkYear+"년 협정 · "+(chosenYear-forkYear)+"년 경과";
+    $("status").textContent=forkYear+"년 "+(gifts[forkKind]||"협정")+" · "+(chosenYear-forkYear)+"년 경과";
     $("news").textContent="개입 전 흐름 대비 인구 "+(delta>0?"+":"")+delta.toLocaleString("ko-KR")+"명 · 영토가 다른 곳 "+changed+"개";
   }
   const milestones=$("event-filter").value==="milestones";
@@ -405,11 +424,35 @@ $("event-view").onclick=()=>{
   scene.expanded=!scene.expanded;
   render();
 };
-$("fork").onclick=()=>{
+const traits={정복:"공격에 유리",수비:"영토 방어에 유리",농업:"식량 생산 증가",상업:"교역 효과 증가",해양:"해상 공격에 유리"};
+function describeTarget(){
+  const state=history[chosenYear],id=Number($("first").value);
+  const trait=styleOf(state,id);
+  $("profile").textContent=nationName(state,id,changes)+" · "+trait+"형 · "+traits[trait];
+}
+$("first").onchange=describeTarget;
+$("map").onclick=e=>{
+  const rect=e.currentTarget.getBoundingClientRect(),view=sceneView();
+  const x=((e.clientX-rect.left)*1000/rect.width-view.x)/view.scale;
+  const y=((e.clientY-rect.top)*520/rect.height-view.y)/view.scale;
+  const ctx=e.currentTarget.getContext("2d");
+  if(!ctx.isPointInPath(land,x,y))return;
+  const i=cells.findIndex(cell=>ctx.isPointInPath(cell,x,y));
+  if(i<0)return;
+  playing=false;
+  const id=String(history[chosenYear].owner[i]);
+  if($("second").value===id)$("second").value=$("first").value;
+  $("first").value=id;
+  render();
+};
+$("fork").onclick=()=>intervene("trade");
+document.querySelectorAll("[data-gift]").forEach(button=>button.onclick=()=>intervene(button.dataset.gift));
+function intervene(kind){
   const a=Number($("first").value),b=Number($("second").value);
-  if(a===b){$("status").textContent="서로 다른 두 나라를 골라 주세요.";return;}
+  if(kind==="trade"&&a===b){$("status").textContent="서로 다른 두 나라를 골라 주세요.";return;}
   playing=false;
   selectedEvent=null;scene=null;
+  forkKind=kind;
   forkYear=chosenYear;
   comparedHistory=false;
   changes=changes.filter(change=>change.year<=chosenYear);
@@ -420,7 +463,8 @@ $("fork").onclick=()=>{
   remember(reference,referenceHistory);
   history.length=chosenYear+1;
   const locations=[a,b].map(id=>world.owner.indexOf(id));
-  ally(world,a,b,...locations);
+  if(kind==="trade")ally(world,a,b,...locations);
+  else bless(world,a,kind);
   remember(world,history);
   render();
 };
