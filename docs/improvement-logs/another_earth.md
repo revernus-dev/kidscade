@@ -77,3 +77,15 @@
 - 요청: 게임 성취와 의상 연결. 오로라 · 교역 협정 후 10년 이상 지난 두 역사를 비교하세요.
 - games/another-earth/index.html, games/another-earth/app.mjs 및 공통 카탈로그·후보표 수정. 협정 직후는 제외하고 비교 지도가 표시될 때만 인정.
 - tests/achievement-system.test.cjs 해당 판정 구간을 V8 모의 실행해 성공 및 미달 제외 통과. 전체 Node·브라우저 미실행. 다음은 실제 게임에서 history_compare 수신 확인. [PR #804](https://github.com/binyoun-cberi/kidscade/pull/804) · feature/avatar-achievement-rewards-phase1 · 미병합·미배포. 실제 옷장 잠금/계정 지급 없음.
+
+
+### 2027-01-02 — 도시 성장과 교역 개선 [PR #908](https://github.com/revernus-dev/kidscade/pull/908)
+
+교역 후 국경이 같으면 효과를 읽기 어려웠고 태블릿에서 재생 버튼이 화면 아래에 있었다.
+
+- games/another-earth/engine.mjs와 app.mjs에 지역별 인구, 교역 중 식량 공급 증가, 수도 규모 표시, 교역로와 두 역사의 인구·영토 차이 추가. 기존 여섯 지도와 국경 규칙 재사용.
+- index.html과 style.css에 태블릿용 우측 패널과 모바일 조작 배치 적용. 기본 속도 초당 40년에서 8년.
+- node --test tests/another-earth-cities.test.mjs 6/6 통과. 임시 로컬 Chromium node earth.cjs 및 node earthcheck.cjs로 지도 6종, 협정, 10년 진행, 독립 사건 이름 저장, 되감기, 320~1920px 확인. 동아시아 1482 시작 시 45쌍 모두 10년 뒤 인구 증가, 11쌍만 국경 변화.
+- 인구는 게임용 추정치. 320×640에서는 교역 버튼까지 스크롤 필요. 실제 기기, 전체 CI, 계정 업적 수신 미확인. 키·결제·배포·학생 기록 변경 없음.
+
+1차 1180×820 재생 하단 851→649px, 교역 1036→279px. 360px 교역 하단 846px로 개선 필요. 2차 모바일 여백과 안내를 줄여 360×740 교역 하단 704px 확인. 다음은 실기기 지도 글자와 교역 발견성 점검. game/another-earth-cities 미병합·미배포.
