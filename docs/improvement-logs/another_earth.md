@@ -102,3 +102,9 @@
 
 - 기본 1초에 한 달, 1·8·40·120년 가속. app.mjs, index.html, atlas.mjs, tests/another-earth-cities.test.mjs 변경. 픽셀 도시·성벽·산·숲·부두와 연안 선박 연출 추가. 월 표시는 재생용이며 과거 탐색은 연 단위, 인구와 국경 판정은 4년 간격 유지.
 - node --test tests/another-earth-cities.test.mjs 9/9. 로컬 Chromium node earthcheck.cjs에서 7개 화면 크기와 지도 전환·교역·명명 확인. node month.cjs에서 2월 정지·유지, 가속 4종, 천 년 종료, 지도 6종 초기화 및 화면 검토. 실제 기기 성능 미확인. 다음은 첫 48초 체감 점검. game/another-earth-cities 미병합·미배포.
+
+
+### 월별 수확과 인구 정산 [PR #908](https://github.com/revernus-dev/kidscade/pull/908)
+
+- 첫 48초의 정체 개선 요청. engine.mjs에 위도별 월 생산량과 인구 계산, 연중 개입 전 생산 조건 보존. app.mjs·index.html에 월별 인구·식량, 선택국 계절, 농지 색, 국경 순찰 연출 추가. 국경은 4년마다 판정하며 기록 탐색은 연 단위. 식량 수치는 월 생산량이며 순찰은 시각 효과.
+- node --test tests/another-earth-cities.test.mjs 10/10. 로컬 Chromium node earthcheck.cjs로 7개 화면 크기와 6개 지도, 교역과 명명 확인. node season.cjs에서 동아시아 1482 첫 달 1,263,500→1,264,077명, 식량 10,422→11,370, 가속·종료·초기화 확인. node seasonpowers.cjs 권능 3종과 되감기 10년 결과 일치, 재충전 및 점령 확인. 실기기·전체 CI 미확인. 다음은 학생 플레이 체감 확인. game/another-earth-cities 사용자 병합 승인, 기록 시점 병합 전·직접 배포 없음.
