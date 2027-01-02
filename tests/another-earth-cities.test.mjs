@@ -19,3 +19,28 @@ for(const [id,map] of Object.entries(maps)){
     assert.ok(state.residents.every(n=>Number.isFinite(n)&&n>0));
   });
 }
+
+import {bless,styleOf} from "../games/another-earth/engine.mjs";
+test("권능 재충전과 동일한 역사 재현",()=>{
+ const map=maps["east-asia"],state=createWorld(map,1482);
+ assert.equal(new Set(state.names.map((_,i)=>styleOf(state,i))).size,5);
+ const base=structuredClone(state);
+ assert.ok(bless(state,0,"harvest"));
+ const copy=structuredClone(state);
+ advance(map,state,39);
+ advance(map,base,39);
+ assert.ok(census(state)[0]>census(base)[0]);
+ assert.equal(bless(state,1,"shield"),false);
+ advance(map,state,40);
+ assert.deepEqual(state,advance(map,copy,40));
+ assert.ok(bless(state,1,"shield"));
+ assert.equal(bless(state,2,"peace"),false);
+});
+test("평화 기간에는 대상 국가가 교전에 참여하지 않는다",()=>{
+ for(const map of Object.values(maps)){
+   const state=createWorld(map,1482);
+   assert.ok(bless(state,0,"peace"));
+   advance(map,state,39);
+   assert.equal(state.events.some(e=>["annexation","border"].includes(e.kind)&&(e.nation===0||e.other===0)),false);
+ }
+});
