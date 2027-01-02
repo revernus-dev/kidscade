@@ -16,13 +16,19 @@ test("default 64-year independence highlights exactly four transferred regions, 
   assert.ok(regions.every(i=>before.owner[i]===event.other&&world.owner[i]===event.nation));
   assert.notEqual(before.owner.filter(owner=>owner===event.other).length,regions.length);
 });
-test("default 456-year annexation highlights only the last annexed region",()=>{
+test("default first annexation highlights only the last annexed region",()=>{
   const world=createWorld(maps["east-asia"],1482);
-  advance(maps["east-asia"],world,455);
+  // Find the event from the current rules, then replay just its final year.
+  const simulation=advance(maps["east-asia"],structuredClone(world),1000);
+  const first=simulation.milestones.findLast(e=>e.kind==="annexation");
+  assert.ok(first,"expected an annexation within 1000 years");
+  advance(maps["east-asia"],world,first.year-1);
   const before=structuredClone(world);
-  advance(maps["east-asia"],world,456);
+  advance(maps["east-asia"],world,first.year);
   const event=world.milestones[0];
-  assert.equal(event.kind,"annexation");
+  assert.deepEqual(event,first);
+  assert.equal(before.owner[event.to],event.other);
+  assert.ok(!world.owner.includes(event.other));
   assert.deepEqual(transferredRegions(before,world,event),[event.to]);
   assert.deepEqual(transferredRegions(null,world,event),[]);
   assert.deepEqual(transferredRegions(before,world,{kind:"founding"}),[]);
