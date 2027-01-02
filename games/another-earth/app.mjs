@@ -1,6 +1,6 @@
 import {tickMonths,city,terrainArt,harbors,shipping} from "./atlas.mjs";
 import {maps} from "./scenarios.mjs";
-import {bless,gifts,styleOf,census,activeRoutes,createWorld,advance,ally,palette,MAX_YEAR,nationName,nameAtEvent,eventText} from "./engine.mjs?v=powers-2";
+import {monthly,preserveMonths,localMonth,bless,gifts,styleOf,census,activeRoutes,createWorld,advance,ally,palette,MAX_YEAR,nationName,nameAtEvent,eventText} from "./engine.mjs?v=seasons-1";
 
 import {overview,majorEvent,transferredRegions,focusView,projectInView,outerEdges} from "./event-focus.mjs";
 const $=id=>document.getElementById(id);
@@ -108,6 +108,11 @@ function draw(canvas,state,journal,highlight,view=overview,activeScene=null,now=
     const [x,y]=sites[i];
     const terrain=map.nodes[i].terrain;
     terrainArt(ctx,x,y,terrain,i);
+    if(terrain==="평야"&&i%4===1){
+      const season=localMonth(monthIndex(),map.nodes[i].y);
+      ctx.fillStyle=season===11||season<2?"#d3e3df":season<5?"#a5c65c":season<8?"#558647":"#ffcd55";
+      for(let j=0;j<3;j++)ctx.fillRect(x-6+j*4,y-4,3,8);
+    }
   });
   ctx.strokeStyle="#2f6978";
   ctx.lineWidth=1.5;
@@ -145,6 +150,27 @@ function draw(canvas,state,journal,highlight,view=overview,activeScene=null,now=
       ctx.beginPath();ctx.arc(x+(u-x)*t,y+(v-y)*t,5,0,Math.PI*2);ctx.stroke();ctx.fill();
     }
     ctx.restore();
+  }
+  if(!activeScene&&view===overview){
+    const seen=new Set();
+    for(const [a,b,sea] of map.edges){
+      const id=state.owner[a],rival=state.owner[b];
+      if(sea||id===rival||seen.has(id)||state.treaties[[Math.min(id,rival),Math.max(id,rival)].join(":")]>state.year)continue;
+      const gift=state.blessing;
+      if(gift?.kind==="peace"&&gift.end>state.year&&[id,rival].includes(gift.id))continue;
+      const [x,y]=sites[a],[u,v]=sites[b];
+      if(Math.hypot(u-x,v-y)<32||state.capitals[id]===a)continue;
+      seen.add(id);
+      const t=reducedMotion.matches?0.3:0.28+0.15*Math.sin(month*Math.PI/6+id);
+      ctx.save();ctx.translate(Math.round(x+(u-x)*t),Math.round(y+(v-y)*t));
+      for(const dx of [-3,3]){
+        ctx.fillStyle="#282d34";ctx.fillRect(dx-2,-5,5,10);
+        ctx.fillStyle="#ffe7b3";ctx.fillRect(dx-1,-4,3,3);
+        ctx.fillStyle=color(id);ctx.fillRect(dx-1,0,3,3);
+      }
+      ctx.restore();
+      if(seen.size>=5)break;
+    }
   }
   const labels=[];
   ctx.font="bold 16px system-ui";
@@ -211,8 +237,10 @@ function remember(state,archive) {
   archive[state.year]=structuredClone(state);
 }
 
+const monthIndex=()=>Math.min(11,Math.floor(month+1e-9));
+let currentView,comparisonView;
 function paintCurrent(now){
-  const state=history[chosenYear];
+  const state=currentView;
   const latest=state.events[0];
   draw($("map"),state,changes,selectedEvent??(latest&&state.year-latest.year<=6?latest:null),sceneView(),scene,now);
 }
@@ -250,8 +278,9 @@ function renderScene(state){
 
 let comparedHistory=false;
 function render() {
-  const state=history[chosenYear];
-  const baseline=referenceHistory?.[chosenYear];
+  const state=currentView=monthly(map,history[chosenYear],monthIndex());
+  const other=referenceHistory?.[chosenYear];
+  const baseline=comparisonView=other?monthly(map,other,monthIndex()):null;
   paintCurrent();
   renderScene(state);
   $("reference-panel").hidden=!baseline;
@@ -272,7 +301,7 @@ function render() {
   const rankings=territories(state);
   const population=census(state);
   const total=population.reduce((a,b)=>a+b,0);
-  $("census").textContent=rankings.length+"개국 · "+(total/10000).toFixed(1)+"만 명";
+  $("census").textContent=rankings.length+"개국 · "+total.toLocaleString("ko-KR")+"명 · 식량 "+state.food.toLocaleString("ko-KR");
   const routes=activeRoutes(state).length;
   $("news").textContent=routes?"금빛 교역로 "+routes+"개 · 식량 공급 증가":"두 나라를 골라 교역로를 열어 보세요";
   $("ranking").replaceChildren(...rankings.slice(0,6).map(([id,n])=>{
@@ -420,6 +449,10 @@ const traits={정복:"공격에 유리",수비:"영토 방어에 유리",농업:
 function describeTarget(){
   const state=history[chosenYear],id=Number($("first").value);
   const trait=styleOf(state,id);
+  const location=state.owner.indexOf(id);
+  const m=localMonth(monthIndex(),map.nodes[location].y);
+  const season=["겨울","봄","여름","가을"][Math.floor(((m+1)%12)/3)];
+  $("season").textContent=season+" · "+(m===8||m===9?"수확기":m===2||m===3?"파종기":"월간 생산");
   $("profile").textContent=nationName(state,id,changes)+" · "+trait+"형 · "+traits[trait];
 }
 $("first").onchange=describeTarget;
@@ -455,6 +488,7 @@ function intervene(kind){
   remember(reference,referenceHistory);
   history.length=chosenYear+1;
   const locations=[a,b].map(id=>world.owner.indexOf(id));
+  preserveMonths(world,monthIndex());
   if(kind==="trade")ally(world,a,b,...locations);
   else bless(world,a,kind);
   remember(world,history);
@@ -469,14 +503,16 @@ function calendar(){
 function frame(time){
   if(playing){
     const tick=tickMonths(month,Math.max(0,Math.min(1000,time-lastTime)),Number($("speed").value));
+    const before=monthIndex();
     month=tick.offset;
     if(tick.years)forward(tick.years);
+    else if(before!==monthIndex())render();
     else{
       calendar();
       if(!reducedMotion.matches&&time-lastPaint>=80){
         lastPaint=time;
         paintCurrent(time);
-        const baseline=referenceHistory?.[chosenYear];
+        const baseline=comparisonView;
         if(baseline)draw($("reference"),baseline,referenceChanges,null,overview);
       }
     }
