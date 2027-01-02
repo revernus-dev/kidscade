@@ -89,3 +89,10 @@
 - 인구는 게임용 추정치. 320×640에서는 교역 버튼까지 스크롤 필요. 실제 기기, 전체 CI, 계정 업적 수신 미확인. 키·결제·배포·학생 기록 변경 없음.
 
 1차 1180×820 재생 하단 851→649px, 교역 1036→279px. 360px 교역 하단 846px로 개선 필요. 2차 모바일 여백과 안내를 줄여 360×740 교역 하단 704px 확인. 다음은 실기기 지도 글자와 교역 발견성 점검. game/another-earth-cities 미병합·미배포.
+
+
+### 국가 성향과 권능 [PR #908](https://github.com/revernus-dev/kidscade/pull/908)
+
+- 교역 외 개입 수단과 전투 표현 추가 요청. 같은 게임의 engine.mjs, app.mjs, index.html, style.css 및 tests/another-earth-cities.test.mjs 변경. 정복·수비·농업·상업·해양 보정, 점령 시 병사와 깃발, 지도 선택과 40년 풍년·수호·평화, 개입 비교. 기존 교역 업적 조건 유지.
+- 1차 1366×768에서 재생 하단 772px. 2차 간격 조정 후 750px. node --test tests/another-earth-cities.test.mjs 8/8. 임시 Chromium node powers.cjs로 지도 터치, 권능 3종, 되감기 후 10년 비교 동일, 40년 충전과 점령 문구 확인. node earthcheck.cjs 지도 6종과 비교·명명 통과. 동아시아 1482 교역 45쌍 재검사 10년 후 인구 증가 45, 영토 변화 11.
+- 독립된 부대 AI 없이 점령 결과를 표현. 실기기와 학생 난이도 미검증. 다음은 휴대폰 비교 지도 가독성 점검. game/another-earth-cities 미병합·미배포.
