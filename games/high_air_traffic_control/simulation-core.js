@@ -21,12 +21,83 @@
       zones: [{id:'W1',kind:'weather',x:570,y:170,w:144,h:109}], backdrop:'coast'
     },
     metro: {
-      title: '도시 관제구역', duration: 195, interval: 8, required: 8, requiredCommands: 4,
+      title: '도시 관제구역', duration: 195, interval: 10, required: 8, requiredCommands: 4,
       airports: [{id:'CTY',name:'중앙 공항',x:466,y:314,angle:.26},{id:'NTH',name:'북부 공항',x:266,y:183,angle:1.1},{id:'EST',name:'동부 공항',x:765,y:426,angle:-.55}],
       zones: [{id:'W2',kind:'weather',x:647,y:150,w:152,h:109},{id:'R1',kind:'restricted',x:330,y:490,w:132,h:103}],
       backdrop:'metro'
     }
   };
+  // Runway bearings use canvas coordinates. Wind points in the direction of drift.
+  function sector(title,id,x,y,angle,interval,required,zones=[]){
+    return {title,duration:195,interval,required,requiredCommands:4,
+      airports:[{id,name:title,x,y,angle}],zones,backdrop:id};
+  }
+  Object.assign(MAPS,{
+    mountain:sector('솔바람 산악','MTN',630,320,0,13,6),
+    volcano:sector('불꽃섬','VOL',665,365,.22,12,6,[{id:'ash',kind:'ash',x:310,y:280,w:155,h:148}]),
+    snow:sector('눈꽃 설원','ICE',485,350,-.18,14,6,[{id:'snow',kind:'weather',x:405,y:180,w:200,h:130}]),
+    strait:sector('푸른 해협','SEA',560,360,.95,11,7),
+    hub:sector('별빛 국제','HUB',480,320,.12,11.5,9),
+    cliff:sector('노을 절벽','CLF',650,330,0,11,7)
+  });
+  MAPS.hub.airports.push({id:'JET',name:'별빛 남측',x:520,y:371,angle:1.47});
+  const regions={
+    practice:[1,18,36,0,0,'넓은 들판 · 자동 정렬','하늘빛에 3대 착륙'],
+    coast:[2,84,63,-5,3,'바다 위 두 공항 · 해풍','두 공항 모두 착륙'],
+    metro:[2,29,51,2,-2,'고층 건물은 높게 통과','세 공항 모두 착륙'],
+    mountain:[3,56,43,-4,0,'산은 높게 넘거나 계곡으로 우회','산에 걸리지 않고 3대 착륙'],
+    volcano:[3,91,79,-5,-2,'화산재는 높아도 우회','화산재에 닿지 않고 3대 착륙'],
+    snow:[4,53,17,-3,1,'눈길은 착륙 뒤 10초 대기','착륙 4대 · 안전 개입 0회'],
+    strait:[4,67,65,-7,-9,'45초마다 바뀌는 강풍','바람 전환 전후 모두 착륙'],
+    hub:[5,75,34,-3,-4,'교차 활주로는 한 번에 한 대','두 활주로에 각각 2대 착륙'],
+    cliff:[5,34,79,-6,2,'바다 쪽에서만 진입','복행 없이 3대 착륙']
+  };
+  for(const [key,m] of Object.entries(MAPS)){
+    const [level,mx,my,wx,wy,tip,mission]=regions[key];
+    Object.assign(m,{level,mx,my,wx,wy,tip,mission,terrain:[]});
+  }
+  MAPS.mountain.terrain=[[328,133,92],[320,252,48],[334,441,78],[353,546,70]];
+  MAPS.metro.terrain=[[480,126,68],[675,267,56],[266,399,72]];
+  MAPS.cliff.terrain=[[803,165,100],[817,322,90],[842,498,107]];
+  function wind(s){
+    const flip=s.mapKey==='strait' && Math.floor(s.elapsed/45)%2?-1:1;
+    return {x:s.map.wx*flip,y:s.map.wy*flip};
+  }
+  function entry(s,a){
+    const w=wind(s),dx=Math.cos(a.angle),dy=Math.sin(a.angle);
+    const side=w.x*dx+w.y*dy>0?-1:1;
+    return {x:a.x-165*dx*side,y:a.y-165*dy*side,angle:a.angle+(side<0?Math.PI:0)};
+  }
+  function report(s){
+    const counts=s.airports.map(a=>a.arrivals);
+    const landings=counts.reduce((a,b)=>a+b,0);
+    const mission=({
+      practice:landings>=3,coast:counts.every(Boolean),metro:counts.every(Boolean),
+      mountain:landings>=3&&!s.blocks,volcano:landings>=3&&!s.blocks,
+      snow:landings>=4&&!s.incidents,strait:s.beforeWind&&s.afterWind,
+      hub:counts.every(n=>n>=2),cliff:landings>=3&&!s.goArounds
+    })[s.mapKey];
+    return {mission:!!mission,landings,stars:s.phase==='completed'?1+Number(!s.incidents)+Number(!!mission):0};
+  }
+  function occupy(s,a,seconds){
+    for(const runway of s.airports){
+      if(runway===a || s.mapKey==='hub')runway.busyUntil=s.elapsed+seconds;
+    }
+  }
+  function environment(s){
+    for(const z of s.zones){
+      const origin=s.map.zones.find(o=>o.id===z.id)?.x??z.origin;
+      if(z.kind==='weather')z.x=clamp(origin+Math.sin(s.elapsed*.09)*73,100,860);
+      if(z.kind==='ash')z.y=290+Math.sin(s.elapsed*.125)*170;
+    }
+    for(const a of s.airports){
+      if(s.elapsed<a.departAt || s.elapsed<a.busyUntil)continue;
+      a.takeoff=s.elapsed;
+      occupy(s,a,s.mapKey==='snow'?10:6);
+      a.departAt=s.elapsed+48;
+      notice(s,a.name+' · 이륙 중, 활주로가 빌 때까지 기다려요.');
+    }
+  }
   const GATES = [
     {id:'N',name:'북쪽 항로',x:480,y:18,heading:Math.PI/2},
     {id:'E',name:'동쪽 항로',x:942,y:315,heading:Math.PI},
@@ -57,10 +128,10 @@
     const s = {
       mapKey:MAPS[mapKey] ? mapKey : 'practice', map:m, seed:(Number(seed)>>>0)||20261025,
       elapsed:0,duration:m.duration,phase:'running', endReason:'',
-      nextSpawn:mapKey==='practice'?16:9, sequence:0, planes:[], airports:m.airports.map((a,i)=>({...a,busyUntil:0,departAt:(mapKey==='practice'?58:24)+i*15})),
+      nextSpawn:mapKey==='practice'?16:9, sequence:0, planes:[], airports:m.airports.map((a,i)=>({...a,arrivals:0,busyUntil:0,departAt:(mapKey==='practice'?58:24)+i*15})),
       zones:m.zones.map(z=>({...z})), warnings:0, incidents:0, delivered:0, missed:0,
       score:0, totalDelay:0, warningPairs:{}, messages:[],messageId:0, managedIds:[], controlled:0, issuedInstructions:0,
-      priority:0, late:0, landed:[], missedLinks:0, activeAlerts:[], selectedId:null
+      blocks:0,goArounds:0,beforeWind:false,afterWind:false,priority:0, late:0, landed:[], missedLinks:0, activeAlerts:[], selectedId:null
     };
     notice(s,'관제 업무를 시작했어요. 항공기를 선택해 경로를 바꾸세요.');
     spawn(s);
@@ -129,12 +200,16 @@
     if(!p||s.phase!=='running'||!Array.isArray(points)||!points.length||points.length>96||
         points.some(v=>!v||!Number.isFinite(v.x)||!Number.isFinite(v.y)))return false;
     const dest=findDest(s,p);
+    const approach=!p.isExit && s.map.level>=3 ? entry(s,dest) : null;
+    const via=approach && distance(points.at(-1),approach)<=62;
     const path=[];
     for(const v of points){
       const next={x:clamp(v.x,34,WIDTH-34),y:clamp(v.y,34,HEIGHT-34)};
       if(distance(path.at(-1)||p,next)>=40 || v===points.at(-1))path.push(next);
     }
-    p.cleared=distance(points.at(-1),dest)<=64;
+    p.locked=false;p.rejoin=false;
+    p.cleared=!!via || distance(points.at(-1),dest)<=64;
+    if(via)path[path.length-1]=approach;
     if(p.cleared){
       // A dense pointer trace must not bypass approach checks on the final leg.
       while(path.length && distance(path.at(-1),dest)<60)path.pop();
@@ -167,6 +242,7 @@
     const p=findPlane(s,id);
     if(!p||s.phase!=='running')return false;
     if (!p.holding) registerCommand(s,p);
+    p.locked=false;
     p.holding=!p.holding;
     p.automaticHold=false;p.waypoint=null;p.path=[];
     p.status=p.holding?'대기 선회':p.cleared?'목적지 이동':'길 연결 필요';
@@ -187,7 +263,11 @@
       if(!p.isExit)s.landed.push({at:s.elapsed,id:dest.id});
       if(p.deadline)notice(s,timely?'응급기 우선 착륙 +100점':'응급기 지연 · 다음에는 먼저 보내요.',!timely);
       s.score+=gained;s.delivered++;s.totalDelay+=Math.round(delay);
-      if(!p.isExit)dest.busyUntil=s.elapsed+5;
+      if(!p.isExit){
+        occupy(s,dest,s.mapKey==='snow'?10:5);
+        dest.arrivals++;
+        if(s.elapsed<45)s.beforeWind=true;else s.afterWind=true;
+      }
       notice(s,p.callSign+(p.isExit?' 항로 통과':' 착륙 완료')+' · +'+gained+'점');
     } else {
       if(!p.cleared)s.missedLinks++;
@@ -214,6 +294,17 @@
       if(!p.waypoint)p.status=p.cleared?'목적지 이동':'길 연결 필요';
     }
     const finalLeg=!p.waypoint||(!p.path.length && p.cleared);
+    if(!p.isExit && s.map.level>=3 && !p.locked && !p.holding && p.cleared && finalLeg && distToDest<164){
+      const approach=entry(s,dest);
+      const offset=signedAngle(Math.atan2(dest.y-p.y,dest.x-p.x)-approach.angle);
+      if(Math.abs(offset)<.52 && distToDest>75){
+        p.locked=true;p.status='활주로 정렬';
+      }else if(distToDest<120){
+        p.cleared=false;p.holding=true;p.automaticHold=false;p.waypoint=null;p.path=[];
+        p.status='복행 · 초록 원으로';s.goArounds++;
+        notice(s,p.callSign+' · 방향이 달라요. 초록 원으로 다시 연결해요.',true);
+      }
+    }
     if(!p.holding && finalLeg && distToDest<115 && (!p.cleared||busy||high)){
       p.holding=true;p.automaticHold=p.cleared;
       p.status=!p.cleared?'길 연결 필요':high?'낮게 내려요':'활주로 대기';
@@ -221,11 +312,20 @@
     }
     let goal=p.waypoint||dest;
     if(p.holding){
-      const center=p.isExit?{x:clamp(dest.x,175,785),y:clamp(dest.y,175,465)}:dest;
+      // Keep the two queues on opposite sides of the shared runway.
+      const center=p.isExit?{x:clamp(dest.x,175,785),y:clamp(dest.y,175,465)}:
+        s.mapKey==='hub'?(dest.id==='HUB'?{x:315,y:380}:{x:644,y:209}):dest;
       const a=Math.atan2(p.y-center.y,p.x-center.x)+.7;
       const radius=p.cleared?96:135;
       goal={x:clamp(center.x+radius*Math.cos(a),48,WIDTH-48),y:clamp(center.y+radius*Math.sin(a),48,HEIGHT-48)};
     }
+    // Rejoin the extended centreline after a runway wait.
+    if(p.locked && !p.holding && p.rejoin){
+      p.locked=false;p.rejoin=false;p.waypoint=entry(s,dest);
+      p.path=[{x:dest.x,y:dest.y}];p.status='재진입';
+      return;
+    }
+    if(p.locked && p.holding)p.rejoin=true;
     const wanted=Math.atan2(goal.y-p.y,goal.x-p.x);
     const difference=signedAngle(wanted-p.heading);
     // Reduce airspeed through tight turns so short drawn segments remain reachable.
@@ -238,20 +338,43 @@
       if(z.kind==='weather') {
         p.currentSpeed*=.62;
         if(!p.warnedZone[z.id]){notice(s,p.callSign+' · 기상 구역 진입, 감속 중',true);p.warnedZone[z.id]=true;}
-      } else if(!p.warnedZone[z.id]) {
+      } else if(z.kind==='restricted' && !p.warnedZone[z.id]) {
         notice(s,p.callSign+' · 비행제한구역 통과, 감점',true);
         p.warnedZone[z.id]=true;s.score=Math.max(0,s.score-35);
       }
     }
     p.previousX=p.x;p.previousY=p.y;
-    p.x+=Math.cos(p.heading)*p.currentSpeed*dt;
-    p.y+=Math.sin(p.heading)*p.currentSpeed*dt;
+    const w=wind(s);
+    const drift=(p.locked && !p.holding) ? .16 : 1;
+    const vx=Math.cos(p.heading)*p.currentSpeed+w.x*drift;
+    const vy=Math.sin(p.heading)*p.currentSpeed+w.y*drift;
+    p.currentSpeed=Math.hypot(vx,vy);
+    p.x+=vx*dt;p.y+=vy*dt;
+    const obstacle=s.map.terrain.find(([x,y,r])=>Math.hypot(p.x-x,p.y-y)<r);
+    const ash=s.zones.find(z=>z.kind==='ash'&&inZone(p,z));
+    if(ash || (obstacle && p.altitude<1.55)){
+      if(!p.blocked){
+        p.blocked=true;
+        if(!p.lastBlock || s.elapsed-p.lastBlock>5){
+          p.lastBlock=s.elapsed;s.blocks++;s.score=Math.max(0,s.score-25);
+        }
+        p.status=ash?'화산재 우회':'높이거나 우회';
+        notice(s,p.callSign+' · '+p.status,true);
+      }
+      // A safety stop only blocks inward motion. A turn out or climb remains possible.
+      const cx=ash?ash.x:obstacle[0],cy=ash?ash.y:obstacle[1];
+      if(vx*(p.x-cx)+vy*(p.y-cy)<0){
+        p.x=p.previousX;p.y=p.previousY;p.currentSpeed=0;
+      }
+    }else if(p.blocked){
+      p.blocked=false;p.status=p.cleared?'연결 완료':'길 연결 필요';
+    }
     if(!p.lastTrail || s.elapsed-p.lastTrail>=.32) {
       p.lastTrail=s.elapsed;
       p.trail.push({x:p.x,y:p.y});
       if(p.trail.length>14)p.trail.shift();
     }
-    if(p.cleared && finalLeg && !p.holding && distance(p,dest)<27){
+    if(p.cleared && finalLeg && !p.holding && !p.blocked && (p.isExit||s.map.level<3||p.locked) && distance(p,dest)<27){
       removeFlight(s,p,true);
       return;
     }
@@ -259,12 +382,12 @@
   }
   // Forecast on copies. Use the real turn, delay and landing rules.
   function forecast(s){
-    const shadow={...s,airports:s.airports.map(a=>({...a})),messages:[],landed:[],
+    const shadow={...s,zones:s.zones.map(z=>({...z})),airports:s.airports.map(a=>({...a})),messages:[],landed:[],
       planes:s.planes.map(p=>({...p,path:p.path.slice(),warnedZone:{...p.warnedZone},trail:[]}))};
     const tracks=new Map(shadow.planes.map(p=>[p.id,[{x:p.x,y:p.y}]]));
     const risks=[];
     for(let n=1;n<=60;n++){
-      shadow.elapsed+=.1;
+      shadow.elapsed+=.1;environment(shadow);
       for(const p of shadow.planes.slice())updatePlane(shadow,p,.1);
       const planes=shadow.planes;
       for(let i=0;i<planes.length;i++){
@@ -317,14 +440,7 @@
       notice(s,s.endReason,!passed);
       return s;
     }
-    // A short, announced departure shares the strip with arriving aircraft.
-    for(const a of s.airports){
-      if(s.elapsed<a.departAt || s.elapsed<a.busyUntil)continue;
-      a.takeoff=s.elapsed;
-      a.busyUntil=s.elapsed+6;
-      a.departAt=s.elapsed+48;
-      notice(s,a.name+' · 이륙 중, 착륙은 6초 뒤에 가능해요.');
-    }
+    environment(s);
     s.landed=s.landed.filter(v=>s.elapsed-v.at<5);
     if(s.mapKey==='practice' && s.elapsed>=75 && !s.zones.length){
       s.zones.push({id:'rain',kind:'weather',x:308,y:247,w:148,h:100,origin:308});
@@ -335,15 +451,14 @@
       spawn(s);
       // Additional traffic appears gradually; avoid an immediate crowd at start.
       const difficulty=.97-Math.min(.2,s.elapsed/s.duration*.2);
-      const flow=s.mapKey==='practice'?1:Math.max(.72,1-s.delivered*.018);
+      const flow=s.mapKey==='practice'?1:Math.max(s.map.level>=3?.86:.79,1-s.delivered*.015);
       s.nextSpawn=s.elapsed+s.map.interval*difficulty*flow;
       const first=s.mapKey==='practice'?s.sequence===2:s.sequence%(s.mapKey==='metro'?7:10)===2;
       if(first)s.nextSpawn=s.elapsed+4.45;
     }
-    for(const z of s.zones)if(z.kind==='weather')z.x=clamp((s.map.zones.find(o=>o.id===z.id)||{x:z.origin}).x+Math.sin(s.elapsed*.09)*73,100,860);
     for(const p of s.planes.slice())if(s.planes.includes(p))updatePlane(s,p,dt);
     checkSeparation(s);
     return s;
   }
-  return {WIDTH,HEIGHT,MAPS,GATES,create,spawn,step,forecast,route,drawRoute,direct,altitude,hold,findPlane,findDest,distance};
+  return {WIDTH,HEIGHT,MAPS,GATES,wind,entry,report,create,spawn,step,forecast,route,drawRoute,direct,altitude,hold,findPlane,findDest,distance};
 });
