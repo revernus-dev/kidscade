@@ -1,0 +1,68 @@
+#game.on-shift{padding:6px 8px calc(86px + env(safe-area-inset-bottom));max-width:1440px}
+#game.on-shift .topbar,#game.on-shift .meters{display:flex;align-items:center;flex-wrap:wrap;gap:6px;max-width:none;min-height:0;height:auto}
+#game.on-shift .topbar{padding:5px 8px;margin:0 0 7px}
+#game.on-shift .meters{flex:1;justify-content:flex-end}
+#game.on-shift .brand{font-size:14px}
+#game.on-shift .brand small,#game.on-shift .footer-note,#showGuide{display:none}
+.desk-toggle{background:#d7c491;color:#242819;border:1px solid #94855d;min-height:38px;font-weight:bold;padding:4px 10px}
+#game.on-shift .layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(304px,30vw,385px);grid-template-areas:"booth rules";gap:8px;margin:0}
+#game.on-shift #shiftInfo .queue-panel{display:block;margin-bottom:8px}
+#game.on-shift .rules-panel{position:sticky;top:5px;min-height:0;height:auto}
+#game.on-shift .rulebook{padding:6px;gap:6px;height:auto}
+#game.on-shift .rulebook>*{margin:0}
+#game.on-shift .paper{padding:10px 14px;min-height:0}
+#game.on-shift .paper h2{margin:5px 0;font-size:19px}
+#game.on-shift .paper li{margin:4px 0;line-height:1.45}
+#game.on-shift .decision{padding:5px}
+#game.on-shift .decision h3,#game.on-shift .desk-shortcuts,#game.on-shift .back-to-desk{display:none}
+#game.on-shift .decision-grid{gap:5px}
+#game.on-shift .decide{min-height:48px}
+#game.on-shift .desk{padding:7px}
+#game.on-shift .practice-hint{padding:5px 8px;margin-bottom:5px}
+#game.on-shift .instrument{padding:5px;margin-bottom:5px}
+#game.on-shift .instrument-screen{min-height:38px}
+#game.on-shift .tool{min-height:48px;padding:4px}
+#game.on-shift .test-strip{margin:5px 0;min-height:0;padding:4px}
+#game.on-shift .review-results{margin:0}
+#game.on-shift .interview{margin-top:6px}
+@media(max-width:1050px){
+ #game.on-shift .brand{display:none}
+ #game.on-shift .meters{justify-content:center}
+}
+@media(max-width:760px){
+ #game.on-shift{padding:4px 4px 85px}
+ #game.on-shift .layout{display:flex;flex-direction:column}
+ #game.on-shift .topbar{padding:4px;gap:4px}
+ #game.on-shift .meters{display:contents}
+ #game.on-shift #showGuide{display:block}
+ #game.on-shift .rules-panel{position:static}
+ #game.on-shift .rules-panel>.panel-title,
+ #game.on-shift:not(.show-rules) :is(#paper,#cityBulletin){display:none}
+ #game.on-shift.show-rules .rules-panel{order:-1}
+ #game.on-shift .decision-grid{grid-template-columns:repeat(3,1fr)}
+ #game.on-shift .decide{grid-template-columns:1fr;gap:2px;font-size:14px;padding:4px}
+}
+/* Reserve space for the facility switcher instead of covering the desk. */
+@media(min-height:600px){
+ body:has(#q17ViewDock[style*="flex"]) #game.on-shift{
+  height:calc(100dvh - 70px - env(safe-area-inset-bottom));
+  overflow-y:auto;scroll-padding-bottom:16px;padding-bottom:12px;
+ }
+}
+@media(max-width:760px) and (min-height:600px){
+ body:has(#q17ViewDock[style*="flex"]) #game.on-shift{
+  height:calc(100dvh - 142px - env(safe-area-inset-bottom));
+ }
+ #game.on-shift #decisionPanel{
+  position:fixed;bottom:calc(67px + env(safe-area-inset-bottom));left:4px;right:4px;
+  background:#242e26;z-index:20;border:1px solid #797e6c;
+ }
+ #game.on-shift .rules-panel{overflow:visible;transform:none}
+ #game.on-shift .decide{min-height:54px}
+}
+body #q17ViewDock{bottom:calc(5px + env(safe-area-inset-bottom))}
+@media(max-width:760px){
+ #game.on-shift .decide .stamp-face{padding:2px;font-size:14px}
+ #game.on-shift .decide small{line-height:12px}
+ #game.on-shift .decide{height:auto;grid-template-rows:auto auto}
+}
