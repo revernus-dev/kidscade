@@ -130,3 +130,10 @@ game/another-earth-map-first 미병합·미배포.
 
 - 확대 시 도시 주변에 길과 생활 풍경을 추가해 달라는 요청. games/another-earth/atlas.mjs, app.mjs, index.html 및 tests/another-earth-roads.test.mjs 변경. 기존 지도와 지역 인구를 활용해 수도에서 같은 영토 안으로 길을 연결하고 국경 변화 시 다시 계산. 주민·수레·시장·풍차·연기는 시각 효과이며 경제 엔진은 유지.
 - 1차 확대에서 산과 마을 중첩 확인. 2차 지형을 옮기고 중간 영토와 물을 지나는 경로 제외. 3차 밭과 풍차 반복을 줄임. node --test tests/another-earth* fix/tests/another-earth-event-focus* 18/18. 로컬 Chromium node towns.cjs 확대 화면 확인, node mtest.cjs 7개 크기·6개 지도·교역·비교·개명·풍년·되감기, node pinch.cjs 두 접점 확대·회전·국경 보기·사건 통과. 실기기와 전체 CI 미검증. 다음은 저사양 태블릿의 확대 재생 성능 점검. game/another-earth-map-first 미병합·미배포.
+
+
+### 전선과 자연의 힘 [PR #911](https://github.com/revernus-dev/kidscade/pull/911)
+
+- 전쟁과 재해 연동 요청. games/another-earth의 engine.mjs, calamities.mjs, frontier.mjs, app.mjs, index.html, style.css와 tests/another-earth-frontier.test.mjs 변경. 전선 예측·집결·진군·교전·방어 성공, 지역 범위 확인 후 7종 권능 적용, 월 생산량·인구 및 공격과 방어에 영향. 기존 지도와 엔진 재사용. 실제 시간 재충전은 새 권능만 적용.
+- 1차 지도 가장자리 전투 여백과 동일 화산 반복 확인. 2차 카메라와 분화구 조정. 3차 세로 전선의 양측 표시 겹침을 분리하고 Chromium node battlepreview.cjs 재확인. node --test tests/another-earth* fix/tests/another-earth-event-focus* 23/23, phase 7 game boundaries 1/1. 동아시아 1483 지진 개입으로 첫 점령 결과 변화와 재현 확인. 로컬 node storm.cjs 7종 범위·발동·재충전 잠금, node mtest.cjs와 node pinch.cjs 통과. 전체 CI와 실제 iOS 미확인.
+- 기존 4년 판정에 맞춘 예상 전선이며 독립 등으로 예정 충돌이 바뀔 수 있음. 독립 부대 AI·난민 이동 없음. 다음은 모바일 전투 밀도 검토. game/another-earth-map-first 미병합·미배포. 비용·학생 기록·운영 DB 변경 없음.
