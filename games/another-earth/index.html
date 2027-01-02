@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10292e">
 <title>또 다른 지구</title>
-<link rel="stylesheet" href="./style.css?v=powers-2">
+<link rel="stylesheet" href="./style.css?v=months-3">
 </head>
 <body>
 <header>
@@ -45,10 +45,10 @@
   <section class="controls" aria-label="시간 조작">
     <button id="play">▶ 재생</button><button id="step">10년 진행</button>
     <button id="next-event" aria-describedby="event-jump-help">다음 독립·병합</button>
-    <label>속도 <select id="speed"><option value="8">8년/초</option><option value="40">40년/초</option><option value="120">120년/초</option></select></label>
+    <label>속도 <select id="speed"><option value="0.08333333333333333">1개월/초</option><option value="1">1년/초</option><option value="8">8년/초</option><option value="40">40년/초</option><option value="120">120년/초</option></select></label>
     <output id="year"></output><input id="timeline" type="range" min="0" max="0" value="0" aria-label="지나온 연도">
   </section>
-  <p class="jump-help" id="event-jump-help">지붕이 많을수록 인구가 많아요. ‘다음 독립·병합’에서 새 나라의 이름을 지어 보세요.</p>
+  <p class="jump-help" id="event-jump-help">4년마다 인구와 국경을 계산해요. ‘다음 독립·병합’에서 새 나라의 이름을 지어 보세요.</p>
   <p class="jump-help" id="event-jump-status" role="status"></p>
   </div>
   <section class="details">
@@ -75,6 +75,6 @@
 </main>
 <footer>지도 자료 <a href="https://www.naturalearthdata.com/">Natural Earth</a> · 지형 분류와 국가 역사는 게임용으로 단순화했습니다.</footer>
 <script src="../../kidscade-game-sdk.js" data-game-id="another_earth" data-title="또 다른 지구" data-shell="false"></script>
-<script type="module" src="./app.mjs?v=powers-2"></script>
+<script type="module" src="./app.mjs?v=months-3"></script>
 </body>
 </html>
