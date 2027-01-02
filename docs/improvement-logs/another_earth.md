@@ -124,3 +124,9 @@
 - 로컬 Chromium node mapui.cjs, node mtest.cjs에서 화면 7종(320~1920px), 6개 지도, 국가 선택·교역·10년 진행·비교·개명·드래그 중 권능 방지·풍년·되감기 확인. node pinch.cjs에서 두 접점 입력과 가로 전환, 국경 보기, 사건 열기 확인. 실제 iOS와 전체 CI는 미확인. 다음은 실제 태블릿에서 비교 제스처 및 지도 글자 크기 확인.
 
 game/another-earth-map-first 미병합·미배포.
+
+
+### 도시와 마을 [PR #911](https://github.com/revernus-dev/kidscade/pull/911)
+
+- 확대 시 도시 주변에 길과 생활 풍경을 추가해 달라는 요청. games/another-earth/atlas.mjs, app.mjs, index.html 및 tests/another-earth-roads.test.mjs 변경. 기존 지도와 지역 인구를 활용해 수도에서 같은 영토 안으로 길을 연결하고 국경 변화 시 다시 계산. 주민·수레·시장·풍차·연기는 시각 효과이며 경제 엔진은 유지.
+- 1차 확대에서 산과 마을 중첩 확인. 2차 지형을 옮기고 중간 영토와 물을 지나는 경로 제외. 3차 밭과 풍차 반복을 줄임. node --test tests/another-earth* fix/tests/another-earth-event-focus* 18/18. 로컬 Chromium node towns.cjs 확대 화면 확인, node mtest.cjs 7개 크기·6개 지도·교역·비교·개명·풍년·되감기, node pinch.cjs 두 접점 확대·회전·국경 보기·사건 통과. 실기기와 전체 CI 미검증. 다음은 저사양 태블릿의 확대 재생 성능 점검. game/another-earth-map-first 미병합·미배포.
