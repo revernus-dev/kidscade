@@ -13,6 +13,7 @@ export function createWorld(map, seed) {
     return score < best[0] ? [score,k] : best;
   },[Infinity,0])[1]);
   const world = {year:0, rng:seed >>> 0, owner, names, capitals, treaties:{},
+    residents:map.nodes.map(node=>Math.round(7000*yieldByTerrain[node.terrain])),
     pressure:names.map(()=>0), events:[], milestones:[], foundingCount:names.length};
   capitals.forEach((to,nation)=>record(world,{kind:"founding",nation,to}));
   return world;
@@ -35,6 +36,20 @@ export function ally(world,a,b,from,to) {
   record(world,{kind:"treaty",nation:a,other:b,from,to});
 }
 
+export function census(world){
+  const totals=world.names.map(()=>0);
+  world.owner.forEach((id,i)=>totals[id]+=world.residents[i]);
+  return totals;
+}
+
+export function activeRoutes(world){
+  const alive=new Set(world.owner);
+  return Object.entries(world.treaties)
+    .filter(([,end])=>end>world.year)
+    .map(([key])=>key.split(":").map(Number))
+    .filter(([a,b])=>alive.has(a)&&alive.has(b));
+}
+
 export function step(map,world) {
   if (world.year >= MAX_YEAR) return;
   world.year++;
@@ -45,6 +60,13 @@ export function step(map,world) {
   owner.forEach((k,i)=>{
     regions[k].push(i);
     output[k] += yieldByTerrain[map.nodes[i].terrain];
+  });
+  // Residents stay on their land through border changes. Trade increases food supply.
+  const partners=new Set(activeRoutes(world).flat());
+  owner.forEach((id,i)=>{
+    const supply=yieldByTerrain[map.nodes[i].terrain]*(partners.has(id)?1.6:1);
+    const capacity=18000*supply;
+    world.residents[i]+=Math.round((capacity-world.residents[i])*.045);
   });
   regions.forEach((list,k)=>{
     if (!list.length) return;
