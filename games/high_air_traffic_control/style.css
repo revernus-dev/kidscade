@@ -77,3 +77,51 @@
  .traffic-list{max-height:38dvh}
  .toolbar{justify-content:flex-start}
 }
+#startModal{padding:12px;place-items:start center;background:radial-gradient(ellipse at top,#154052f5,#04131bf9)}
+#startModal .atlas{width:min(950px,100%);min-width:0;margin:auto;padding:clamp(12px,2vw,24px);background:#0b2130;text-align:left}
+.atlasHead,.atlasGrid{display:flex;gap:14px;align-items:center;justify-content:space-between}
+.atlasHead h2{margin:3px 0 12px;font-size:clamp(21px,3vw,30px)}
+.atlasGrid{display:grid;grid-template-columns:1.8fr 1fr;align-items:stretch}
+.world{position:relative;min-height:330px;border:1px solid #285764;border-radius:15px;background:radial-gradient(ellipse,#0e3447,#061c2e);overflow:hidden}
+.world svg,.world .sector-choices{position:absolute;inset:0;width:100%;height:100%;margin:0;display:block}
+.world .sector{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);padding:4px 8px;border-radius:9px;background:#092533ed;display:grid;gap:2px;min-height:44px;min-width:64px;line-height:1.16;box-shadow:0 4px 12px #04203077}
+.world .sector.selected{background:#124f51;outline:2px solid #86ffcf;color:#c0ffe5;z-index:2}
+.world .sector:focus-visible{outline:3px solid white;z-index:3}
+.world .sector small{margin:0;font-size:10px;letter-spacing:2px;color:#ffce77}
+.world .sector strong{font-size:13px}
+.brief{padding:16px;border-radius:14px;background:#102f40;border:1px solid #285764}
+.brief h3{font-size:21px;margin:3px 0 8px}
+#difficulty,#personal,#stars{color:#ffda89;font-size:14px;font-weight:800}
+#mini{width:100%;height:124px;border-radius:8px;aspect-ratio:auto}
+#startModal .brief p,#lesson{font-size:14px;color:#c1dcdf;margin:9px 0;line-height:1.45}
+#goal{color:#93f4d5;font-size:14px}
+#startModal .credit{display:block;font-size:10px;color:#94aebe;text-align:center;margin-top:7px}
+#wind{color:#a3f0ff;font-weight:750;font-size:13px}
+#soundToggle{font-size:12px;white-space:nowrap}
+#soundToggle[aria-pressed=true]{background:#146b5c}
+@media(max-width:720px){
+ .atlasGrid{grid-template-columns:minmax(0,1fr);gap:8px}
+ .world{min-height:264px}
+ .world .sector{padding:4px;min-width:52px}
+ .world .sector strong{font-size:11px}
+ .brief{padding:9px}
+ #mini{float:right;width:38%;height:80px;margin-left:4px}
+ .brief h3{font-size:18px;margin:2px 0}
+ #startModal .brief p,#lesson,#goal,#personal,#difficulty{font-size:12px;margin:4px 0}
+ .atlasHead .eyebrow{font-size:9px}
+ #startModal{padding:5px}
+}
+#soundToggle{color:#dbfff6;background:#143c4d;border:1px solid #488578;padding:8px 11px;border-radius:12px;min-height:40px}
+#soundToggle[aria-pressed=true],#soundPlay[aria-pressed=true]{color:#072327;background:#70dcc2}
+.world .sector{white-space:nowrap}
+.world [data-map=volcano]{left:84%;top:85%}
+.world [data-map=coast]{left:86%;top:60%}
+.world [data-map=strait]{left:62%;top:66%}
+.world [data-map=metro]{top:55%}
+.world [data-map=practice]{top:32%}
+@media(max-width:380px){
+ .world .sector{min-width:46px;padding:3px}
+ #soundToggle{font-size:11px;padding:4px 7px}
+ #startModal{padding-bottom:62px}
+ #mini{width:32%;height:68px}
+}

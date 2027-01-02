@@ -9,8 +9,8 @@ function stepUntilDone(s, limit=7000) {
   return s;
 }
 
-test('세 관제구역에 유효한 공항과 진입 항로가 있다', () => {
-  assert.equal(Object.keys(C.MAPS).length,3);
+test('아홉 관제구역에 유효한 공항과 진입 항로가 있다', () => {
+  assert.equal(Object.keys(C.MAPS).length,9);
   assert.equal(C.GATES.length,4);
   for(const name of Object.keys(C.MAPS)) {
     const s=active(37,name);
@@ -189,4 +189,88 @@ test('이륙 중 활주로 대기 및 응급기 시간 보너스',()=>{
   assert.equal(p.holding,true);assert.equal(a.busyUntil,s.elapsed+6);
   a.busyUntil=0;C.step(s,1/30);
   assert.equal(s.priority,1);assert.equal(s.score,240);
+});
+
+test('아홉 구역의 모든 활주로에 구역별 안내대로 실제로 착륙한다',()=>{
+  for(const [key,m] of Object.entries(C.MAPS)){
+    for(const runway of m.airports){
+      const s=C.create(key,71),p=s.planes[0],a=s.airports.find(v=>v.id===runway.id);
+      s.nextSpawn=999;
+      for(const r of s.airports)r.departAt=999;
+      const e=C.entry(s,a);
+      assert.ok(e.x>0 && e.x<C.WIDTH && e.y>0 && e.y<C.HEIGHT);
+      Object.assign(p,{isExit:false,destId:a.id,x:e.x-24*Math.cos(e.angle),
+        y:e.y-24*Math.sin(e.angle),heading:e.angle,altitude:1,targetAltitude:1});
+      if(m.level>=3)C.route(s,p.id,e.x,e.y);else C.direct(s,p.id);
+      for(let n=0;n<360 && !s.delivered;n++)C.step(s,1/30);
+      assert.equal(a.arrivals,1,key+' '+a.id);
+      assert.equal(s.goArounds,0);
+    }
+  }
+});
+
+test('절벽 공항은 반대쪽 직행을 복행 처리하며 초록 원에서 재진입할 수 있다',()=>{
+  const s=C.create('cliff',51),p=s.planes[0],a=s.airports[0];
+  Object.assign(p,{isExit:false,destId:a.id,x:a.x,y:a.y-100,heading:Math.PI/2});
+  C.direct(s,p.id);C.step(s,1/30);
+  assert.equal(s.goArounds,1);assert.equal(p.cleared,false);
+  const q=C.entry(s,a);
+  C.route(s,p.id,q.x,q.y);
+  for(let i=0;i<650&&!s.delivered;i++)C.step(s,1/30);
+  assert.equal(s.delivered,1);
+});
+
+test('산악 저고도 진입을 차단하고 높이면 통과한다',()=>{
+  const s=C.create('mountain',51),p=s.planes[0];
+  Object.assign(p,{x:272,y:252,heading:0,altitude:1,targetAltitude:1});
+  C.route(s,p.id,460,252);
+  for(let n=0;n<45;n++)C.step(s,1/30);
+  assert.ok(p.blocked && p.x<274);
+  C.altitude(s,p.id,2);
+  for(let n=0;n<165;n++)C.step(s,1/30);
+  assert.ok(!p.blocked && p.x>368);
+});
+
+test('해협은 45초에 진입 방향이 바뀌며 예보는 원본을 바꾸지 않는다',()=>{
+  const s=C.create('strait',81),a=s.airports[0];
+  const q=C.entry(s,a);
+  s.elapsed=44;const before=JSON.stringify(s);
+  C.forecast(s);assert.equal(JSON.stringify(s),before);
+  s.elapsed=46;assert.ok(C.distance(q,C.entry(s,a))>325);
+  assert.equal(C.wind(s).x,7);
+});
+
+test('설원은 10초 간격, 허브는 이륙할 때 두 활주로 모두 대기',()=>{
+  for(const map of ['snow','hub']){
+    const s=C.create(map,12);s.airports[0].departAt=0;
+    C.step(s,1/30);
+    assert.ok(s.airports.every(a=>a.busyUntil===s.elapsed+(map==='snow'?10:6)));
+  }
+});
+
+test('별과 임무는 안전 결과 및 실제 공항별 착륙 수를 반영한다',()=>{
+  const s=C.create('hub',38);s.phase='completed';
+  s.airports[0].arrivals=4;assert.equal(C.report(s).stars,2);
+  s.airports[1].arrivals=2;assert.equal(C.report(s).stars,3);
+  s.incidents=1;assert.equal(C.report(s).stars,2);
+  s.phase='failed';assert.equal(C.report(s).stars,0);
+});
+
+test('화산재는 고도를 높여도 막히며 구름이 이동하면 다시 비행한다',()=>{
+  const s=C.create('volcano',19),p=s.planes[0];
+  Object.assign(p,{x:231,y:290,altitude:2,targetAltitude:2,heading:0});
+  C.route(s,p.id,490,290);
+  for(let i=0;i<30;i++)C.step(s,1/30);
+  assert.ok(p.blocked && p.currentSpeed===0);
+  for(let i=0;i<200;i++)C.step(s,1/30);
+  assert.ok(!p.blocked && p.x>253);
+});
+
+test('측풍을 반영한 점선은 실제 이동과 일치한다',()=>{
+  const s=C.create('strait',18),p=s.planes[0];
+  Object.assign(p,{x:160,y:250,heading:0});
+  C.route(s,p.id,490,250);
+  const track=C.forecast(s).tracks.get(p.id);
+  for(let i=0;i<27;i++)C.step(s,1/30);
+  assert.ok(p.y<250 && C.distance(p,track[3])<3);
 });

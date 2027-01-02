@@ -25,7 +25,7 @@
 </header>
 <div class="layout">
   <main class="main">
-    <div class="radar-heading"><span><i class="on"></i><b id="sectorName">관제 구역</b><small>항공 교통 감시 레이더</small></span><span class="radar-hint" id="statusLabel">항공기를 누르고 지도에 경유점을 지정하세요</span></div>
+    <div class="radar-heading"><span><i class="on"></i><b id="sectorName">관제 구역</b><small>항공 교통 감시 레이더</small></span><span id="wind"></span><span class="radar-hint" id="statusLabel">항공기를 누르고 지도에 경유점을 지정하세요</span></div>
     <div id="coach" role="status">비행기에서 목적지까지 길을 그려요.</div>
     <div class="radar-frame">
       <canvas id="radar" width="960" height="640" role="img" aria-label="항공기와 공항, 항로를 표시하는 관제 지도"></canvas>
@@ -38,7 +38,7 @@
     <div class="toolbar">
       <div class="group"><span class="group-label">시간</span><button type="button" data-speed="1" class="speed active">1×</button><button type="button" data-speed="1.5" class="speed">1.5×</button><button type="button" data-speed="2" class="speed">2×</button></div>
       <div class="group"><button id="pauseBtn" type="button">일시정지</button><button id="newBtn" type="button">다시 시작</button></div>
-      <span class="shortcut">선을 그려 연결 · <kbd>Space</kbd> 일시정지</span>
+      <button id="soundPlay" type="button" aria-label="배경 음악 전환">♫</button><span class="shortcut">선을 그려 연결 · <kbd>Space</kbd> 일시정지</span>
     </div>
   </main>
   <aside class="sidebar" aria-label="관제 업무 패널">
@@ -58,25 +58,35 @@
 <div class="footer"><span>안전 거리와 고도를 살피세요. 기상 구역에서는 속도가 느려져요.</span><span id="footerStatus">비행 준비</span></div>
 </div>
 <div class="modal" id="startModal">
-  <div class="modal-card"><span class="eyebrow">FLIGHT DIRECTOR · 첫 근무</span><h2>오늘은 내가 관제사!</h2>
-    <p>같은 표시끼리 연결해요. 위험할 때 한 대만 높이면 두 비행기가 지나갈 수 있어요.</p>
-    <div class="guide">
-      <div><b>① 길 그리기</b><span>비행기에서 목적지까지 그려요. 둘을 차례로 눌러도 돼요.</span></div>
-      <div><b>② 겹치면 ↑ 높게</b><span>빨간 예고가 뜨면 한 대를 높이거나 돌아가요.</span></div>
-      <div><b>③ 착륙은 ↓ 낮게</b><span>공항은 낮게, 화면 끝 화살표는 어느 높이든 통과해요.</span></div>
+  <div class="modal-card atlas">
+    <div class="atlasHead"><div><span class="eyebrow">FLIGHT CONTROL　 /　 09 SECTORS</span>
+      <h2>오늘의 관제 구역</h2></div><button type="button" id="soundToggle" aria-pressed="false">음악 켜기</button></div>
+    <div class="atlasGrid">
+      <div class="world" aria-label="가상 세계지도에서 공항 선택">
+        <svg viewBox="0 0 540 350" preserveAspectRatio="none" aria-hidden="true">
+          <defs><pattern id="grid" width="36" height="35" patternUnits="userSpaceOnUse"><path d="M36 0H0V35" fill="none" stroke="#78cbcb" opacity=".14"/></pattern></defs>
+          <path fill="#174651" stroke="#2d7074" stroke-width="2" d="M10 59L56 29 97 38 120 23 182 49 174 86 148 104 150 124 171 138 135 155 100 143 84 121 41 106 34 78ZM133 153L185 162 216 205 197 257 169 315 151 288 158 230 128 192ZM233 37L293 11 330 45 301 78 265 68ZM237 108L274 82 323 93 363 59 454 65 522 88 480 127 440 142 426 184 378 166 362 210 332 169 294 150 316 199 289 267 265 238 250 187 215 168 218 142 255 133ZM404 265L457 235 502 261 483 302 450 292 422 310Z"/>
+          <path fill="url(#grid)" d="M0 0H540V350H0Z"/>
+          <path d="M98 126Q236 18 291 59T406 119Q501 155 452 221T359 227Q218 172 184 276T98 126" fill="none" stroke="#93e8dc" opacity=".46" stroke-dasharray="5 6"/>
+        </svg>
+        <div class="sector-choices" role="group" aria-label="관제 구역"></div>
+      </div>
+      <div class="brief">
+        <span id="difficulty"></span><h3 id="mapTitle"></h3>
+        <canvas id="mini" width="480" height="240" aria-label="선택한 공항의 활주로와 지형"></canvas>
+        <p id="mapTip"></p><b id="goal"></b>
+        <p id="challenge"></p><div id="personal"></div>
+      </div>
     </div>
-    <div class="sector-choices" role="group" aria-label="관제 지역 선택">
-      <button data-map="practice" type="button" class="sector selected"><strong>하늘빛 공항</strong><small>기초 · 3분 · 4대 도착</small></button>
-      <button data-map="coast" type="button" class="sector"><strong>해안 관제구역</strong><small>중급 · 공항 2곳 · 6대 도착</small></button>
-      <button data-map="metro" type="button" class="sector"><strong>도시 관제구역</strong><small>도전 · 공항 3곳 · 8대 도착</small></button>
-    </div>
-    <button id="startBtn" type="button" class="primary">근무 시작</button><p class="fineprint">원작 AIROBICS의 게임 구성에서 영감을 받은 독립 제작 관제 게임입니다. 모든 공항과 비행 상황은 가상입니다.</p>
+    <p id="lesson"></p>
+    <button id="startBtn" type="button" class="primary">근무 시작</button>
+    <small class="credit">가상의 관제 훈련 게임 · AIROBICS에서 영감을 받은 독립 제작 게임</small>
   </div>
 </div>
 <div class="modal" id="endModal" hidden>
   <div class="modal-card summary"><span class="eyebrow">SHIFT REPORT</span><h2 id="endTitle">오늘의 관제 보고서</h2><p id="endMessage"></p>
     <div class="report-grid"><div><small>안전 도착</small><strong id="endSafe"></strong></div><div><small>경고 횟수</small><strong id="endWarnings"></strong></div><div><small>관제 점수</small><strong id="endScore"></strong></div><div><small>직접 관리</small><strong id="endOrders"></strong></div><div><small>안전 개입</small><strong id="endIncidents"></strong></div></div>
-    <p id="review"></p>
+    <div id="stars"></div><p id="review"></p>
     <button id="againBtn" type="button" class="primary">다시 도전</button><button id="chooseBtn" type="button" class="secondary">다른 관제구역 선택</button>
   </div>
 </div>
