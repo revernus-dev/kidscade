@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10292e">
 <title>또 다른 지구</title>
-<link rel="stylesheet" href="./style.css?v=atlas-5">
+<link rel="stylesheet" href="./style.css?v=front-1">
 </head>
 <body>
 
@@ -25,6 +25,11 @@
 </div></header>
 <div id="notice"><span id="dispatch"></span><span id="news"></span><span id="event-jump-status" role="status"></span></div>
 <div class="glass zoom"><button id="plus" aria-label="확대">+</button><button id="fit" aria-label="전체 지도"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2V6M12 18V22M2 12H6M18 12H22M4 12A8 8 0 1 0 20 12A8 8 0 1 0 4 12M10 12A2 2 0 1 0 14 12A2 2 0 1 0 10 12"/></svg></button><button id="minus" aria-label="축소">−</button></div>
+<div id="frontbar"><button id="storm" class="glass" data-panel="disasters">☄ 자연의 힘</button><button id="battle" hidden></button></div>
+<section class="sheet" id="disasters" hidden>
+<button class="close" aria-label="닫기">×</button><h2>자연의 힘</h2>
+<p>힘을 고른 뒤 땅을 한 번 눌러 범위를 확인하고 같은 곳을 다시 눌러 발동해요.</p>
+<div id="spells"></div></section>
 <div id="hint" role="status"></div>
 <nav>
  <div class="glass">
@@ -81,6 +86,6 @@
         <button id="event-view" type="button" hidden>전체 지도 보기</button>
       </section>
 <script src="../../kidscade-game-sdk.js" data-game-id="another_earth" data-title="또 다른 지구" data-shell="false"></script>
-<script type="module" src="./app.mjs?v=atlas-5"></script>
+<script type="module" src="./app.mjs?v=front-1"></script>
 </body>
 </html>
