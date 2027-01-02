@@ -1,3 +1,4 @@
+import {classroomMusic,sceneFor} from './classroom-music.mjs';
 import {desk,walls} from './quick-classroom.mjs';
 import {seatPair,swapPlaces,carry,milkCarton,tray} from './quick-props.mjs';
 import {paper,cleanBoard,fly} from './quick-hands.mjs';
@@ -46,6 +47,7 @@ export function ending([study,joy,team,energy]){
 if(typeof document!=='undefined')start();
 function start(){
  const $=id=>document.getElementById(id),v=window.KidscadeAvatarV4;
+ const music=classroomMusic();
  const buttons=kids.map((k,i)=>{
   const b=document.createElement('button');
   b.className='seat';b.disabled=true;
@@ -100,6 +102,7 @@ function start(){
   $('stage').inert=true;
   const plane=$('room').querySelector('.plane');if(plane)plane.disabled=true;
   elapsed+=total-remaining;
+  music.feedback(ok);
   if(ok)done++;
   stats=adjust(stats,delta);hud();
   buttons.forEach(b=>b.disabled=true);
@@ -112,6 +115,7 @@ function start(){
  }
  function miss(){finish(false,[0,-2,-2,-2],'시간이 다 됐어요!')}
  function result(){
+  music.scene('end');
   locked=true;clear();face(-1,'victory');
   $('label').textContent='종례 · '+Math.ceil(elapsed)+'초 활동';
   $('task').textContent=ending(stats);
@@ -124,6 +128,7 @@ function start(){
   if(++step===plan.length){result();return}
   clear();$('stage').inert=false;face(-1);locked=false;observe=null;
   const [kind,title]=plan[step],ids=shuffle(kids.map((_,i)=>i));
+  music.scene(sceneFor[title]);
   total=remaining=seconds[kind];
   $('label').textContent=(step+1)+'/20 · '+title+' · '+total+'초';
   $('task').textContent=title;$('note').textContent='';
@@ -277,8 +282,8 @@ function start(){
   }
   requestAnimationFrame(tick)
  }
- function pause(){if(!$('rest').open)$('rest').showModal()}
- function resume(){$('rest').close();last=performance.now()}
+ function pause(){if(!$('rest').open)$('rest').showModal();music.sync()}
+ function resume(){$('rest').close();music.sync();last=performance.now()}
  $('pause').onclick=pause;$('resume').onclick=resume;
  window.KidscadeGame?.registerPauseHandlers?.({pause,resume});
  document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden&&!locked)pause()});
