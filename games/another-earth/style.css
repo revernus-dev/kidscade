@@ -109,3 +109,17 @@ body:has(#event-card:not([hidden])) #notice{visibility:hidden}
  #speed{max-width:74px}
  nav button,.tools button{width:12vw}
 }
+#frontbar{position:fixed;left:14px;top:86px;display:flex;gap:6px;flex-direction:column;align-items:start;pointer-events:none}
+#frontbar button{font-size:13px;min-height:40px;padding:6px 12px;pointer-events:auto}
+#battle{background:#562f25ee;color:#ffe4ac;border:1px solid #ebaa64;max-width:220px}
+#spells{display:grid;gap:6px}
+#spells button{text-align:left;padding:8px 10px}
+#spells small{display:block;color:#bcd9d4;font-weight:400}
+#spells b{float:right;color:#ffda87}
+body:has(.sheet:not([hidden])) #frontbar{visibility:hidden}
+@media(max-width:900px){
+ #frontbar{top:8px;left:5px;transform:translateY(70px);flex-direction:row}
+ #notice{top:128px}
+ #frontbar button{font-size:12px;padding:5px 8px;max-width:55vw}
+}
+@media(max-height:500px){#notice{top:4px}#frontbar{top:7px}#battle{max-width:148px}}
