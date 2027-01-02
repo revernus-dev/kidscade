@@ -1,3 +1,4 @@
+import {tickMonths,city,terrainArt,harbors,shipping} from "./atlas.mjs";
 import {maps} from "./scenarios.mjs";
 import {bless,gifts,styleOf,census,activeRoutes,createWorld,advance,ally,palette,MAX_YEAR,nationName,nameAtEvent,eventText} from "./engine.mjs?v=powers-2";
 
@@ -5,6 +6,7 @@ import {overview,majorEvent,transferredRegions,focusView,projectInView,outerEdge
 const $=id=>document.getElementById(id);
 const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
 const coarsePointer=matchMedia("(pointer: coarse)");
+let ports,month=0,lastPaint=0;
 let map, project, sites, land, rivers, cells, polygons, frameBounds;
 
 function loadScenario(id) {
@@ -19,6 +21,7 @@ function loadScenario(id) {
   sites=map.nodes.map(({x,y})=>project([x,y]));
   land=new Path2D();
   map.land.forEach(points=>pathLine(land,points,true));
+  ports=harbors($("map").getContext("2d"),land,sites,map.nodes,frameBounds);
   rivers=new Path2D();
   map.river.forEach(points=>pathLine(rivers,points));
   polygons=sites.map(cell);
@@ -52,7 +55,7 @@ function cell(site) {
 }
 
 let forkKind="trade";
-let world,reference,history,referenceHistory,chosenYear,forkYear,playing=false,elapsed=0,lastTime=0;
+let world,reference,history,referenceHistory,chosenYear,forkYear,playing=false,lastTime=0;
 let changes=[],referenceChanges=[],selectedEvent=null,scene=null;
 const PULSE_MS=880;
 function prepareScene(event){
@@ -104,11 +107,7 @@ function draw(canvas,state,journal,highlight,view=overview,activeScene=null,now=
   state.owner.forEach((_,i)=>{
     const [x,y]=sites[i];
     const terrain=map.nodes[i].terrain;
-    if(terrain==="산지"){
-      ctx.strokeStyle="#534638";
-      ctx.lineWidth=1.1;
-      ctx.beginPath();ctx.moveTo(x-5,y+3);ctx.lineTo(x,y-4);ctx.lineTo(x+5,y+3);ctx.stroke();
-    }
+    terrainArt(ctx,x,y,terrain,i);
   });
   ctx.strokeStyle="#2f6978";
   ctx.lineWidth=1.5;
@@ -130,6 +129,7 @@ function draw(canvas,state,journal,highlight,view=overview,activeScene=null,now=
   ctx.stroke(land);
   ctx.restore();
   ctx.restore();
+  if(!activeScene&&view===overview)shipping(ctx,ports,reducedMotion.matches?0:month);
   const counts=territories(state);
   const population=census(state);
   const seat=id=>state.owner[state.capitals[id]]===id?state.capitals[id]:state.owner.indexOf(id);
@@ -140,7 +140,7 @@ function draw(canvas,state,journal,highlight,view=overview,activeScene=null,now=
       const [u,v]=projectInView(sites[seat(b)],view);
       ctx.strokeStyle="#ffe79a";ctx.lineWidth=3;ctx.setLineDash([6,5]);
       ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();
-      const t=reducedMotion.matches ? 0.5 : Math.abs(state.year%40-20)/20;
+      const t=reducedMotion.matches ? 0.5 : Math.abs((state.year+month/12)%4-2)/2;
       ctx.fillStyle="#fff4b7";ctx.strokeStyle="#593726";ctx.setLineDash([]);
       ctx.beginPath();ctx.arc(x+(u-x)*t,y+(v-y)*t,5,0,Math.PI*2);ctx.stroke();ctx.fill();
     }
@@ -154,16 +154,7 @@ function draw(canvas,state,journal,highlight,view=overview,activeScene=null,now=
     const [x,y]=projectInView(sites[point],view);
     if(x<6||x>994||y<3||y>517)return;
     ctx.globalAlpha=activeScene ? .62 : 1;
-    ctx.save();ctx.translate(Math.round(x),Math.round(y));
-    ctx.strokeStyle="#332e2b";ctx.lineWidth=1.6;
-    const houses=population[id]>=350000?[-9,9,0]:population[id]>=140000?[5,-5]:[0];
-    for(const dx of houses){
-      const top=dx===0?-5:-1;
-      ctx.fillStyle="#ffedbe";ctx.fillRect(dx-5,top,10,9);ctx.strokeRect(dx-5,top,10,9);
-      ctx.fillStyle="#b34e34";ctx.beginPath();ctx.moveTo(dx-6,top);ctx.lineTo(dx,top-6);ctx.lineTo(dx+6,top);ctx.closePath();ctx.fill();ctx.stroke();
-      ctx.fillStyle="#493933";ctx.fillRect(dx-1,top+4,3,5);
-    }
-    ctx.restore();
+    city(ctx,x,y,population[id]);
     if(activeScene&&id===highlight?.nation)return;
     const name=nationName(state,id,journal);
     const w=ctx.measureText(name).width+10;
@@ -195,7 +186,7 @@ function draw(canvas,state,journal,highlight,view=overview,activeScene=null,now=
       ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();
       ctx.setLineDash([]);
       if(["border","annexation"].includes(highlight.kind)){
-        const t=reducedMotion.matches?1:Math.min(1,(state.year-highlight.year+1)/5);
+        const t=reducedMotion.matches?1:Math.min(1,(state.year-highlight.year+month/12+0.1)/1.1);
         ctx.save();ctx.translate(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t);
         ctx.lineWidth=2;ctx.strokeStyle="#302632";ctx.fillStyle=color(highlight.nation);
         ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-29);ctx.lineTo(19,-23);ctx.lineTo(0,-17);ctx.fill();ctx.stroke();
@@ -269,7 +260,7 @@ function render() {
   if(baseline && forkKind==="trade" && chosenYear-forkYear>=10 && !comparedHistory){
     try{if(window.KidscadeGame?.milestone?.('history_compare',{years:chosenYear-forkYear}))comparedHistory=true;}catch(_){}
   }
-  $("year").value=chosenYear+"년 / "+MAX_YEAR+"년";
+  calendar();
   $("timeline").max=world.year;
   $("timeline").value=chosenYear;
   $("play").textContent=playing?"Ⅱ 정지":"▶ 재생";
@@ -303,7 +294,7 @@ function render() {
   $("charge").textContent=waiting>0?nationName(state,gift.id,changes)+" · "+gifts[gift.kind]+" · "+waiting+"년 후 재충전":"권능 하나를 골라 40년간 사용해요.";
   document.querySelectorAll("[data-gift]").forEach(b=>b.disabled=waiting>0||chosenYear===MAX_YEAR);
   const latest=state.events[0];
-  $("dispatch").textContent=latest.year?latest.year+"년 · "+eventText(state,latest,changes):"첫 국가들이 건국됐어요. 재생을 눌러 보세요.";
+  $("dispatch").textContent=latest.kind==="gift"?eventText(state,latest,changes):latest.year?latest.year+"년 · "+eventText(state,latest,changes):"첫 국가들이 건국됐어요. 재생을 눌러 보세요.";
   $("fork").disabled=rankings.length<2||chosenYear>=MAX_YEAR;
   $("status").textContent=baseline?forkYear+"년 협정에서 갈라진 두 역사입니다.":chosenYear<world.year?"과거를 보는 중입니다.":"";
   if(baseline){
@@ -332,6 +323,7 @@ function render() {
 }
 
 function seek(year) {
+  month=0;
   selectedEvent=null;scene=null;
   playing=false;
   chosenYear=year;
@@ -340,7 +332,7 @@ function seek(year) {
 
 function openEvent(event,canName=true) {
   playing=false;
-  chosenYear=event.year;
+  month=0;chosenYear=event.year;
   selectedEvent=canName?event:null;
   scene=canName?prepareScene(event):null;
   if(canName){
@@ -370,7 +362,7 @@ function forward(amount) {
   const end=Math.min(MAX_YEAR,chosenYear+amount);
   while(world.year<end)extendHistory();
   chosenYear=end;
-  if(end===MAX_YEAR)playing=false;
+  if(end===MAX_YEAR){playing=false;month=0;}
   render();
 }
 
@@ -418,7 +410,7 @@ $("reset").onclick=reset;
 $("timeline").oninput=()=>seek(Number($("timeline").value));
 $("step").onclick=()=>forward(10);
 $("next-event").onclick=nextEvent;
-$("play").onclick=()=>{playing=!playing;elapsed=0;if(playing){selectedEvent=null;scene=null;}render();};
+$("play").onclick=()=>{playing=!playing;lastTime=performance.now();if(playing){selectedEvent=null;scene=null;}render();};
 $("event-view").onclick=()=>{
   if(!scene)return;
   scene.expanded=!scene.expanded;
@@ -469,12 +461,25 @@ function intervene(kind){
   render();
 };
 
+function calendar(){
+  const m=Math.min(12,1+Math.floor(month+1e-9));
+  const value=chosenYear===MAX_YEAR?"1000년 · 끝":chosenYear+"년 "+m+"월";
+  if($("year").value!==value)$("year").value=value;
+}
 function frame(time){
   if(playing){
-    elapsed+=Math.min(100,time-lastTime);
-    const interval=1000/Number($("speed").value);
-    const years=Math.floor(elapsed/interval);
-    if(years){elapsed-=years*interval;forward(years);}
+    const tick=tickMonths(month,Math.max(0,Math.min(1000,time-lastTime)),Number($("speed").value));
+    month=tick.offset;
+    if(tick.years)forward(tick.years);
+    else{
+      calendar();
+      if(!reducedMotion.matches&&time-lastPaint>=80){
+        lastPaint=time;
+        paintCurrent(time);
+        const baseline=referenceHistory?.[chosenYear];
+        if(baseline)draw($("reference"),baseline,referenceChanges,null,overview);
+      }
+    }
   }else if(scene&&!reducedMotion.matches&&time<scene.started+PULSE_MS+35){
     paintCurrent(time);
   }
