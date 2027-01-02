@@ -56,7 +56,7 @@
 | `high_melody_workshop` | 멜로디 공방 | [개선 이력](./high_melody_workshop.md) | 보상 실기기 확인 |
 | `toddler_photo_coloring` | 찰칵! 색칠공방 | [개선 이력](./toddler_photo_coloring.md) | 보상 실기기 확인 |
 | `high_3d_block_painter` | 3D 블록 색칠 놀이 | [개선 이력](./high_3d_block_painter.md) | 보상 실기기 확인 |
-| `high_little_sculptor` | 꼬마 조각가 스튜디오 | [개선 이력](./high_little_sculptor.md) | 보상 실기기 확인 |
+| `high_little_sculptor` | 꼬마 조각가 스튜디오 | [개선 이력](./high_little_sculptor.md) | 공방 개편 #913 · 태블릿 터치 및 보상 실기기 확인 |
 | `joseon_janggu` | 신명나는 쿵덕장구! | [개선 이력](./joseon_janggu.md) | 보상 실기기 확인 |
 | `piano_studio` | 피아노 작곡 교실 | [개선 이력](./piano_studio.md) | 보상 실기기 확인 |
 | `pixel_editor` | 픽셀 그림판 | [개선 이력](./pixel_editor.md) | 보상 실기기 확인 |
