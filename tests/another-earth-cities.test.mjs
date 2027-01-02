@@ -54,3 +54,22 @@ test("월 단위 속도와 가속 사이에 남은 시간 유지",()=>{
     assert.deepEqual(tickMonths(5,1000,rate),{years:rate,offset:5});
   }
 });
+
+import {monthly,preserveMonths,localMonth} from "../games/another-earth/engine.mjs";
+test("계절, 월중 개입과 연간 정산의 일관성",()=>{
+  assert.equal(localMonth(0,-30),6);
+  assert.equal(localMonth(0,30),0);
+  for(const map of Object.values(maps)){
+    const state=createWorld(map,1482),control=structuredClone(state);
+    assert.notDeepEqual(monthly(map,state,1).residents,state.residents);
+    assert.notEqual(monthly(map,state,0).food,monthly(map,state,9).food);
+    preserveMonths(state,6);
+    bless(state,0,"harvest");
+    assert.deepEqual(monthly(map,state,6).residents,monthly(map,control,6).residents);
+    assert.ok(census(monthly(map,state,7))[0]>census(monthly(map,control,7))[0]);
+    const full=monthly(map,state,12);
+    advance(map,state,1);
+    assert.deepEqual(state.residents,full.residents);
+    assert.equal(state.prior,undefined);
+  }
+});
