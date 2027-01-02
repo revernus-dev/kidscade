@@ -20,3 +20,8 @@
 - 1차. 실제 frog.glb와 Three r160으로 로컬 Chromium에서 360px 터치 이동과 기본 모드 오답·힌트·재도전 확인. 키 반복으로 안전 칸을 지나칠 가능성이 있어 2차에서 안전 칸 자동 반복을 막았다.
 - 2차. node --test tests/spelling-frog-recall.test.cjs 5/5. 임시 frogbuffer.cjs에서 hopT=.7로 늦은 입력 2회 모의 후 2행 정지. 360×740, 740×360, 1024×768 방향 버튼 4개와 듣기 버튼 중앙 가림 0개. OFFER 오답 후 재도전, 도전 EXERCISE 숨김 확인. 착지 및 종료는 함수 호출로 점검.
 - 개구리 외 모델과 이미지, 실기기 소리·보상, 전체 CI 및 운영 배포 미확인. 다음은 전체 자산으로 교실 플레이 점검. 사용자 병합 승인, 실제 상태는 PR 참조.
+
+
+### 2027-01-02 배포 복구 [PR #909](https://github.com/revernus-dev/kidscade/pull/909)
+
+로더와 런타임의 구버전 기대값 2건 실패. 실제 20270101-2로 동기화. 로컬 dist는 기존 빌드 복사 함수로 관련 파일만 준비. node --test --test-name-pattern 대상 6/6 통과. 브라우저 미실행. fix/restore-cloudflare-gate-908 기록 시점 병합 전, 사용자 병합 및 자동 배포 승인. 다음은 Actions 전체 검사와 배포 결과 확인. 수동 배포 및 DB 변경 없음.
