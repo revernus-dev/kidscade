@@ -74,6 +74,7 @@
     labWaterSortBestMoves: 'kidscade_labWaterSortBestMoves',
     labWaterSortMarkers: 'kidscade_labWaterSortMarkers',
     topKingRecord: 'kidscade_top_king_record_v1',
+    topKingDuels: 'kidscade_top_king_duels_v1',
     metroPlannerSave: 'kidscade_metro_planner_v1',
     disasterCityBestSeconds: 'kidscade_disaster_city_best_seconds',
     folkloreNightSave: 'kidscade_folklore_night_v1',
