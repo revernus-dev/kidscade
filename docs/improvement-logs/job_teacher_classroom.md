@@ -35,3 +35,9 @@ node --test tests/teacher-quick-day.test.cjs 2/2. 임시 로컬 Playwright Chrom
 - 카탈로그와 CI 목록 수정. 종례에 shift 결과와 성공 수 점수 전송. 기존 mastery 키 유지, 새 줄무늬 티 기준은 20개 중 18개 이상. 기존 계정·기록·D1 변경 없음.
 - node --test tests/teacher-quick-day.test.cjs 7/7, node --test --test-name-pattern='job and management' tests/achievement-system.test.cjs 1/1 통과. 임시 Chromium singlewide.cjs와 singlefinger3.cjs 각각 기본 주소 및 이전 링크에서 20/20, score·result 각 1회, 꾸미기 유지 확인.
 - refactor/teacher-single-classroom 미병합·미배포. 전체 CI와 실제 기기, 운영 계정 순위 반영 및 보상 지급 미확인. 다음은 실계정 동기화 확인.
+
+## [PR #907](https://github.com/revernus-dev/kidscade/pull/907) 담임교사 일상·사건 음악 요청
+
+조용했던 4분 담임 도전에 브라우저에서 직접 연주하는 오리지널 배경음악을 추가했습니다. classroom-music.mjs의 8개 편곡을 quick-day.mjs 20개 활동에 연결하고 성공·실패 짧은 소리 및 종례 마침곡을 추가했습니다. index.html의 잠깐 쉬기에서 음악 볼륨을 저장합니다. 기존 SDK 음소거와 일시정지 및 탭 숨김에 대응합니다. 별도 음원, 유료 API, 비밀키, DB, 학생 기록, 배포 변경 없음.
+
+node --test tests/teacher-quick-day.test.cjs 8/8. 임시 Chromium node classroomtest.cjs에서 20/20, 점수·결과 각 1회, 꾸미기 유지 확인. node musiccheck.cjs에서 소리 켬·멈춤·0%·35%·전체 음소거 전환 시 음 생성 확인 및 새로고침 후 35% 유지 확인. OfflineAudioContext에서 9개 구간을 각각 5초씩 렌더링하여 신호 확인. 실패한 대상 검사 없음. 실제 iOS, 교실 스피커 음량, 전체 CI는 미확인. 다음에는 긴 수업에서 반복 피로도 점검.
