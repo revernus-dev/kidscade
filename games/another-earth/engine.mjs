@@ -1,3 +1,4 @@
+import {effects,powers,strike} from "./calamities.mjs";
 export const palette = ["#cb7a59","#d6a54d","#6ca38e","#987eaf","#8bb4bf","#c88a9b","#a8ae69","#e0b982","#6a9eb5","#ca6d73","#7faa69","#b39772"];
 const yieldByTerrain = {"사막":0.35,"산지":0.55,"강 유역":1.65,"해안":1.15,"평야":1.2};
 const pair = (a,b) => [Math.min(a,b),Math.max(a,b)].join(":");
@@ -47,6 +48,12 @@ export function ally(world,a,b,from,to) {
   record(world,{kind:"treaty",nation:a,other:b,from,to});
 }
 
+export function disaster(map,state,kind,site,month){
+  if(!strike(map,state,kind,site,month))return false;
+  record(state,{kind:"disaster",power:kind,nation:state.owner[site],to:site,month});
+  return true;
+}
+
 export function census(world){
   const totals=world.names.map(()=>0);
   world.owner.forEach((id,i)=>totals[id]+=world.residents[i]);
@@ -82,13 +89,16 @@ export function preserveMonths(world,count){
 }
 export function monthly(map,world,count){
   const rates=supply(world);
+  const damage=world.damage?.length?Array.from({length:count+1},(_,m)=>effects(world,world.year*12+m)):null;
   let food=0;
   const residents=world.residents.map((initial,i)=>{
     const node=map.nodes[i],id=world.owner[i],base=yieldByTerrain[node.terrain];
     let n=initial;
     for(let m=0;m<=count;m++){
-      const crop=base*(world.prior?.[m]??rates)[id]*harvest[localMonth(m,node.y)];
+      const effect=damage?.[m].get(i);
+      const crop=(effect?.crop??1)*base*(world.prior?.[m]??rates)[id]*harvest[localMonth(m,node.y)];
       if(m===count){food+=crop;break}
+      if(effect?.crop<1)n-=Math.floor(n*(1-effect.crop)*.007);
       n+=Math.round((18000*crop-n)*0.00096);
     }
     return n;
@@ -101,6 +111,7 @@ export function step(map,world) {
   world.residents=monthly(map,world,12).residents;
   delete world.prior;
   world.year++;
+  if(world.damage)world.damage=world.damage.filter(d=>d.end>world.year*12);
   if (world.year % 4) return;
   const {owner,names,capitals,pressure,treaties} = world;
   const regions = names.map(()=>[]);
@@ -132,15 +143,14 @@ export function step(map,world) {
     record(world,{kind:"independence",nation:next,other:unstable,from:capitals[unstable],to:outer});
     return;
   }
-  const frontier=map.edges.filter(([a,b])=>owner[a]!==owner[b]&&!has(owner[a],"peace")&&!has(owner[b],"peace")&&!(treaties[pair(owner[a],owner[b])]>world.year));
-  if (!frontier.length || random(world)<0.12) return;
-  const [left,right,sea]=frontier[Math.floor(random(world)*frontier.length)];
-  const [a,b]=random(world)<0.5?[left,right]:[right,left];
-  const attacker=owner[a], defender=owner[b];
-  if (sea && random(world)<0.35) {
-    ally(world,attacker,defender,a,b);
-    return;
-  }
+  const battle=selectFront(map,world,has);
+  if(!battle)return;
+  const {a,b,sea,attacker,defender}=battle;
+  if(battle.trade){ally(world,attacker,defender,a,b);return}
+  const damage=effects(world,world.year*12-1);
+  const attackLoss=1-(damage.get(a)?.crop??1);
+  const defenseLoss=1-(damage.get(b)?.crop??1);
+  const disruption=(defenseLoss-attackLoss)*.4+(damage.get(b)?.kind==="quake" ? .22 : 0);
   const terrain=map.nodes[b].terrain;
   const resistance=sea?0.28:terrain==="산지"?0.24:terrain==="사막"?0.18:0;
   const support=map.edges.filter(([u,v,water])=>!water&&(u===b&&owner[v]===attacker||v===b&&owner[u]===attacker)).length;
@@ -148,12 +158,37 @@ export function step(map,world) {
   const strength=k=>Math.sqrt(output[k])+trade(k)*0.4-pressure[k]*0.025;
   const offense=styleOf(world,attacker)==="정복" ? 0.09:sea&&styleOf(world,attacker)==="해양" ? 0.25:0;
   const defense=(styleOf(world,defender)==="수비" ? 0.12:0)+(has(defender,"shield") ? 0.35:0);
-  const chance=0.46+offense-defense+(strength(attacker)-strength(defender))*0.055+support*0.05-resistance;
-  if (random(world) >= Math.max(0.06,Math.min(0.84,chance))) return;
+  const chance=0.46+disruption+offense-defense+(strength(attacker)-strength(defender))*0.055+support*0.05-resistance;
+  if (random(world) >= Math.max(0.06,Math.min(0.84,chance))){
+    record(world,{kind:"repelled",nation:defender,other:attacker,from:a,to:b});
+    return;
+  }
   owner[b]=attacker;
   const reason=sea?"항로를 통해":terrain==="산지"?"산지의 방어를 넘어":support>1?"여러 접경 지역에서":"국경을 넘어";
   record(world,{kind:regions[defender].length===1?"annexation":"border",
     nation:attacker,other:defender,reason,terrain,from:a,to:b});
+}
+
+function selectFront(map,world,has){
+  const {owner,treaties}=world;
+  const frontier=map.edges.filter(([a,b])=>owner[a]!==owner[b]&&!has(owner[a],"peace")&&!has(owner[b],"peace")&&!(treaties[pair(owner[a],owner[b])]>world.year));
+  if (!frontier.length || random(world)<0.12) return;
+  const [left,right,sea]=frontier[Math.floor(random(world)*frontier.length)];
+  const [a,b]=random(world)<0.5?[left,right]:[right,left];
+  const attacker=owner[a], defender=owner[b];
+  if (sea && random(world)<0.35) {
+    return {a,b,sea,attacker,defender,trade:true};
+  }
+  return {a,b,sea,attacker,defender};
+}
+
+// Preview the same draw on a private RNG cursor. Rendering never advances history.
+export function front(map,state){
+  if(state.year>=MAX_YEAR)return;
+  const year=state.year+4-state.year%4;
+  const gift=state.blessing;
+  const battle=selectFront(map,{...state,year},(id,kind)=>gift?.id===id&&gift.kind===kind&&gift.end>year);
+  if(battle&&!battle.trade)return {...battle,year,siege:state.capitals[battle.defender]===battle.b};
 }
 
 export function advance(map,world,year) {
@@ -186,6 +221,8 @@ export function eventText(state,event,changes) {
   const name=nationName(state,event.nation,changes,event.year);
   const other=nationName(state,event.other,changes,event.year);
   switch(event.kind){
+    case "disaster": return (event.month+1)+"월 · "+name+" · "+powers[event.power][0];
+    case "repelled": return name+" · "+other+"의 공격을 막아냈어요";
     case "gift": return name+" · "+gifts[event.gift]+"의 권능";
     case "founding": return name+" 건국";
     case "independence": return name+" 독립 · "+other+"에서 분리";
