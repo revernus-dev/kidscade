@@ -113,3 +113,14 @@
 ### 2027-01-02 배포 복구 [PR #909](https://github.com/revernus-dev/kidscade/pull/909)
 
 고정 456년과 과거 업적 코드 경계에서 실패. 첫 병합 전후 소유권을 확인하고 교역 10년 및 권능 제외 조건 검증. node --test --test-name-pattern 대상 6/6 통과. 브라우저 미실행. fix/restore-cloudflare-gate-908 기록 시점 병합 전, 사용자 병합 및 자동 배포 승인. 다음은 Actions 전체 검사와 배포 결과 확인. 수동 배포 및 DB 변경 없음.
+
+
+### 2027-01-02 지도 중심 화면 [PR #911](https://github.com/revernus-dev/kidscade/pull/911)
+
+지도 바깥에서의 선택과 스크롤을 줄여 달라는 요청. games/another-earth/index.html, style.css, app.mjs, navigation.mjs 및 tests/another-earth-navigation.test.mjs 변경. 기존 지도·픽셀 자산과 엔진 재사용. 키·요금·학생 기록·운영 DB·배포 설정 변경 없음.
+
+- 1차 화면 전체 지도, 국가 정보창, 지도 터치 교역·권능, 누르는 동안 같은 위치에서 원래 역사 확인. 휴대폰 확대 조작이 국명과 겹쳐 2차에 하단 이동. 3차에 국경 보기와 제스처 회귀 검사 추가.
+- node --test tests/another-earth* fix/tests/another-earth-event-focus* 로컬 16/16, node --test --test-name-pattern='phase 7 game boundaries' tests/achievement-system.test.cjs 1/1. fix는 main 테스트와 의존성을 받은 임시 사본. 기존 자동 검사 범위 변경 없음.
+- 로컬 Chromium node mapui.cjs, node mtest.cjs에서 화면 7종(320~1920px), 6개 지도, 국가 선택·교역·10년 진행·비교·개명·드래그 중 권능 방지·풍년·되감기 확인. node pinch.cjs에서 두 접점 입력과 가로 전환, 국경 보기, 사건 열기 확인. 실제 iOS와 전체 CI는 미확인. 다음은 실제 태블릿에서 비교 제스처 및 지도 글자 크기 확인.
+
+game/another-earth-map-first 미병합·미배포.
