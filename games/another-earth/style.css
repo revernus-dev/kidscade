@@ -133,3 +133,19 @@ h1{font-size:30px}
  .details .choices select{padding:4px}
  .details>div:first-child>p:first-of-type{margin:0 0 4px}
 }
+#map{cursor:crosshair}
+#dispatch{padding-top:5px;min-height:26px;color:#f4dca1;font-size:14px}
+.powers{display:flex;gap:5px}
+.powers button{flex:1;padding:5px 2px;font-weight:bold;background:#225356}
+.powers small{display:block;font-weight:400;color:#cae5d9}
+#profile,#charge{font-size:13px;margin:7px 0;color:#d6ece4}
+#status:empty{display:none}
+@media(max-width:740px){
+ #dispatch{font-size:12px}
+ .details>div:first-child>p:first-of-type{display:none}
+}
+@media(min-width:980px) and (max-height:800px){
+ body{padding-top:6px}
+ header{margin-bottom:6px}
+ figcaption{padding:4px 0}
+}
