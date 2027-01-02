@@ -363,6 +363,49 @@
         font-size: 22px;
       }
     }
+    /* Keep the tool shelf outside the camera viewport. */
+    #app{height:100dvh;background:#e8d6bc;--rail:294px}
+    #app>canvas{position:absolute;left:var(--rail);top:0;width:calc(100% - var(--rail));height:100%}
+    .panel,.overlayCard,.bottomBar,.counter{background:#fffaf0;color:#493427;box-shadow:0 5px 18px #492e181a;border:1px solid #d9c4a6;touch-action:pan-y}
+    .panel{inset:8px auto 8px 8px;width:calc(var(--rail) - 16px);max-height:none;padding:12px;border-radius:18px}
+    .title,.label,.overlayCard h2{color:#483425}
+    button,.materialSwatch,.challengeCard{background:#f4e8d5;color:#483425;border-radius:12px;box-shadow:0 2px #dac5a7;min-height:38px;padding:7px 9px}
+    button.active,button:hover,.materialSwatch.active,#finishBtn,#exhibit{background:#24695d;color:white}
+    .row{gap:6px}
+    .section{margin-top:9px}
+    .row button{flex:auto}
+    .counter{left:calc(var(--rail) + 10px);right:10px;top:10px;bottom:auto;width:fit-content;max-width:calc(100% - var(--rail) - 20px);border-radius:14px;pointer-events:none}
+    .bottomBar{left:calc(50% + var(--rail)/2);white-space:nowrap}
+    .overlay{background:#36241866;touch-action:pan-y}
+    .overlayCard{max-height:94dvh}
+    .palette{display:flex;justify-content:space-between;margin:9px 0}
+    .palette button{background:var(--ink);min-height:28px;width:28px;border:2px solid #fff;border-radius:50%;padding:0}
+    .palette [aria-pressed=true]{outline:2px solid #493427}
+    #shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}
+    #shelf img,#preview{display:block;width:100%;border-radius:12px;object-fit:contain;max-height:32dvh}
+    #drawer{display:none}
+    select{padding:8px;background:#fffaf0;border:1px solid #c9ad89;border-radius:10px;font:inherit}
+    @media(max-width:760px) and (orientation:portrait){
+      #app{--rail:0px}
+      #app>canvas{height:calc(100% - 146px)}
+      .panel{inset:auto 6px 6px;width:auto;max-width:none;max-height:66dvh;padding:9px}
+      .panel:not(.expanded)>:nth-child(n+3){display:none}
+      .panel.expanded{z-index:15}
+      .panel.expanded ~ .bottomBar{display:none}
+      .panel:not(.expanded) .section:nth-child(2){display:block;margin-top:4px}
+      .panel:not(.expanded) .section:nth-child(2) .row{display:flex;flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x;padding-bottom:4px}
+      .panel:not(.expanded) .row button{flex:none}
+      .panel:not(.expanded) .label,.panel:not(.expanded) .palette{display:none}
+      .panel .title{position:sticky;top:-9px;background:#fffaf0;z-index:2;font-size:14px}
+      #drawer{display:block}
+      .bottomBar{bottom:119px;padding:4px;gap:4px}
+      .counter{font-size:12px;padding:8px}
+    }
+    @media(max-height:510px) and (orientation:landscape){
+      #app{--rail:218px}
+      .counter{font-size:11px;padding:5px}
+      .bottomBar{bottom:3px;padding:3px}
+    }
   </style>
 </head>
 <body>
@@ -370,12 +413,14 @@
   <div class="panel">
     <div class="title">
       꼬마 조각가 스튜디오
-      <span class="badge">HTML 한 파일</span>
+      <button id="drawer" aria-expanded="false">도구 더보기</button>
     </div>
 
     <div class="section">
       <div class="label">도구</div>
       <div class="row">
+        <button id="toolAdd">붙이기</button>
+        <button id="toolPaint">색칠</button>
         <button id="toolOrbit" class="active">돌려보기</button>
         <button id="toolPush">부풀리기</button>
         <button id="toolPress">누르기</button>
@@ -389,7 +434,8 @@
     </div>
 
     <div class="section">
-      <div class="label">브러시</div>
+      <div class="label">붙이기 · 색칠 물감</div>
+      <div class="palette"></div>
       <div class="sliderBox">
         <span>크기</span>
         <input id="radiusSlider" type="range" min="0.25" max="1.4" step="0.05" value="0.65" />
@@ -421,6 +467,7 @@
         <button id="redoBtn" class="small">↷ 다시하기</button>
         <button id="resetBtn" class="small danger">처음부터</button>
         <button id="finishBtn" class="small">✨ 완성</button>
+        <button id="newWork">새 작품</button><button id="gallery">내 전시실</button>
         <button id="savePngBtn" class="small">사진 저장</button>
         <button id="saveJsonBtn" class="small">파일 저장</button>
         <button id="loadJsonBtn" class="small">불러오기</button>
@@ -450,10 +497,11 @@
   <div id="startOverlay" class="overlay show">
     <div class="overlayCard">
       <h2>오늘은 무엇을 만들어볼까?</h2>
-      <p>정답은 없어요. 마음에 드는 주제를 고르고 내 방식대로 빚어보세요.</p>
+      <p>모양을 고른 다음 만들고 싶은 작품을 눌러요.</p>
+      <label>시작 모양 <select id="form"><option value="ball">공</option><option value="egg">달걀</option><option value="tube">원기둥</option><option value="block">둥근 상자</option><option value="disk">원판</option></select></label>
       <div class="challengeGrid">
-        <button class="challengeCard" data-challenge="고양이 얼굴" data-hint="양쪽 똑같이를 켜고 귀 두 개를 길게 당겨보세요.">
-          <span class="challengeEmoji">🐱</span><strong>고양이 얼굴</strong><small>귀를 당기고 눈을 눌러봐요</small>
+        <button class="challengeCard" data-challenge="고양이 얼굴" data-hint="얼굴 한쪽에 눈을 붙여요. 양쪽에 생겨요! 다음은 당기기로 귀를 만들어요.">
+          <span class="challengeEmoji">🐱</span><strong>고양이 얼굴</strong><small>눈을 붙이고 귀를 당겨요</small>
         </button>
         <button class="challengeCard" data-challenge="도깨비 가면" data-hint="코와 뿔을 크게 당기고 눈 주변을 깊게 눌러보세요.">
           <span class="challengeEmoji">👹</span><strong>도깨비 가면</strong><small>크고 과장된 얼굴을 만들어요</small>
@@ -477,13 +525,17 @@
     </div>
   </div>
 
+  <div id="museum" class="overlay"><div class="overlayCard">
+    <h2>내 전시실</h2><p>이 기기에 최근 작품 6개를 보관해요. 작품을 눌러 다시 빚을 수 있어요.</p>
+    <div id="shelf"></div><button id="closeMuseum">작업대로</button>
+  </div></div>
   <div id="finishOverlay" class="overlay">
     <div class="overlayCard" style="max-width:460px">
-      <h2>작품 완성!</h2>
+      <h2>작품 완성!</h2><img id="preview" alt="완성 작품">
       <p id="finishSummary">멋진 작품이 완성됐어요.</p>
       <input id="finishName" class="finishInput" maxlength="30" placeholder="작품 이름을 지어주세요" />
       <div class="overlayActions">
-        <button id="finishPhotoBtn">📷 사진 저장</button>
+        <button id="exhibit">전시하기</button><button id="finishPhotoBtn">📷 사진 저장</button>
         <button id="finishContinueBtn">조금 더 다듬기</button>
       </div>
     </div>
@@ -498,7 +550,7 @@
   const counter = document.getElementById("counter");
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xdfe9f7);
+  scene.background = new THREE.Color(0xeadbc6);
 
   const camera = new THREE.PerspectiveCamera(
     50,
@@ -512,7 +564,7 @@
     preserveDrawingBuffer: true
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
+
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   app.appendChild(renderer.domElement);
@@ -523,8 +575,8 @@
   const sun = new THREE.DirectionalLight(0xffffff, 2.3);
   sun.position.set(7, 12, 8);
   sun.castShadow = true;
-  sun.shadow.mapSize.width = 2048;
-  sun.shadow.mapSize.height = 2048;
+  sun.shadow.mapSize.width = 1024;
+  sun.shadow.mapSize.height = 1024;
   scene.add(sun);
 
   const fill = new THREE.DirectionalLight(0xbfd5ff, 0.9);
@@ -533,7 +585,7 @@
 
   const floorGeo = new THREE.CircleGeometry(5.5, 96);
   const floorMat = new THREE.MeshStandardMaterial({
-    color: 0xf8fbff,
+    color: 0xa57250,
     roughness: 0.75,
     metalness: 0.02
   });
@@ -545,7 +597,7 @@
 
   const pedestalGeo = new THREE.CylinderGeometry(2.8, 3.2, 0.45, 96);
   const pedestalMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
+    color: 0xd2b18b,
     roughness: 0.65
   });
   const pedestal = new THREE.Mesh(pedestalGeo, pedestalMat);
@@ -553,10 +605,15 @@
   pedestal.castShadow = true;
   pedestal.receiveShadow = true;
   scene.add(pedestal);
+  const trim = new THREE.Mesh(new THREE.CylinderGeometry(3.1,3.13,.06,96),
+    new THREE.MeshStandardMaterial({color:0x465c51}));
+  trim.position.y = -2.28;
+  scene.add(trim);
 
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
 
+  let pending=false;
   let tool = "orbit";
   let brushRadius = 0.65;
   let brushStrength = 0.08;
@@ -567,9 +624,9 @@
   let strokeCount = 0;
   let lastGrabLocal = null;
 
-  let yaw = Math.PI * 0.18;
-  let pitch = 0.8;
-  let distance = 9.2;
+  let yaw = 0;
+  let pitch = 0.26;
+  let distance = 8.6;
   const target = new THREE.Vector3(0, 0.1, 0);
 
   let isPointerDown = false;
@@ -735,11 +792,22 @@
 
   function makeMaterial(kind) {
     const material = new THREE.MeshStandardMaterial({
-      map: makeProceduralTexture(kind),
+      map: makeProceduralTexture(kind), vertexColors:true,
       roughness: kind === "marble" ? 0.38 : kind === "plaster" ? 0.82 : 0.74,
       metalness: 0.02
     });
 
+    // Keep pigment visible on dark clay and stone.
+    material.onBeforeCompile = shader => {
+      shader.vertexShader="varying float bareClay;\n"+shader.vertexShader.replace(
+        "#include <color_vertex>",
+        "#include <color_vertex>\n bareClay = step(2.9999, dot(color,vec3(1.0)));"
+      );
+      shader.fragmentShader="varying float bareClay;\n"+shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        "diffuseColor.rgb = vColor.rgb - vec3(bareClay) + bareClay * diffuseColor.rgb;"
+      );
+    };
     if (kind === "marble") {
       material.envMapIntensity = 0.35;
     }
@@ -747,7 +815,7 @@
     return material;
   }
 
-  function makeSculptGeometry() {
+  function makeSculptGeometry(shape = "ball") {
     const geo = new THREE.SphereGeometry(2.05, 72, 44);
     const pos = geo.attributes.position;
 
@@ -757,11 +825,23 @@
       const z = pos.getZ(i);
       const n = noise2(x * 3.8 + 20, y * 3.8 + z * 1.7);
       const n2 = noise2(x * 8.5 + 1, z * 8.5 + 3);
-      const bump = (n - 0.5) * 0.14 + (n2 - 0.5) * 0.035;
+      const bump = (n - 0.5) * 0.035 + (n2 - 0.5) * 0.008;
       const v = new THREE.Vector3(x, y, z).normalize().multiplyScalar(2.05 + bump);
+      if (shape === "egg") {
+        const taper = .78 - .09*v.y;
+        v.set(v.x*taper,v.y,v.z*taper);
+      } else if (shape === "block") {
+        v.multiplyScalar(1.65 / Math.max(Math.abs(v.x),Math.abs(v.y),Math.abs(v.z)));
+        v.y -= .28;
+      } else if (shape === "tube" || shape === "disk") {
+        const h = shape === "disk" ? .48 : 1.8;
+        v.multiplyScalar(1 / Math.max(Math.hypot(v.x,v.z)/1.8, Math.abs(v.y)/h));
+        v.y += h - 1.93;
+      }
       pos.setXYZ(i, v.x, v.y, v.z);
     }
 
+    geo.setAttribute("color",new THREE.BufferAttribute(new Float32Array(pos.count*3).fill(1),3));
     geo.computeVertexNormals();
     return geo;
   }
@@ -785,7 +865,10 @@
   scene.add(brushRing);
 
   function updateCounter() {
-    counter.textContent = `${challengeName} · ${challengeHint}`;
+    const tip = tool === "grab" ? "표면을 누른 채 천천히 끌어 귀나 뿔을 만들어요." :
+      tool === "paint" ? "색을 고르고 표면을 쓸어 칠해요." :
+      tool === "add" && challengeName !== "고양이 얼굴" ? "표면을 톡 누르면 색 찰흙이 붙어요." : challengeHint;
+    counter.textContent = `${challengeName} · ${tip}`;
   }
 
   updateCounter();
@@ -793,7 +876,7 @@
   function setTool(next) {
     tool = next;
     const ids = {
-      orbit: "toolOrbit",
+      add:"toolAdd", paint:"toolPaint", orbit: "toolOrbit",
       push: "toolPush",
       press: "toolPress",
       carve: "toolCarve",
@@ -805,7 +888,9 @@
 
     Object.values(ids).forEach(id => document.getElementById(id).classList.remove("active"));
     document.getElementById(ids[next]).classList.add("active");
-    brushRing.visible = next !== "orbit";
+    brushRing.visible = false;
+    collapse();
+    updateCounter();
   }
 
   document.getElementById("toolOrbit").onclick = () => setTool("orbit");
@@ -912,23 +997,77 @@
     brushRing.scale.setScalar(brushRadius);
   }
 
+  const byId = id => document.getElementById(id);
+  const drawer = byId("drawer");
+  const panel = document.querySelector(".panel");
+  function collapse(open=false) {
+    panel.classList.toggle("expanded",open);
+    drawer.setAttribute("aria-expanded",String(open));
+    drawer.textContent = open ? "닫기" : "도구 더보기";
+    panel.scrollTop=0;
+  }
+  drawer.onclick = () => collapse(!panel.classList.contains("expanded"));
+  byId("toolAdd").onclick=()=>setTool("add");
+  byId("toolPaint").onclick=()=>setTool("paint");
+  let ink = "#30201c";
+  for(const [name,color] of Object.entries({먹색:ink,아이보리:"#fff6dc",빨강:"#ef5141",노랑:"#ffbe30",초록:"#279a71",파랑:"#397bd6",보라:"#ac67cb"})){
+    const chip=document.createElement("button");
+    chip.style.setProperty("--ink",color);
+    chip.setAttribute("aria-label",name);
+    chip.setAttribute("aria-pressed",String(color===ink));
+    chip.onclick=()=>{
+      ink=color;
+      for(const item of chip.parentElement.children) item.setAttribute("aria-pressed",String(item===chip));
+      setTool(tool==="add"?"add":"paint");
+    };
+    document.querySelector(".palette").append(chip);
+  }
+
+  // Pin each bead to a vertex so it follows changes to the underlying clay.
+  const beadGeometry=new THREE.SphereGeometry(1,20,14);
+  const beads=[];
+  function anchorBeads(){
+    for(const b of beads) b.position.fromBufferAttribute(sculptMesh.geometry.attributes.position,b.userData.anchor);
+  }
+  function beadData(){
+    return beads.map(b=>[b.userData.anchor,b.scale.x,b.material.color.getHex()]);
+  }
+  function addBead(anchor,size,color){
+    const b=new THREE.Mesh(beadGeometry,new THREE.MeshStandardMaterial({color}));
+    b.scale.setScalar(size);
+    b.userData.anchor=anchor;
+    b.castShadow=true;
+    beads.push(b);
+    scene.add(b);
+  }
+  function replaceBeads(entries){
+    for(const b of beads){scene.remove(b);b.material.dispose()}
+    beads.length=0;
+    for(const entry of entries) addBead(...entry);
+    anchorBeads();
+  }
   function snapshotPositions() {
-    return new Float32Array(sculptMesh.geometry.attributes.position.array);
+    const a=sculptMesh.geometry.attributes;
+    return {positions:a.position.array.slice(),colors:a.color.array.slice(),beads:beadData(),strokeCount,challengeName,challengeHint};
   }
-
-  function restorePositions(snapshot) {
-    const attr = sculptMesh.geometry.attributes.position;
-    if (!snapshot || snapshot.length !== attr.array.length) return false;
-    attr.array.set(snapshot);
-    attr.needsUpdate = true;
+  function restorePositions(snapshot){
+    const a=sculptMesh.geometry.attributes;
+    a.position.array.set(snapshot.positions);
+    a.color.array.fill(1);
+    if(snapshot.colors) a.color.array.set(snapshot.colors);
+    a.position.needsUpdate=a.color.needsUpdate=true;
     sculptMesh.geometry.computeVertexNormals();
-    return true;
+    sculptMesh.geometry.computeBoundingSphere();
+    replaceBeads(snapshot.beads||[]);
+    strokeCount=Number.isSafeInteger(snapshot.strokeCount)?Math.max(0,snapshot.strokeCount):0;
+    if(typeof snapshot.challengeName==="string") challengeName=snapshot.challengeName;
+    if(typeof snapshot.challengeHint==="string") challengeHint=snapshot.challengeHint;
+    updateCounter();
   }
-
-  function pushUndo() {
-    undoStack.push(snapshotPositions());
-    redoStack.length = 0;
-    if (undoStack.length > maxUndo) undoStack.shift();
+  function pushUndo(before=snapshotPositions()){
+    undoStack.push(before);
+    redoStack.length=0;
+    if(undoStack.length>maxUndo) undoStack.shift();
   }
 
   function undo() {
@@ -987,6 +1126,33 @@
         normal: new THREE.Vector3(-baseNormal.x, baseNormal.y, baseNormal.z).normalize(),
         mirrored: true
       });
+    }
+
+    if(tool==="add" && beads.length+targets.length>96){
+      counter.textContent="색 찰흙은 96개까지 붙일 수 있어요. 색칠로 꾸며 보세요.";
+      return;
+    }
+    if(tool==="add" || tool==="paint"){
+      const colors=geometry.attributes.color;
+      const pigment=new THREE.Color(ink);
+      const used=new Set();
+      for(const {point} of targets){
+        let closest=Infinity, index=0;
+        for(let i=0;i<pos.count;i++){
+          const d=tempVertex.fromBufferAttribute(pos,i).distanceTo(point);
+          if(d<closest){closest=d;index=i}
+          if(tool==="paint" && d<radius){
+            colors.setXYZ(i,pigment.r,pigment.g,pigment.b);
+          }
+        }
+        if(tool==="add" && !used.has(index) && beads.length<96){
+          addBead(index,radius*.4,ink);
+          used.add(index);
+        }
+      }
+      colors.needsUpdate=true;
+      anchorBeads();
+      return;
     }
 
     const smoothRadii = [];
@@ -1074,11 +1240,15 @@
 
     pos.needsUpdate = true;
     geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
+    anchorBeads();
   }
 
   renderer.domElement.addEventListener("contextmenu", e => e.preventDefault());
 
+  let beforeStroke=null;
   renderer.domElement.addEventListener("pointerdown", event => {
+    if(!event.isPrimary || event.button!==0 || isPointerDown) return;
     if (event.target !== renderer.domElement) return;
 
     isPointerDown = true;
@@ -1089,16 +1259,16 @@
     renderer.domElement.setPointerCapture(event.pointerId);
 
     if (sculpting) {
-      pushUndo();
-      lastGrabLocal = null;
-      const hit = getHit(event);
+      beforeStroke=snapshotPositions();
+      lastGrabLocal=null;
+      const hit=getHit(event);
       alignBrushRing(hit);
       applySculpt(hit);
-      saveLocal();
     }
   });
 
   renderer.domElement.addEventListener("pointermove", event => {
+    if(!event.isPrimary) return;
     const hit = getHit(event);
 
     if (!isPointerDown) {
@@ -1117,7 +1287,7 @@
       alignBrushRing(hit);
 
       const now = performance.now();
-      if (now - lastSculptTime > 22) {
+      if (tool !== "add" && now - lastSculptTime > 22) {
         applySculpt(hit);
         lastSculptTime = now;
       }
@@ -1127,25 +1297,23 @@
     lastY = event.clientY;
   });
 
-  renderer.domElement.addEventListener("pointerup", event => {
-    if (sculpting) strokeCount++;
-    isPointerDown = false;
-    sculpting = false;
-    lastGrabLocal = null;
-
-    try {
-      renderer.domElement.releasePointerCapture(event.pointerId);
-    } catch {}
-
-    saveLocal();
-  });
-
-  renderer.domElement.addEventListener("pointercancel", () => {
-    isPointerDown = false;
-    sculpting = false;
-    lastGrabLocal = null;
-    saveLocal();
-  });
+  function endStroke(event){
+    if(!event.isPrimary || !isPointerDown) return;
+    const a=sculptMesh.geometry.attributes;
+    if(beforeStroke && (beads.length!==beforeStroke.beads.length ||
+        beforeStroke.positions.some((v,i)=>v!==a.position.array[i]) ||
+        beforeStroke.colors.some((v,i)=>v!==a.color.array[i]))){
+      pushUndo(beforeStroke);
+      strokeCount++;
+      saveLocal();
+    }
+    beforeStroke=null;
+    isPointerDown=sculpting=false;
+    lastGrabLocal=null;
+    brushRing.visible=false;
+  }
+  renderer.domElement.addEventListener("pointerup",endStroke);
+  renderer.domElement.addEventListener("pointercancel",endStroke);
 
   renderer.domElement.addEventListener("wheel", event => {
     event.preventDefault();
@@ -1175,7 +1343,9 @@
 
   function exportData() {
     return {
-      version: 1,
+      version: 2,
+      colors:Array.from(sculptMesh.geometry.attributes.color.array),
+      beads:beadData(),
       material: currentMaterialName,
       radius: brushRadius,
       strength: brushStrength,
@@ -1187,10 +1357,14 @@
     };
   }
 
+  let warned=false;
   function saveLocal() {
     try {
       localStorage.setItem("littleSculptorStudioSave", JSON.stringify(exportData()));
-    } catch {}
+    } catch {
+      if(!warned)alert("이 기기에 자동 저장할 수 없어요. 파일 저장으로 보관해 주세요.");
+      warned=true;
+    }
   }
 
   function loadData(data, save = true) {
@@ -1205,24 +1379,31 @@
       return;
     }
 
-    attr.array.set(data.positions);
-    attr.needsUpdate = true;
-    sculptMesh.geometry.computeVertexNormals();
+    if (!data.positions.every(n=>Number.isFinite(n)&&Math.abs(n)<=5) ||
+        (data.colors!=null && (!Array.isArray(data.colors)||data.colors.length!==attr.array.length||
+         !data.colors.every(n=>Number.isFinite(n)&&n>=0&&n<=1))) ||
+        (data.beads!=null && (!Array.isArray(data.beads)||data.beads.length>96||
+         !data.beads.every(b=>Array.isArray(b)&&b.length===3&&Number.isInteger(b[0])&&b[0]>=0&&b[0]<attr.count&&
+           Number.isFinite(b[1])&&b[1]>0&&b[1]<=1&&Number.isInteger(b[2])&&b[2]>=0&&b[2]<=0xffffff)))){
+      alert("조각 데이터가 손상됐어요.");return;
+    }
+    restorePositions(data);
+    invalidate();
 
-    if (data.material) {
+    if (Object.hasOwn(materialHints,data.material)) {
       setMaterial(data.material);
       document.querySelectorAll("[data-material]").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.material === data.material);
       });
     }
 
-    if (typeof data.radius === "number") {
+    if (Number.isFinite(data.radius) && data.radius>=.25 && data.radius<=1.4) {
       brushRadius = data.radius;
       radiusSlider.value = brushRadius;
       radiusValue.textContent = radiusLabel(brushRadius);
     }
 
-    if (typeof data.strength === "number") {
+    if (Number.isFinite(data.strength) && data.strength>=.01 && data.strength<=.22) {
       brushStrength = data.strength;
       strengthSlider.value = brushStrength;
       strengthValue.textContent = strengthLabel(brushStrength);
@@ -1231,17 +1412,16 @@
     if (typeof data.symmetryX === "boolean") setSymmetry(data.symmetryX);
     if (typeof data.challengeName === "string" && data.challengeName) challengeName = data.challengeName;
     if (typeof data.challengeHint === "string" && data.challengeHint) challengeHint = data.challengeHint;
-    if (Number.isFinite(data.strokeCount)) strokeCount = Math.max(0, Number(data.strokeCount));
+
     updateCounter();
 
     if (save) saveLocal();
   }
 
   function loadLocal() {
-    const raw = localStorage.getItem("littleSculptorStudioSave");
-    if (!raw) return;
-
     try {
+      const raw = localStorage.getItem("littleSculptorStudioSave");
+      if (!raw) return;
       loadData(JSON.parse(raw), false);
     } catch {}
   }
@@ -1256,7 +1436,8 @@
     pushUndo();
 
     sculptMesh.geometry.dispose();
-    sculptMesh.geometry = makeSculptGeometry();
+    sculptMesh.geometry = makeSculptGeometry(byId("form").value);
+    replaceBeads([]);
     redoStack.length = 0;
     strokeCount = 0;
     lastGrabLocal = null;
@@ -1265,6 +1446,7 @@
   };
 
   document.getElementById("savePngBtn").onclick = () => {
+    brushRing.visible=false;
     renderer.render(scene, camera);
 
     const a = document.createElement("a");
@@ -1313,9 +1495,20 @@
   const finishOverlay = document.getElementById("finishOverlay");
 
   function chooseChallenge(name, hint) {
+    if(strokeCount && !confirm("현재 작품 대신 새 작품을 시작할까요? 보관하려면 취소하고 이어 만들기에서 전시해 주세요.")) return;
+    pushUndo();
+    sculptMesh.geometry.dispose();
+    sculptMesh.geometry=makeSculptGeometry(byId("form").value);
+    replaceBeads([]);
+    strokeCount=0;
     challengeName = name || "자유 작품";
     challengeHint = hint || "마음껏 만들어봐요.";
-    if (challengeName === "고양이 얼굴") setSymmetry(true);
+    setSymmetry(challengeName==="고양이 얼굴" || challengeName==="도깨비 가면");
+    yaw=0;
+    pitch=byId("form").value==="disk" ? 1.12 : .26;
+    distance=8.6;
+    updateCamera();
+    setTool(({"고양이 얼굴":"add","도깨비 가면":"grab","우주 괴물":"grab","상상 동물":"grab"})[name]||"push");
     updateCounter();
     startOverlay.classList.remove("show");
     saveLocal();
@@ -1327,10 +1520,21 @@
 
   document.getElementById("continueBtn").onclick = () => {
     startOverlay.classList.remove("show");
+    collapse();
     updateCounter();
   };
 
   document.getElementById("finishBtn").onclick = () => {
+    brushRing.visible=false;
+    renderer.render(scene,camera);
+    const thumb=document.createElement("canvas");
+    thumb.width=360;
+    thumb.height=Math.min(480,Math.round(360/camera.aspect));
+    const ctx=thumb.getContext("2d");
+    const scale=Math.min(360/renderer.domElement.width,thumb.height/renderer.domElement.height);
+    const w=renderer.domElement.width*scale,h=renderer.domElement.height*scale;
+    ctx.drawImage(renderer.domElement,(360-w)/2,(thumb.height-h)/2,w,h);
+    byId("preview").src=thumb.toDataURL("image/jpeg",.86);
     const finishName = document.getElementById("finishName");
     finishName.value = challengeName === "자유 작품" ? "" : challengeName;
     document.getElementById("finishSummary").textContent =
@@ -1352,7 +1556,46 @@
     finishOverlay.classList.remove("show");
   };
 
+  const shelfKey="littleSculptorGallery";
+  function collection(){
+    try{return JSON.parse(localStorage.getItem(shelfKey)||"[]")}catch{return []}
+  }
+  function openShelf(){
+    const shelf=byId("shelf");
+    shelf.replaceChildren();
+    for(const entry of collection()){
+      const card=document.createElement("button"),image=new Image();
+      image.src=entry.photo;
+      image.alt="";
+      card.append(image,document.createTextNode(entry.data.challengeName));
+      card.onclick=()=>{
+        if(strokeCount && !confirm("현재 작업을 바꿀까요? 되돌리기로 복구할 수 있어요."))return;
+        pushUndo();
+        loadData(entry.data);
+        byId("museum").classList.remove("show");
+        collapse();
+      };
+      shelf.append(card);
+    }
+    if(!shelf.children.length)shelf.textContent="완성한 작품을 여기에 전시해 보세요.";
+    byId("museum").classList.add("show");
+  }
+  byId("gallery").onclick=openShelf;
+  byId("newWork").onclick=()=>startOverlay.classList.add("show");
+  byId("closeMuseum").onclick=()=>byId("museum").classList.remove("show");
+  byId("exhibit").onclick=()=>{
+    const data=exportData();
+    data.challengeName=byId("finishName").value.trim()||challengeName;
+    const items=collection();
+    if(items.length>=6 && !confirm("가장 오래된 작품을 전시실에서 내리고 새 작품을 넣을까요?"))return;
+    try{
+      localStorage.setItem(shelfKey,JSON.stringify([{data,photo:byId("preview").src},...items.slice(0,5)]));
+    }catch{alert("기기 저장 공간이 부족해요. 파일 저장을 이용해 주세요.");return}
+    finishOverlay.classList.remove("show");
+    openShelf();
+  };
   window.addEventListener("keydown", event => {
+    if(document.querySelector(".overlay.show") || event.target.matches("input,select"))return;
     const key = event.key.toLowerCase();
 
     if (key === "1") setTool("orbit");
@@ -1373,20 +1616,31 @@
     }
   });
 
-  window.addEventListener("resize", () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
+  function resizeStudio(){
+    const {clientWidth:w,clientHeight:h}=renderer.domElement;
+    camera.aspect=w/h;
+    camera.fov=2*Math.atan(Math.tan(25*Math.PI/180)/Math.min(1,camera.aspect))*180/Math.PI;
     camera.updateProjectionMatrix();
-
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  });
-
-  function animate() {
-    requestAnimationFrame(animate);
-    renderer.render(scene, camera);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+    renderer.setSize(w,h,false);
   }
+  resizeStudio();
+  window.addEventListener("resize",resizeStudio);
 
-  animate();
+  // A still workbench needs no continuous WebGL loop.
+
+  function invalidate(){
+    if(pending)return;
+    pending=true;
+    requestAnimationFrame(()=>{
+      pending=false;
+      renderer.render(scene,camera);
+    });
+  }
+  for(const name of ["resize","pointermove","pointerdown","pointerup","pointercancel","wheel","click","keydown","input"]){
+    window.addEventListener(name,invalidate,{capture:true,passive:true});
+  }
+  invalidate();
 </script>
 </body>
 </html>
