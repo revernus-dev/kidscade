@@ -17,15 +17,16 @@
   <div class="branding"><span class="brand-mark">✈</span><div><span class="eyebrow">KIDSCADE · FLIGHT CONTROL</span><h1>관제탑 시뮬레이터</h1></div></div>
   <div class="totals" aria-live="off">
     <div><small>남은 근무</small><strong id="timeValue">--:--</strong></div>
-    <div><small>안전 유도</small><strong id="safeValue">0</strong></div>
+    <div><small>도착 목표</small><strong id="safeValue">0</strong></div>
     <div><small>점수</small><strong id="scoreValue">0</strong></div>
-    <div><small>내 관제 지시</small><strong id="ordersValue">0 / 2</strong></div>
-    <div><small>안전 여유</small><strong id="safetyValue">● ● ●</strong></div>
+    <div><small>직접 관제</small><strong id="ordersValue">0 / 2</strong></div>
+    <div><small>남은 기회</small><strong id="safetyValue">● ● ●</strong></div>
   </div>
 </header>
 <div class="layout">
   <main class="main">
     <div class="radar-heading"><span><i class="on"></i><b id="sectorName">관제 구역</b><small>항공 교통 감시 레이더</small></span><span class="radar-hint" id="statusLabel">항공기를 누르고 지도에 경유점을 지정하세요</span></div>
+    <div id="coach" role="status">비행기에서 목적지까지 길을 그려요.</div>
     <div class="radar-frame">
       <canvas id="radar" width="960" height="640" role="img" aria-label="항공기와 공항, 항로를 표시하는 관제 지도"></canvas>
       <div class="radar-corner tl">RADAR ONLINE <span>●</span></div>
@@ -33,10 +34,11 @@
       <div class="radar-corner bl">가상 항공 관제 훈련 · 실제 항공 항법용 아님</div>
       <div class="radar-corner br" id="coords">00° / 00°</div>
     </div>
+    <div id="flightDock" hidden></div>
     <div class="toolbar">
       <div class="group"><span class="group-label">시간</span><button type="button" data-speed="1" class="speed active">1×</button><button type="button" data-speed="1.5" class="speed">1.5×</button><button type="button" data-speed="2" class="speed">2×</button></div>
       <div class="group"><button id="pauseBtn" type="button">일시정지</button><button id="newBtn" type="button">다시 시작</button></div>
-      <span class="shortcut">항공기 선택 → 지도 터치 · <kbd>Space</kbd> 일시정지</span>
+      <span class="shortcut">선을 그려 연결 · <kbd>Space</kbd> 일시정지</span>
     </div>
   </main>
   <aside class="sidebar" aria-label="관제 업무 패널">
@@ -45,24 +47,28 @@
       <div id="selection" hidden>
         <div class="flight-name"><strong id="flightName"></strong><span id="flightKind"></span></div>
         <div class="flight-facts"><div>목적지 <b id="flightDest"></b></div><div>현재 상태 <b id="flightMode"></b></div><div>비행 속도 <b id="flightSpeed"></b></div><div>고도 단계 <b id="flightAltitude"></b></div></div>
-        <p class="helper">경유점은 지도에서 한 번 터치하면 설정됩니다. 도착하면 목적지로 다시 향해요.</p>
-        <div class="action-stack"><div class="action-pair"><button id="lowAltBtn" type="button">낮은 고도</button><button id="highAltBtn" type="button">높은 고도</button></div><button id="holdBtn" class="amber" type="button">대기 선회 / 재진입</button><button id="directBtn" type="button">목적지로 바로 가기</button></div>
+        <p class="helper">목적지와 같은 표시까지 이어요. 경유점만 찍었다면 직행을 눌러 연결해요.</p>
+        <div class="action-stack"><div class="action-pair"><button id="lowAltBtn" type="button">↓ 낮게</button><button id="highAltBtn" type="button">↑ 높게</button></div><button id="holdBtn" class="amber" type="button">대기 선회 / 재진입</button><button id="directBtn" type="button">직행</button></div>
       </div>
     </section>
     <section class="panel traffic"><div class="panel-head"><span class="eyebrow">LIVE TRAFFIC</span><h2>운항 중 <b id="trafficCount">0</b></h2></div><div id="trafficList" class="traffic-list"><p>관제가 시작되면 항공기가 표시됩니다.</p></div></section>
-    <section class="panel log-panel"><div class="panel-head"><span class="eyebrow">CONTROL LOG</span><h2>관제 기록</h2></div><ol id="logList" class="log-list" aria-live="polite"><li>근무를 시작하면 관제 기록이 쌓입니다.</li></ol></section>
+    <details class="panel log-panel"><summary>관제 기록 펼치기</summary><div class="panel-head"><span class="eyebrow">CONTROL LOG</span><h2>관제 기록</h2></div><ol id="logList" class="log-list" aria-live="polite"><li>근무를 시작하면 관제 기록이 쌓입니다.</li></ol></details>
   </aside>
 </div>
 <div class="footer"><span>안전 거리와 고도를 살피세요. 기상 구역에서는 속도가 느려져요.</span><span id="footerStatus">비행 준비</span></div>
 </div>
 <div class="modal" id="startModal">
   <div class="modal-card"><span class="eyebrow">FLIGHT DIRECTOR · 첫 근무</span><h2>오늘은 내가 관제사!</h2>
-    <p>하늘에는 여러 항공기가 함께 날고 있어요. 목적지를 찾아 안전하게 안내하고, 서로 너무 가까워지지 않도록 비행 방향과 고도를 조절하세요. <b>자동 비행만 바라봐서는 성공할 수 없어요.</b></p>
-    <div class="guide"><div><b>① 비행기 선택</b><span>레이더의 비행기나 오른쪽 운항 목록을 누르세요.</span></div><div><b>② 경유점 지정</b><span>지도에 경유점을 찍으면 그곳을 지나 목적지로 향해요.</span></div><div><b>③ 안전하게 착륙</b><span>같은 고도의 항공기끼리 거리를 유지하고, 착륙 전에는 낮은 고도로 바꾸세요.</span></div></div>
+    <p>같은 표시끼리 연결해요. 위험할 때 한 대만 높이면 두 비행기가 지나갈 수 있어요.</p>
+    <div class="guide">
+      <div><b>① 길 그리기</b><span>비행기에서 목적지까지 그려요. 둘을 차례로 눌러도 돼요.</span></div>
+      <div><b>② 겹치면 ↑ 높게</b><span>빨간 예고가 뜨면 한 대를 높이거나 돌아가요.</span></div>
+      <div><b>③ 착륙은 ↓ 낮게</b><span>공항은 낮게, 화면 끝 화살표는 어느 높이든 통과해요.</span></div>
+    </div>
     <div class="sector-choices" role="group" aria-label="관제 지역 선택">
-      <button data-map="practice" type="button" class="sector selected"><strong>하늘빛 공항</strong><small>기초 · 공항 1곳 · 직접 2대 관제</small></button>
-      <button data-map="coast" type="button" class="sector"><strong>해안 관제구역</strong><small>중급 · 공항 2곳 · 직접 3대 관제</small></button>
-      <button data-map="metro" type="button" class="sector"><strong>도시 관제구역</strong><small>도전 · 공항 3곳 · 직접 4대 관제</small></button>
+      <button data-map="practice" type="button" class="sector selected"><strong>하늘빛 공항</strong><small>기초 · 3분 · 4대 도착</small></button>
+      <button data-map="coast" type="button" class="sector"><strong>해안 관제구역</strong><small>중급 · 공항 2곳 · 6대 도착</small></button>
+      <button data-map="metro" type="button" class="sector"><strong>도시 관제구역</strong><small>도전 · 공항 3곳 · 8대 도착</small></button>
     </div>
     <button id="startBtn" type="button" class="primary">근무 시작</button><p class="fineprint">원작 AIROBICS의 게임 구성에서 영감을 받은 독립 제작 관제 게임입니다. 모든 공항과 비행 상황은 가상입니다.</p>
   </div>
@@ -70,6 +76,7 @@
 <div class="modal" id="endModal" hidden>
   <div class="modal-card summary"><span class="eyebrow">SHIFT REPORT</span><h2 id="endTitle">오늘의 관제 보고서</h2><p id="endMessage"></p>
     <div class="report-grid"><div><small>안전 도착</small><strong id="endSafe"></strong></div><div><small>경고 횟수</small><strong id="endWarnings"></strong></div><div><small>관제 점수</small><strong id="endScore"></strong></div><div><small>직접 관리</small><strong id="endOrders"></strong></div><div><small>안전 개입</small><strong id="endIncidents"></strong></div></div>
+    <p id="review"></p>
     <button id="againBtn" type="button" class="primary">다시 도전</button><button id="chooseBtn" type="button" class="secondary">다른 관제구역 선택</button>
   </div>
 </div>
