@@ -1,5 +1,5 @@
 import {maps} from "./scenarios.mjs";
-import {createWorld,advance,ally,palette,MAX_YEAR,nationName,nameAtEvent,eventText} from "./engine.mjs";
+import {census,activeRoutes,createWorld,advance,ally,palette,MAX_YEAR,nationName,nameAtEvent,eventText} from "./engine.mjs?v=cities-1";
 
 import {overview,majorEvent,transferredRegions,focusView,projectInView,outerEdges} from "./event-focus.mjs";
 const $=id=>document.getElementById(id);
@@ -130,20 +130,43 @@ function draw(canvas,state,journal,highlight,view=overview,activeScene=null,now=
   ctx.restore();
   ctx.restore();
   const counts=territories(state);
+  const population=census(state);
+  const seat=id=>state.owner[state.capitals[id]]===id?state.capitals[id]:state.owner.indexOf(id);
+  if(!activeScene){
+    ctx.save();
+    for(const [a,b] of activeRoutes(state)){
+      const [x,y]=projectInView(sites[seat(a)],view);
+      const [u,v]=projectInView(sites[seat(b)],view);
+      ctx.strokeStyle="#ffe79a";ctx.lineWidth=3;ctx.setLineDash([6,5]);
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();
+      const t=reducedMotion.matches ? 0.5 : Math.abs(state.year%40-20)/20;
+      ctx.fillStyle="#fff4b7";ctx.strokeStyle="#593726";ctx.setLineDash([]);
+      ctx.beginPath();ctx.arc(x+(u-x)*t,y+(v-y)*t,5,0,Math.PI*2);ctx.stroke();ctx.fill();
+    }
+    ctx.restore();
+  }
   const labels=[];
-  ctx.font="bold 14px system-ui";
+  ctx.font="bold 16px system-ui";
   ctx.textAlign="center";
   counts.forEach(([id])=>{
-    const point=state.owner[state.capitals[id]]===id?state.capitals[id]:state.owner.indexOf(id);
+    const point=seat(id);
     const [x,y]=projectInView(sites[point],view);
     if(x<6||x>994||y<3||y>517)return;
     ctx.globalAlpha=activeScene ? .62 : 1;
-    ctx.fillStyle="#222b27";
-    ctx.beginPath();ctx.arc(x,y,3.1,0,Math.PI*2);ctx.fill();
+    ctx.save();ctx.translate(Math.round(x),Math.round(y));
+    ctx.strokeStyle="#332e2b";ctx.lineWidth=1.6;
+    const houses=population[id]>=350000?[-9,9,0]:population[id]>=140000?[5,-5]:[0];
+    for(const dx of houses){
+      const top=dx===0?-5:-1;
+      ctx.fillStyle="#ffedbe";ctx.fillRect(dx-5,top,10,9);ctx.strokeRect(dx-5,top,10,9);
+      ctx.fillStyle="#b34e34";ctx.beginPath();ctx.moveTo(dx-6,top);ctx.lineTo(dx,top-6);ctx.lineTo(dx+6,top);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle="#493933";ctx.fillRect(dx-1,top+4,3,5);
+    }
+    ctx.restore();
     if(activeScene&&id===highlight?.nation)return;
     const name=nationName(state,id,journal);
     const w=ctx.measureText(name).width+10;
-    const label=[Math.max(w/2,Math.min(1000-w/2,x)),Math.max(16,Math.min(510,y-8)),w];
+    const label=[Math.max(w/2,Math.min(1000-w/2,x)),Math.max(16,Math.min(510,y-15)),w];
     if(labels.some(([a,b,c])=>Math.abs(a-label[0])<(w+c)/2&&Math.abs(b-label[1])<18))return;
     labels.push(label);
     ctx.lineWidth=3.4;ctx.strokeStyle="#262e28";
@@ -244,9 +267,14 @@ function render() {
   $("event-jump-status").textContent="";
 
   const rankings=territories(state);
+  const population=census(state);
+  const total=population.reduce((a,b)=>a+b,0);
+  $("census").textContent=rankings.length+"개국 · "+(total/10000).toFixed(1)+"만 명";
+  const routes=activeRoutes(state).length;
+  $("news").textContent=routes?"금빛 교역로 "+routes+"개 · 식량 공급 증가":"두 나라를 골라 교역로를 열어 보세요";
   $("ranking").replaceChildren(...rankings.slice(0,6).map(([id,n])=>{
     const item=document.createElement("li");
-    item.textContent=nationName(state,id,changes)+" · "+n+"개 지역";
+    item.textContent=nationName(state,id,changes)+" · "+n+"곳 · "+(population[id]/10000).toFixed(1)+"만";
     return item;
   }));
   for(const id of ["first","second"]){
@@ -259,6 +287,12 @@ function render() {
   }
   $("fork").disabled=rankings.length<2||chosenYear>=MAX_YEAR;
   $("status").textContent=baseline?forkYear+"년 협정에서 갈라진 두 역사입니다.":chosenYear<world.year?"과거를 보는 중입니다.":"";
+  if(baseline){
+    const delta=total-baseline.residents.reduce((a,b)=>a+b,0);
+    const changed=state.owner.filter((id,i)=>baseline.owner[i]!==id).length;
+    $("status").textContent=forkYear+"년 협정 · "+(chosenYear-forkYear)+"년 경과";
+    $("news").textContent="개입 전 흐름 대비 인구 "+(delta>0?"+":"")+delta.toLocaleString("ko-KR")+"명 · 영토가 다른 곳 "+changed+"개";
+  }
   const milestones=$("event-filter").value==="milestones";
   const events=milestones?state.milestones:state.events.slice(0,20);
   const log=events.map(event=>{
