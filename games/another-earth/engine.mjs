@@ -4,6 +4,17 @@ const pair = (a,b) => [Math.min(a,b),Math.max(a,b)].join(":");
 const MAX_YEAR = 1000;
 export {MAX_YEAR};
 
+const styles=["정복","수비","농업","상업","해양"];
+export const styleOf=(state,id)=>styles[(state.origin+id)%styles.length];
+export const gifts={harvest:"풍년",shield:"수호",peace:"평화"};
+export function bless(state,id,kind){
+  if(!Object.hasOwn(gifts,kind)||!state.owner.includes(id)||state.year<state.ready||state.year>=MAX_YEAR)return false;
+  state.blessing={id,kind,end:state.year+40};
+  state.ready=state.year+40;
+  record(state,{kind:"gift",gift:kind,nation:id,to:state.owner.indexOf(id)});
+  return true;
+}
+
 export function createWorld(map, seed) {
   const capitals = map.nodes.flatMap((node,i) => node.name ? [i] : []);
   const names = capitals.map(i => map.nodes[i].name);
@@ -12,7 +23,8 @@ export function createWorld(map, seed) {
     const score = Math.hypot(capital.x-node.x,capital.y-node.y);
     return score < best[0] ? [score,k] : best;
   },[Infinity,0])[1]);
-  const world = {year:0, rng:seed >>> 0, owner, names, capitals, treaties:{},
+  const world = {year:0, origin:seed>>>0, ready:0, blessing:null, rng:seed >>> 0, owner, names, capitals, treaties:{},
+    residents:map.nodes.map(node=>Math.round(7000*yieldByTerrain[node.terrain])),
     pressure:names.map(()=>0), events:[], milestones:[], foundingCount:names.length};
   capitals.forEach((to,nation)=>record(world,{kind:"founding",nation,to}));
   return world;
@@ -35,8 +47,59 @@ export function ally(world,a,b,from,to) {
   record(world,{kind:"treaty",nation:a,other:b,from,to});
 }
 
+export function census(world){
+  const totals=world.names.map(()=>0);
+  world.owner.forEach((id,i)=>totals[id]+=world.residents[i]);
+  return totals;
+}
+
+export function activeRoutes(world){
+  const alive=new Set(world.owner);
+  return Object.entries(world.treaties)
+    .filter(([,end])=>end>world.year)
+    .map(([key])=>key.split(":").map(Number))
+    .filter(([a,b])=>alive.has(a)&&alive.has(b));
+}
+
+// Same monthly settlement for a partial year, a replay and a fast-forward.
+const harvest=[0.55,0.6,0.75,0.85,1,1.1,1.15,1.25,1.5,1.65,0.95,0.65];
+export const localMonth=(m,latitude)=>(m+(latitude<0?6:0))%12;
+function supply(world){
+  const partners=new Set(activeRoutes(world).flat());
+  const gift=world.blessing;
+  return world.names.map((_,id)=>{
+    const style=styleOf(world,id);
+    const trade=partners.has(id)?(style==="상업"?1.9:1.6):1;
+    const bonus=gift?.id===id&&gift.kind==="harvest"&&world.year<gift.end?2:1;
+    return trade*bonus*(style==="농업"?1.2:1);
+  });
+}
+export function preserveMonths(world,count){
+  const rates=supply(world);
+  world.prior??=[];
+  while(world.prior.length<count)world.prior.push(rates);
+  world.prior.length=count;
+}
+export function monthly(map,world,count){
+  const rates=supply(world);
+  let food=0;
+  const residents=world.residents.map((initial,i)=>{
+    const node=map.nodes[i],id=world.owner[i],base=yieldByTerrain[node.terrain];
+    let n=initial;
+    for(let m=0;m<=count;m++){
+      const crop=base*(world.prior?.[m]??rates)[id]*harvest[localMonth(m,node.y)];
+      if(m===count){food+=crop;break}
+      n+=Math.round((18000*crop-n)*0.00096);
+    }
+    return n;
+  });
+  return {...world,residents,food:Math.round(food*100)};
+}
+
 export function step(map,world) {
   if (world.year >= MAX_YEAR) return;
+  world.residents=monthly(map,world,12).residents;
+  delete world.prior;
   world.year++;
   if (world.year % 4) return;
   const {owner,names,capitals,pressure,treaties} = world;
@@ -46,6 +109,8 @@ export function step(map,world) {
     regions[k].push(i);
     output[k] += yieldByTerrain[map.nodes[i].terrain];
   });
+  const gift=world.blessing;
+  const has=(id,kind)=>gift?.id===id&&gift.kind===kind&&gift.end>world.year;
   regions.forEach((list,k)=>{
     if (!list.length) return;
     if (owner[capitals[k]] !== k) capitals[k]=list[0];
@@ -67,7 +132,7 @@ export function step(map,world) {
     record(world,{kind:"independence",nation:next,other:unstable,from:capitals[unstable],to:outer});
     return;
   }
-  const frontier=map.edges.filter(([a,b])=>owner[a]!==owner[b]&&!(treaties[pair(owner[a],owner[b])]>world.year));
+  const frontier=map.edges.filter(([a,b])=>owner[a]!==owner[b]&&!has(owner[a],"peace")&&!has(owner[b],"peace")&&!(treaties[pair(owner[a],owner[b])]>world.year));
   if (!frontier.length || random(world)<0.12) return;
   const [left,right,sea]=frontier[Math.floor(random(world)*frontier.length)];
   const [a,b]=random(world)<0.5?[left,right]:[right,left];
@@ -81,7 +146,9 @@ export function step(map,world) {
   const support=map.edges.filter(([u,v,water])=>!water&&(u===b&&owner[v]===attacker||v===b&&owner[u]===attacker)).length;
   const trade=k=>Object.entries(treaties).filter(([key,until])=>until>world.year&&key.split(":").map(Number).includes(k)).length;
   const strength=k=>Math.sqrt(output[k])+trade(k)*0.4-pressure[k]*0.025;
-  const chance=0.46+(strength(attacker)-strength(defender))*0.055+support*0.05-resistance;
+  const offense=styleOf(world,attacker)==="정복" ? 0.09:sea&&styleOf(world,attacker)==="해양" ? 0.25:0;
+  const defense=(styleOf(world,defender)==="수비" ? 0.12:0)+(has(defender,"shield") ? 0.35:0);
+  const chance=0.46+offense-defense+(strength(attacker)-strength(defender))*0.055+support*0.05-resistance;
   if (random(world) >= Math.max(0.06,Math.min(0.84,chance))) return;
   owner[b]=attacker;
   const reason=sea?"항로를 통해":terrain==="산지"?"산지의 방어를 넘어":support>1?"여러 접경 지역에서":"국경을 넘어";
@@ -119,6 +186,7 @@ export function eventText(state,event,changes) {
   const name=nationName(state,event.nation,changes,event.year);
   const other=nationName(state,event.other,changes,event.year);
   switch(event.kind){
+    case "gift": return name+" · "+gifts[event.gift]+"의 권능";
     case "founding": return name+" 건국";
     case "independence": return name+" 독립 · "+other+"에서 분리";
     case "annexation": return name+" · "+other+" 병합";

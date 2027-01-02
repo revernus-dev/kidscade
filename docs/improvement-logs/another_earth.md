@@ -77,3 +77,34 @@
 - 요청: 게임 성취와 의상 연결. 오로라 · 교역 협정 후 10년 이상 지난 두 역사를 비교하세요.
 - games/another-earth/index.html, games/another-earth/app.mjs 및 공통 카탈로그·후보표 수정. 협정 직후는 제외하고 비교 지도가 표시될 때만 인정.
 - tests/achievement-system.test.cjs 해당 판정 구간을 V8 모의 실행해 성공 및 미달 제외 통과. 전체 Node·브라우저 미실행. 다음은 실제 게임에서 history_compare 수신 확인. [PR #804](https://github.com/binyoun-cberi/kidscade/pull/804) · feature/avatar-achievement-rewards-phase1 · 미병합·미배포. 실제 옷장 잠금/계정 지급 없음.
+
+
+### 2027-01-02 — 도시 성장과 교역 개선 [PR #908](https://github.com/revernus-dev/kidscade/pull/908)
+
+교역 후 국경이 같으면 효과를 읽기 어려웠고 태블릿에서 재생 버튼이 화면 아래에 있었다.
+
+- games/another-earth/engine.mjs와 app.mjs에 지역별 인구, 교역 중 식량 공급 증가, 수도 규모 표시, 교역로와 두 역사의 인구·영토 차이 추가. 기존 여섯 지도와 국경 규칙 재사용.
+- index.html과 style.css에 태블릿용 우측 패널과 모바일 조작 배치 적용. 기본 속도 초당 40년에서 8년.
+- node --test tests/another-earth-cities.test.mjs 6/6 통과. 임시 로컬 Chromium node earth.cjs 및 node earthcheck.cjs로 지도 6종, 협정, 10년 진행, 독립 사건 이름 저장, 되감기, 320~1920px 확인. 동아시아 1482 시작 시 45쌍 모두 10년 뒤 인구 증가, 11쌍만 국경 변화.
+- 인구는 게임용 추정치. 320×640에서는 교역 버튼까지 스크롤 필요. 실제 기기, 전체 CI, 계정 업적 수신 미확인. 키·결제·배포·학생 기록 변경 없음.
+
+1차 1180×820 재생 하단 851→649px, 교역 1036→279px. 360px 교역 하단 846px로 개선 필요. 2차 모바일 여백과 안내를 줄여 360×740 교역 하단 704px 확인. 다음은 실기기 지도 글자와 교역 발견성 점검. game/another-earth-cities 미병합·미배포.
+
+
+### 국가 성향과 권능 [PR #908](https://github.com/revernus-dev/kidscade/pull/908)
+
+- 교역 외 개입 수단과 전투 표현 추가 요청. 같은 게임의 engine.mjs, app.mjs, index.html, style.css 및 tests/another-earth-cities.test.mjs 변경. 정복·수비·농업·상업·해양 보정, 점령 시 병사와 깃발, 지도 선택과 40년 풍년·수호·평화, 개입 비교. 기존 교역 업적 조건 유지.
+- 1차 1366×768에서 재생 하단 772px. 2차 간격 조정 후 750px. node --test tests/another-earth-cities.test.mjs 8/8. 임시 Chromium node powers.cjs로 지도 터치, 권능 3종, 되감기 후 10년 비교 동일, 40년 충전과 점령 문구 확인. node earthcheck.cjs 지도 6종과 비교·명명 통과. 동아시아 1482 교역 45쌍 재검사 10년 후 인구 증가 45, 영토 변화 11.
+- 독립된 부대 AI 없이 점령 결과를 표현. 실기기와 학생 난이도 미검증. 다음은 휴대폰 비교 지도 가독성 점검. game/another-earth-cities 미병합·미배포.
+
+
+### 월 단위 재생과 픽셀 지도 [PR #908](https://github.com/revernus-dev/kidscade/pull/908)
+
+- 기본 1초에 한 달, 1·8·40·120년 가속. app.mjs, index.html, atlas.mjs, tests/another-earth-cities.test.mjs 변경. 픽셀 도시·성벽·산·숲·부두와 연안 선박 연출 추가. 월 표시는 재생용이며 과거 탐색은 연 단위, 인구와 국경 판정은 4년 간격 유지.
+- node --test tests/another-earth-cities.test.mjs 9/9. 로컬 Chromium node earthcheck.cjs에서 7개 화면 크기와 지도 전환·교역·명명 확인. node month.cjs에서 2월 정지·유지, 가속 4종, 천 년 종료, 지도 6종 초기화 및 화면 검토. 실제 기기 성능 미확인. 다음은 첫 48초 체감 점검. game/another-earth-cities 미병합·미배포.
+
+
+### 월별 수확과 인구 정산 [PR #908](https://github.com/revernus-dev/kidscade/pull/908)
+
+- 첫 48초의 정체 개선 요청. engine.mjs에 위도별 월 생산량과 인구 계산, 연중 개입 전 생산 조건 보존. app.mjs·index.html에 월별 인구·식량, 선택국 계절, 농지 색, 국경 순찰 연출 추가. 국경은 4년마다 판정하며 기록 탐색은 연 단위. 식량 수치는 월 생산량이며 순찰은 시각 효과.
+- node --test tests/another-earth-cities.test.mjs 10/10. 로컬 Chromium node earthcheck.cjs로 7개 화면 크기와 6개 지도, 교역과 명명 확인. node season.cjs에서 동아시아 1482 첫 달 1,263,500→1,264,077명, 식량 10,422→11,370, 가속·종료·초기화 확인. node seasonpowers.cjs 권능 3종과 되감기 10년 결과 일치, 재충전 및 점령 확인. 실기기·전체 CI 미확인. 다음은 학생 플레이 체감 확인. game/another-earth-cities 사용자 병합 승인, 기록 시점 병합 전·직접 배포 없음.
