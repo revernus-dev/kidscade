@@ -5,29 +5,71 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10292e">
 <title>또 다른 지구</title>
-<link rel="stylesheet" href="./style.css?v=seasons-1">
+<link rel="stylesheet" href="./style.css?v=atlas-4">
 </head>
 <body>
+
+<main id="current-map">
+  <div id="surface">
+    <canvas id="map" width="1000" height="520" aria-label="가상 국가 지도"></canvas>
+    <div id="reference-panel" hidden><canvas id="reference" width="1000" height="520" aria-label="개입 전 지도"></canvas></div>
+    <span id="map-event-name" hidden></span>
+  </div>
+  <div id="burst" aria-hidden="true"></div>
+</main>
 <header>
-  <div><p class="region" id="region">동아시아 · 가상 역사</p><h1>또 다른 지구</h1></div>
-  <label>지도 <select id="scenario" aria-label="지도"></select></label>
+<button class="glass" id="world" data-panel="settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12A10 10 0 1 0 22 12A10 10 0 1 0 2 12M2 12H22M12 2Q2 12 12 22Q22 12 12 2"/></svg><span><b id="region"></b><output id="year"></output></span>⌄</button>
+<div class="glass clock">
+<button id="play">▶ 재생</button><button id="step">+10년</button>
+    <select id="speed"><option value="0.08333333333333333">1개월/초</option><option value="1">1년/초</option><option value="8">8년/초</option><option value="40">40년/초</option><option value="120">120년/초</option></select>
+</div></header>
+<div id="notice"><span id="dispatch"></span><span id="news"></span><span id="event-jump-status" role="status"></span></div>
+<div class="glass zoom"><button id="plus" aria-label="확대">+</button><button id="fit" aria-label="전체 지도"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2V6M12 18V22M2 12H6M18 12H22M4 12A8 8 0 1 0 20 12A8 8 0 1 0 4 12M10 12A2 2 0 1 0 14 12A2 2 0 1 0 10 12"/></svg></button><button id="minus" aria-label="축소">−</button></div>
+<div id="hint" role="status"></div>
+<nav>
+ <div class="glass">
+ <button data-panel="stats"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20V12H7V20ZM10 20V4H14V20ZM17 20V8H21V20Z"/></svg>통계</button>
+ <button data-panel="history"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 2 2 4V19Q7 17 12 21Q17 17 22 19V4Q17 2 12 6V21"/></svg>연대기</button>
+ </div>
+ <div class="glass tools">
+ <button data-tool="trade"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8H21L16 3M21 16H3L8 21"/></svg>교역</button>
+ <button data-gift="harvest" data-tool="harvest"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 21 18 8M8 18Q1 18 3 11Q8 12 8 18M12 14Q5 14 7 7Q12 8 12 14M16 10Q10 10 11 4Q16 4 16 10M16 10Q15 3 22 2Q23 9 16 10M8 18Q15 17 15 22Q8 23 8 18M13 13Q20 12 21 17Q14 19 13 13"/></svg>풍년</button>
+ <button data-gift="shield" data-tool="shield"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 21 6V12Q20 19 12 22Q4 19 3 12V6ZM12 6V18M7 10H17"/></svg>수호</button>
+ <button data-gift="peace" data-tool="peace"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21Q8 14 17 9M8 16Q0 10 7 5Q11 9 8 16M11 13Q10 3 21 3Q22 14 11 13M8 16Q13 12 20 17Q15 23 8 16"/></svg>평화</button>
+ </div>
+ <div class="glass"><button id="next-event" aria-describedby="event-jump-help">⚑<span>다음 사건</span></button></div>
+</nav>
+<button aria-label="누르는 동안 개입 전 역사 보기" id="compare" hidden>꾹 눌러 원래 역사</button>
+<section class="sheet" id="settings" hidden><button class="close" aria-label="닫기">×</button><h2>또 다른 지구</h2>
+<label>지도 <select id="scenario" aria-label="지도"></select></label>
   <label>세계 번호 <input id="seed" type="number" min="1" max="4294967295" value="1482"></label>
   <button id="reset">새 역사</button>
-</header>
-<main>
-  <div class="atlas">
-  <div class="strip"><strong id="census"></strong><span id="news"></span></div>
-  <section class="stage" aria-label="지도">
-    <div class="current-map" id="current-map">
-      <figure>
-        <figcaption id="current-title">관찰 지도</figcaption>
-        <div class="map-picture">
-          <canvas id="map" width="1000" height="520" aria-label="가상 국가 지도"></canvas>
-          <span id="map-event-name" class="map-event-name" aria-hidden="true" hidden></span>
-        </div>
-      </figure>
-      <section class="event-card" id="event-card" aria-labelledby="event-name" hidden>
-        <p class="event-eyebrow" id="event-kind"></p>
+<p class="jump-help" id="event-jump-help">매달 식량과 인구가 변해요. 국경은 4년마다 판정해요. ‘다음 사건’에서 새 나라의 이름을 지어 보세요.</p>
+
+<p>드래그로 이동하고 두 손가락이나 휠로 확대해요. 교역은 두 나라를, 권능은 한 나라를 지도에서 선택해요. 풍년은 식량을 두 배로 늘리고, 수호는 방어를 강화하며, 평화는 교전을 막아요.</p>
+<label>지도 표시 <select id="layer"><option value="world">도시와 지형</option><option value="border">국경 중심</option></select></label>
+<button id="sound">효과음 켜기</button>
+<footer>지도 자료 <a href="https://www.naturalearthdata.com/">Natural Earth</a> · 지형 분류와 국가 역사는 게임용으로 단순화했습니다.</footer>
+</section>
+<section class="sheet" id="stats" hidden><button class="close" aria-label="닫기">×</button><h2>세계 통계</h2>
+<strong id="census"></strong><h3>영토 순위 · 인구</h3><ol id="ranking"></ol>
+<h3>국가 선택</h3><div class="choices"><select id="first" aria-label="첫 번째 국가"></select><select id="second" aria-label="두 번째 국가"></select><button id="fork">80년 교역 협정</button></div>
+
+<button id="inspect">첫 나라 자세히 보기</button>
+<p id="charge"></p><p id="status" role="status"></p>
+</section>
+<section class="sheet" id="history" hidden><button class="close" aria-label="닫기">×</button><h2>연대기</h2>
+<label>되감기 <input id="timeline" type="range" min="0" max="0" value="0" aria-label="지나온 연도">
+  </label><label>표시할 사건 <select id="event-filter"><option value="milestones">건국 · 독립 · 병합</option><option value="recent">최근 사건 모두</option></select></label>
+      <ol id="events"></ol>
+    </section>
+<section class="sheet" id="country" hidden><button class="close" aria-label="닫기">×</button><h2 id="nation"></h2><b id="numbers"></b>
+<p id="profile"></p><strong id="season"></strong>
+<div class="choices"><button id="partner">교역 상대 고르기</button><button id="blessings">축복</button></div>
+<div id="gifts" hidden></div>
+</section>
+<section class="sheet" id="event-card" aria-labelledby="event-name" hidden>
+        <button class="close" aria-label="닫기">×</button><p class="event-eyebrow" id="event-kind"></p>
         <h2 id="event-name"></h2>
         <p class="event-description" id="event-context"></p>
         <p class="event-swatch" id="event-swatch" hidden><span aria-hidden="true"></span>금색으로 표시한 땅이 바뀌었어요.</p>
@@ -38,43 +80,7 @@
         </form>
         <button id="event-view" type="button" hidden>전체 지도 보기</button>
       </section>
-    </div>
-    <figure id="reference-panel" hidden><figcaption id="reference-title">개입 전 흐름</figcaption><canvas id="reference" width="1000" height="520" aria-label="개입 없는 비교 지도"></canvas></figure>
-  </section>
-  <div id="dispatch"></div>
-  <section class="controls" aria-label="시간 조작">
-    <button id="play">▶ 재생</button><button id="step">10년 진행</button>
-    <button id="next-event" aria-describedby="event-jump-help">다음 독립·병합</button>
-    <label>속도 <select id="speed"><option value="0.08333333333333333">1개월/초</option><option value="1">1년/초</option><option value="8">8년/초</option><option value="40">40년/초</option><option value="120">120년/초</option></select></label>
-    <output id="year"></output><input id="timeline" type="range" min="0" max="0" value="0" aria-label="지나온 연도">
-  </section>
-  <p class="jump-help" id="event-jump-help">매달 식량과 인구가 변해요. 국경은 4년마다 판정해요. ‘다음 독립·병합’에서 새 나라의 이름을 지어 보세요.</p>
-  <p class="jump-help" id="event-jump-status" role="status"></p>
-  </div>
-  <section class="details">
-    <div>
-      <h2>지도에서 나라를 골라 보세요</h2>
-      <p>첫 나라에 권능을 쓰거나 두 나라를 연결해요.</p>
-      <div class="choices"><select id="first" aria-label="첫 번째 국가"></select><select id="second" aria-label="두 번째 국가"></select><button id="fork">80년 교역 협정</button></div>
-      <strong id="season"></strong><p id="profile"></p>
-      <div class="powers">
-        <button data-gift="harvest">풍년<small>식량 2배</small></button>
-        <button data-gift="shield">수호<small>방어 강화</small></button>
-        <button data-gift="peace">평화<small>교전 중지</small></button>
-      </div>
-      <p id="charge"></p>
-      <p id="status" role="status"></p>
-      <h2>영토 순위 · 인구</h2><ol id="ranking"></ol>
-    </div>
-    <div>
-      <h2>연대기</h2>
-      <label>표시할 사건 <select id="event-filter"><option value="milestones">건국 · 독립 · 병합</option><option value="recent">최근 사건 모두</option></select></label>
-      <ol id="events"></ol>
-    </div>
-  </section>
-</main>
-<footer>지도 자료 <a href="https://www.naturalearthdata.com/">Natural Earth</a> · 지형 분류와 국가 역사는 게임용으로 단순화했습니다.</footer>
 <script src="../../kidscade-game-sdk.js" data-game-id="another_earth" data-title="또 다른 지구" data-shell="false"></script>
-<script type="module" src="./app.mjs?v=seasons-1"></script>
+<script type="module" src="./app.mjs?v=atlas-4"></script>
 </body>
 </html>
