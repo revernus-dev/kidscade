@@ -408,13 +408,13 @@
   const names=['들판','섬','도심','산악','화산섬','설원','해협','허브','절벽'];
   const keys=Object.keys(C.MAPS);
   function record(key){
-    try{return JSON.parse(localStorage.getItem('atc-world:'+key))||{};}catch{return {};}
+    try{return JSON.parse(localStorage.getItem('kidscade_atc_world_'+key))||{};}catch{return {};}
   }
   function award(){
     const result=C.report(game),prev=record(game.mapKey);
     const best={score:Math.max(prev.score||0,game.score),stars:Math.max(prev.stars||0,result.stars)};
     let saved=true;
-    try{localStorage.setItem('atc-world:'+game.mapKey,JSON.stringify(best));}catch{saved=false;}
+    try{localStorage.setItem('kidscade_atc_world_'+game.mapKey,JSON.stringify(best));}catch{saved=false;}
     $('stars').textContent=rating(result.stars)+' · '+(result.mission?'특수 임무 성공':'다음 임무 · '+game.map.mission)+
       ' · 복행 '+game.goArounds+'회'+(saved?'':' · 저장 공간을 확인해 주세요');
     chooseSector(game.mapKey);
