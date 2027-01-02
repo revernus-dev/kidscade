@@ -74,3 +74,21 @@ test('단일 교실 진입과 종례 성적 경계',async()=>{
  assert.equal(dayResult(18).activities,20);
  assert.equal(dayResult(18).scope,'shift');
 });
+
+test('20개 교실 활동의 음악과 종례 마침곡을 모두 연주할 수 있다',async()=>{
+ const {plan}=await game;
+ const {sceneFor,playBeat}=await import('../games/teacher-classroom-sim-prototype/classroom-music.mjs');
+ assert.deepEqual(Object.keys(sceneFor).sort(),plan.map(([,title])=>title).sort());
+ const scenes=new Set(Object.values(sceneFor));
+ assert.equal(scenes.size,8);
+ const notes=[];
+ const ctx={
+  createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}}},
+  createOscillator(){return {frequency:{},connect(node){return node},start(t){notes.push([t,this.frequency.value])},stop(){}}}
+ };
+ for(const scene of [...scenes,'end']){
+  notes.length=0;
+  for(let i=0;i<16;i++)playBeat(ctx,{},scene,i,i*60/108/2);
+  assert.ok(notes.length>0&&notes.every(([t,hz])=>Number.isFinite(t)&&hz>0),scene);
+ }
+});
