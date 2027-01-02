@@ -47,6 +47,7 @@ export function armies(ctx,battle,points,year,month,color){
     }
     if(close){
       ctx.scale(1/size,1/size);
+      if(Math.abs(Math.sin(angle))>.6)ctx.translate(side*52,-27);
       const label=side>0?"공격":"수비";
       ctx.fillStyle="#13202c";ctx.fillRect(-19,13,38,19);
       ctx.font="bold 12px system-ui";ctx.textAlign="center";
