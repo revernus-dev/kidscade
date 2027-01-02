@@ -41,6 +41,7 @@ test('고도 명령은 즉시 순간이동하지 않고 점진적으로 적용�
 test('공항과 올바른 고도를 통과하면 착륙해 기록된다', () => {
   const s=active(),p=s.planes[0],a=s.airports[0];
   p.isExit=false;p.destId=a.id;p.altitude=1;p.targetAltitude=1;
+  C.direct(s,p.id);
   p.x=a.x-5;p.y=a.y-5;
   C.step(s,1/30);
   assert.equal(s.delivered,1);
@@ -51,6 +52,7 @@ test('공항과 올바른 고도를 통과하면 착륙해 기록된다', () => 
 test('활주로가 사용 중이면 자동 대기 후 재진입한다', () => {
   const s=active(),p=s.planes[0],a=s.airports[0];
   p.isExit=false;p.destId=a.id;p.altitude=1;p.targetAltitude=1;
+  C.direct(s,p.id);
   p.x=a.x-4;p.y=a.y-4;a.busyUntil=90;
   C.step(s,1/30);
   assert.equal(p.holding,true);
@@ -62,6 +64,7 @@ test('활주로가 사용 중이면 자동 대기 후 재진입한다', () => {
 test('높은 고도에서는 착륙하지 않으며 낮은 고도 지시가 필요하다', () => {
   const s=active(),p=s.planes[0],a=s.airports[0];
   p.isExit=false;p.destId=a.id;p.altitude=2;p.targetAltitude=2;
+  C.direct(s,p.id);
   p.x=a.x-7;p.y=a.y-7;
   C.step(s,1/30);
   assert.equal(s.delivered,0);
@@ -142,4 +145,48 @@ test('관제 도중 빈 경유점과 누락된 항공기는 잘못된 지시를 
   assert.equal(C.route(s,876123,50,50),false);
   assert.equal(C.altitude(s,p.id,3),false);
   assert.equal(s.controlled,before);
+});
+
+test('목적지 미연결 상태에서는 공항에 닿아도 착륙하지 않는다',()=>{
+  const s=active(),p=s.planes[0],a=s.airports[0];
+  p.x=a.x-4;p.y=a.y;
+  C.altitude(s,p.id,2);C.altitude(s,p.id,1);
+  C.step(s,1/30);
+  assert.equal(s.controlled,0);
+  assert.equal(s.delivered,0);
+  assert.equal(p.holding,true);
+  C.direct(s,p.id);C.step(s,1/30);
+  assert.equal(s.delivered,1);
+});
+test('손으로 그린 우회 경로를 따라가고 같은 목적지에 도착한다',()=>{
+  const s=active(),p=s.planes[0];
+  s.nextSpawn=999;
+  assert.equal(C.drawRoute(s,p.id,[null]),false);
+  assert.equal(C.drawRoute(s,p.id,[{x:145,y:320},{x:210,y:235},{x:350,y:222},s.airports[0]]),true);
+  assert.equal(p.path.length,3);
+  let minY=p.y;
+  for(let n=0;n<750&&!s.delivered;n++){C.step(s,1/30);minY=Math.min(minY,p.y)}
+  assert.ok(minY<250);assert.equal(s.delivered,1);
+});
+test('접근 예고는 실제 상태를 변경하지 않고 고도 분리 후 사라진다',()=>{
+  const s=active();
+  for(let n=0;n<710;n++){
+    for(const p of s.planes)if(!p.cleared)C.direct(s,p.id);
+    C.step(s,1/30);
+  }
+  const before=JSON.stringify(s);
+  assert.ok(C.forecast(s).risks.length);
+  assert.equal(JSON.stringify(s),before);
+  C.altitude(s,s.planes[1].id,2);
+  assert.equal(C.forecast(s).risks.length,0);
+  for(let n=0;n<190;n++)C.step(s,1/30);
+  assert.equal(s.incidents,0);
+});
+test('이륙 중 활주로 대기 및 응급기 시간 보너스',()=>{
+  const s=active(),p=s.planes[0],a=s.airports[0];
+  p.x=a.x-4;p.y=a.y;p.deadline=28;a.departAt=0;
+  C.direct(s,p.id);C.step(s,1/30);
+  assert.equal(p.holding,true);assert.equal(a.busyUntil,s.elapsed+6);
+  a.busyUntil=0;C.step(s,1/30);
+  assert.equal(s.priority,1);assert.equal(s.score,240);
 });
