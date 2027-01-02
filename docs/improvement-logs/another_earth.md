@@ -137,3 +137,9 @@ game/another-earth-map-first 미병합·미배포.
 - 전쟁과 재해 연동 요청. games/another-earth의 engine.mjs, calamities.mjs, frontier.mjs, app.mjs, index.html, style.css와 tests/another-earth-frontier.test.mjs 변경. 전선 예측·집결·진군·교전·방어 성공, 지역 범위 확인 후 7종 권능 적용, 월 생산량·인구 및 공격과 방어에 영향. 기존 지도와 엔진 재사용. 실제 시간 재충전은 새 권능만 적용.
 - 1차 지도 가장자리 전투 여백과 동일 화산 반복 확인. 2차 카메라와 분화구 조정. 3차 세로 전선의 양측 표시 겹침을 분리하고 Chromium node battlepreview.cjs 재확인. node --test tests/another-earth* fix/tests/another-earth-event-focus* 23/23, phase 7 game boundaries 1/1. 동아시아 1483 지진 개입으로 첫 점령 결과 변화와 재현 확인. 로컬 node storm.cjs 7종 범위·발동·재충전 잠금, node mtest.cjs와 node pinch.cjs 통과. 전체 CI와 실제 iOS 미확인.
 - 기존 4년 판정에 맞춘 예상 전선이며 독립 등으로 예정 충돌이 바뀔 수 있음. 독립 부대 AI·난민 이동 없음. 다음은 모바일 전투 밀도 검토. game/another-earth-map-first 미병합·미배포. 비용·학생 기록·운영 DB 변경 없음.
+
+
+### 검색 대표 이미지 [PR #911](https://github.com/revernus-dev/kidscade/pull/911)
+
+- 검색에 기본 이미지가 표시되던 another_earth의 data/games.json cover에 assets/gate-image/another_earth.svg 연결. 640×360 지구·성·범선·화산을 직접 제작. 외부 의존성과 유료 API 없음. 다른 게임 변경 없음.
+- node cover.cjs에서 로컬 Chromium 렌더링 확인. node searchcover.cjs에서 실제 game-cover-placeholders.js로 154px 카드의 명시적 경로와 카탈로그 조회 경로 모두 640×360 로드 확인. 운영 검색 화면은 배포 후 확인 필요. game/another-earth-map-first 기록 당시 미병합·미배포. 병합 승인됨.
