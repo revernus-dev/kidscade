@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10292e">
 <title>또 다른 지구</title>
-<link rel="stylesheet" href="./style.css?v=months-3">
+<link rel="stylesheet" href="./style.css?v=seasons-1">
 </head>
 <body>
 <header>
@@ -48,7 +48,7 @@
     <label>속도 <select id="speed"><option value="0.08333333333333333">1개월/초</option><option value="1">1년/초</option><option value="8">8년/초</option><option value="40">40년/초</option><option value="120">120년/초</option></select></label>
     <output id="year"></output><input id="timeline" type="range" min="0" max="0" value="0" aria-label="지나온 연도">
   </section>
-  <p class="jump-help" id="event-jump-help">4년마다 인구와 국경을 계산해요. ‘다음 독립·병합’에서 새 나라의 이름을 지어 보세요.</p>
+  <p class="jump-help" id="event-jump-help">매달 식량과 인구가 변해요. 국경은 4년마다 판정해요. ‘다음 독립·병합’에서 새 나라의 이름을 지어 보세요.</p>
   <p class="jump-help" id="event-jump-status" role="status"></p>
   </div>
   <section class="details">
@@ -56,7 +56,7 @@
       <h2>지도에서 나라를 골라 보세요</h2>
       <p>첫 나라에 권능을 쓰거나 두 나라를 연결해요.</p>
       <div class="choices"><select id="first" aria-label="첫 번째 국가"></select><select id="second" aria-label="두 번째 국가"></select><button id="fork">80년 교역 협정</button></div>
-      <p id="profile"></p>
+      <strong id="season"></strong><p id="profile"></p>
       <div class="powers">
         <button data-gift="harvest">풍년<small>식량 2배</small></button>
         <button data-gift="shield">수호<small>방어 강화</small></button>
@@ -75,6 +75,6 @@
 </main>
 <footer>지도 자료 <a href="https://www.naturalearthdata.com/">Natural Earth</a> · 지형 분류와 국가 역사는 게임용으로 단순화했습니다.</footer>
 <script src="../../kidscade-game-sdk.js" data-game-id="another_earth" data-title="또 다른 지구" data-shell="false"></script>
-<script type="module" src="./app.mjs?v=months-3"></script>
+<script type="module" src="./app.mjs?v=seasons-1"></script>
 </body>
 </html>
