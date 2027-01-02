@@ -44,3 +44,13 @@ test("평화 기간에는 대상 국가가 교전에 참여하지 않는다",()=
    assert.equal(state.events.some(e=>["annexation","border"].includes(e.kind)&&(e.nation===0||e.other===0)),false);
  }
 });
+
+import {tickMonths} from "../games/another-earth/atlas.mjs";
+test("월 단위 속도와 가속 사이에 남은 시간 유지",()=>{
+  let t=tickMonths(0,1000,1/12);
+  assert.deepEqual(t,{years:0,offset:1});
+  assert.deepEqual(tickMonths(t.offset,11000,1/12),{years:1,offset:0});
+  for(const rate of [1,8,40,120]){
+    assert.deepEqual(tickMonths(5,1000,rate),{years:rate,offset:5});
+  }
+});
