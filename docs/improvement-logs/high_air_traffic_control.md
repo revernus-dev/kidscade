@@ -1,7 +1,7 @@
 # 관제탑 시뮬레이터 — 개선 이력
 
 - 게임 ID `high_air_traffic_control` · games/high_air_traffic_control/
-- 2027-01-02 · main 기존 게임별 로그 없음. [PR #914](https://github.com/revernus-dev/kidscade/pull/914) · game/atc-flight-paths
+- 2027-01-02 · 당시 main에 게임별 로그 없음. [PR #914](https://github.com/revernus-dev/kidscade/pull/914) · game/atc-flight-paths
 - 부분 검증. 다음은 초6 학생이 설명 없이 첫 경로와 교차를 해결하는지 관찰하고 실제 태블릿에서 손가락 가림 확인.
 
 ## 초6이 이해할 수 있는 관제와 전략성 유지
@@ -13,3 +13,13 @@
 3. 이륙 대기 및 교통량 조정, 첫 성공 안내 수정. 최종 100개 시드(Math.imul(2654435761,i), i=1…100)에서 등장 2초 뒤 직행·남쪽 출구만 높게, 나머지 낮게 지시하면 기초 100, 해안 99, 도시 84회 성공. 모의 조작 결과이며 학생 성공률로 해석하지 않음.
 - node --test tests/air-traffic-control.test.cjs 16/16. CHROME_PATH=/tmp/chromium node tests/air-traffic-browser-audit.cjs 통과(PC, 터치, 일시정지, 결과표, 구역 변경). 로컬 Playwright 터치 모의에서 첫 굽은 항로 착륙, 동·남쪽 연결, 경고 후 고도 분리로 안전 기회 3개 유지.
 - 한계는 고정된 교차 패턴, 선택 시 하단 조작부, 간략화한 관제 규칙. 학생·실기기·운영 업적 지급은 미검증. 사용자 병합 승인, 기록 시점 병합 대기. 배포 추적 제외.
+
+## 2027-01-03 · 지형과 바람이 다른 공항 추가
+
+- 기준 main #914. [PR #915](https://github.com/revernus-dev/kidscade/pull/915) · game/atc-world-airports. 구현과 병합 요청. 기록 당시 검사 대기, 자동 배포 추적 제외.
+- index.html, style.css, simulation-core.js, game.js, tests/air-traffic-control.test.cjs 수정. 9개 구역의 진입 방식과 풍향, 특수 임무, 최고 점수·별, 지도와 선택형 로컬 음악을 구현.
+- 1차 기존 구역 검사 16개 통과. 로컬 30Hz 25개 시드(137×1…25), 등장 2초 뒤 접근 원을 지정하고 장애물에 닿으면 상승하는 방식에서 허브 0/25. 이륙과 착륙을 같은 활주로 시간표에 두고 대기 위치를 분리한 뒤 투입 간격까지 조정해 허브 11/25. 설원 7/25, 절벽 3/25. 학생 성공률과 다름.
+- 2차 PC·태블릿·휴대폰 화면에서 음악 버튼 대비 및 작은 폭에서 지도 버튼 인접 문제를 발견해 스타일과 위치 수정. 허브는 활주로 이름을 위아래로 분리.
+- 3차 모든 구역을 진입 원에 연결하는 테스트에서 입문 구역은 자동 정렬이므로 공항 선택으로 수정. 느린 경비행기가 산을 다 넘기 전에 끝난 테스트 시간을 연장해 실제 경계 통과 확인.
+- node --test tests/air-traffic-control.test.cjs 24/24. 활주로별 접근, 반대 방향 복행, 산과 화산재, 바람 예측과 전환, 설원·허브 대기, 별 판정 검증. CHROME_PATH=/tmp/chromium node tests/air-traffic-browser-audit.cjs 통과. 별도 Playwright 터치 모의에서 폭 1180·820·390·320으로 9곳 모두 선택 후 820×1180에서 9곳 진입 확인.
+- 부분 검증. 별은 브라우저별 저장. 실제 학생·실기기·음량 미검증. 다음은 초6의 첫 진입 원 이해도와 설원·절벽의 성공률 검수. 학생 계정·운영 DB와 배포 설정 유지.
