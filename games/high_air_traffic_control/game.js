@@ -2,7 +2,8 @@
   'use strict';
   const C=window.AirTrafficCore;
   if(!C)return;
-  const $=id=>document.getElementById(id), canvas=$('radar'),g=canvas.getContext('2d');
+  const $=id=>document.getElementById(id), canvas=$('radar');
+  let g=canvas.getContext('2d');
   const W=C.WIDTH,H=C.HEIGHT;
   let game=null,preview='practice',paused=false,speed=1,lastFrame=0,accumulator=0,uiTime=0;
   let startPointer=null,reported=false,lastDelivered=0,lastWarnings=0,trafficSignature='';
@@ -51,8 +52,8 @@
     const x=Math.min(W-55,Math.max(55,gate.x)),y=Math.min(H-27,Math.max(28,gate.y+(gate.id==='N'?30:gate.id==='S'?-24:28)));
     tag(marks[gate.id]+' '+gate.name.slice(0,2),x,y,'#b8e7ff',14);
   }
-  const inks={HBA:'#66f5bf',BAY:'#66f5bf',ISL:'#ffc376',CTY:'#66f5bf',NTH:'#ffc376',EST:'#e6abff'};
-  const marks={HBA:'●',BAY:'●',ISL:'◆',CTY:'●',NTH:'◆',EST:'▲',N:'↑',E:'→',S:'↓',W:'←'};
+  const inks={MTN:'#66f5bf',VOL:'#ffc376',ICE:'#99dcff',SEA:'#66f5bf',HUB:'#66f5bf',JET:'#ffc376',CLF:'#ffc376',HBA:'#66f5bf',BAY:'#66f5bf',ISL:'#ffc376',CTY:'#66f5bf',NTH:'#ffc376',EST:'#e6abff'};
+  const marks={MTN:'●',VOL:'●',ICE:'●',SEA:'●',HUB:'●',JET:'◆',CLF:'●',HBA:'●',BAY:'●',ISL:'◆',CTY:'●',NTH:'◆',EST:'▲',N:'↑',E:'→',S:'↓',W:'←'};
   const ink=id=>inks[id]||'#a8e4ff';
   const dock=$('flightDock');
   const info=document.createElement('span');
@@ -93,6 +94,75 @@
     }
     g.restore();
   }
+  function landscape(m){
+    const land=m.backdrop;
+    if(['VOL','SEA','CLF','coast'].includes(land)){
+      for(let i=0;i<84;i++){
+        const x=i*137%960,y=i*91%640;
+        line(x,y,x+11+i%27,y-2,'#43899544',1.7);
+      }
+      if(land==='CLF'){
+        polygon([[611,0],[673,105],[598,224],[562,345],[625,514],[612,640],[960,640],[960,0]],'#195455');
+        polygon([[647,0],[702,104],[639,220],[595,343],[665,508],[649,640],[960,640],[960,0]],'#304c40');
+      }
+      if(land==='SEA'){
+        polygon([[0,0],[365,0],[232,183],[397,416],[231,640],[0,640]],'#194e49');
+        polygon([[960,0],[685,0],[775,287],[708,436],[818,640],[960,640]],'#194e49');
+        for(let i=0;i<2;i++)line(287,400+i*7,753,330+i*7,'#548886',3);
+      }
+      if(land==='VOL'||land==='coast'){
+        for(const a of m.airports){
+          g.beginPath();g.ellipse(a.x,a.y,145,92,a.angle,0,Math.PI*2);g.fillStyle='#20554e';g.fill();
+        }
+        if(land==='VOL')peak(275,351,115,true);
+      }
+    }
+    if(land==='ICE'){
+      g.fillStyle='#9ad4ed30';g.fillRect(0,0,W,H);
+      for(let i=0;i<86;i++){
+        const x=i*173%960,y=i*281%640;
+        g.fillStyle='#defcff66';g.fillRect(x,y,3,3);
+      }
+      for(let i=0;i<7;i++)peak(i*157,590,80+i%3*22,false);
+    }
+    if(land==='HUB'){
+      for(let i=0;i<16;i++){
+        g.fillStyle='#203d4d';g.fillRect(170+i%8*86,120+Math.floor(i/8)*350,66,37);
+        line(170+i%8*86,120+Math.floor(i/8)*350,235+i%8*86,120+Math.floor(i/8)*350,'#597d84',3);
+      }
+    }
+    for(const [x,y,r] of m.terrain){
+      g.fillStyle='#91452c55';g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
+      g.strokeStyle='#ef945f';g.lineWidth=2;g.setLineDash([6,6]);g.stroke();g.setLineDash([]);
+      if(land==='metro'){
+        for(let i=0;i<4;i++){
+          const h=32+i*11,b=x+i*19-35;
+          g.fillStyle='#162c40';g.fillRect(b,y+28-h,17,h);
+          line(b,y+28-h,b+16,y+28-h,'#faaa82',3);
+          for(let j=0;j<h-8;j+=9)line(b+3,y+24-j,b+12,y+24-j,'#ad986b',2);
+        }
+      }else peak(x,y,r*.8,false);
+      tag('↑ 높게',x,y+r*.48,'#ffcd8f',13);
+    }
+  }
+  function peak(x,y,r,lava){
+    polygon([[x-r,y+r*.45],[x,y-r],[x+r,y+r*.45]],lava?'#8f473e':'#547479');
+    polygon([[x,y-r],[x+r,y+r*.45],[x+r*.1,y+r*.5]],'#253e4e');
+    polygon([[x-r*.38,y-r*.44],[x,y-r],[x+r*.38,y-r*.44],[x+r*.14,y-r*.51],[x,y-r*.28],[x-r*.12,y-r*.49]],lava?'#ff9453':'#c6e3ef');
+  }
+  function drawApproach(a){
+    if(!game||game.map.level<3)return;
+    const q=C.entry(game,a),lit=selectedPlane()?.destId===a.id;
+    g.save();g.translate(a.x,a.y);g.rotate(q.angle);
+    polygon([[-38,-6],[-190,-51],[-190,51],[-38,6]],lit?'#63ffa746':'#54f2b423');
+    for(let i=0;i<3;i++){
+      const x=-122+i*26;
+      line(x,-9,x+10,0,'#78ffba',3);line(x,9,x+10,0,'#78ffba',3);
+    }
+    g.restore();
+    g.beginPath();g.arc(q.x,q.y,34,0,Math.PI*2);g.lineWidth=lit?5:2;g.strokeStyle='#75ffaf';g.stroke();
+    tag(marks[a.id]+' 진입',q.x,q.y,'#92ffc4',14);
+  }
   function drawAirport(a){
     const color=ink(a.id), busy=game && a.busyUntil>game.elapsed;
     const lit=selectedPlane()?.destId===a.id;
@@ -123,9 +193,11 @@
       }
     }
     g.restore();
-    tag(marks[a.id]+' '+a.name.replace(' 공항',''),a.x,a.y-46,color,16);
-    if(game && !busy && a.departAt-game.elapsed<=7)tag('이륙 '+Math.ceil(a.departAt-game.elapsed)+'초 전',a.x,a.y+57,'#ffcd84',14);
-    if(busy)tag('대기 '+Math.ceil(a.busyUntil-game.elapsed)+'초',a.x,a.y+57,'#ffc68a',14);
+    const hub=game?.mapKey==='hub';
+    tag(marks[a.id]+' '+a.name.replace(' 공항',''),a.x,a.y+(a.id==='JET'?92:-46),color,16);
+    if(hub && a.id==='JET')return;
+    if(game && !busy && a.departAt-game.elapsed<=7)tag('이륙 '+Math.ceil(a.departAt-game.elapsed)+'초 전',a.x-(hub?106:0),a.y+57,'#ffcd84',14);
+    if(busy)tag('대기 '+Math.ceil(a.busyUntil-game.elapsed)+'초',a.x-(hub?106:0),a.y+57,'#ffc68a',14);
   }
   function drawZones(zones){
     zones.forEach(z=>{
@@ -139,7 +211,7 @@
           line(rx,ry,rx-5,ry+9,'#65bee3',2);
         }
       }
-      tag(z.kind==='weather'?'비 · 감속':'진입 감점',z.x,z.y,z.kind==='weather'?'#92d9f9':'#ffb5a0',15);
+      tag(z.kind==='weather'?'비 · 감속':z.kind==='ash'?'화산재 · 우회':'진입 감점',z.x,z.y,z.kind==='weather'?'#92d9f9':'#ffb5a0',15);
     });
   }
   function drawAirplane(p,selected,danger,t){
@@ -194,8 +266,9 @@
   }
   function draw(t){
     const map=game?game.map:C.MAPS[preview];
-    drawBackdrop(map);terrain(map);drawSweep(t);
+    drawBackdrop(map);terrain(map);landscape(map);drawSweep(t);
     C.GATES.forEach(drawGate);drawZones(game?game.zones:map.zones);
+    if(game)game.airports.forEach(drawApproach);
     (game?game.airports:map.airports).forEach(drawAirport);
     if(game)drawRoutes();
     if(game)game.planes.forEach(p=>drawAirplane(p,p.id===game.selectedId,game.activeAlerts.includes(p.id),t));
@@ -221,25 +294,37 @@
     const med=game.planes.find(f=>f.deadline && f.deadline>game.elapsed);
     const risk=forecast.risks[0];
     const urgent=game.planes.find(f=>f.cleared&&!f.isExit&&f.targetAltitude===2&&C.distance(f,C.findDest(game,f))<190);
+    $('wind').textContent=windText(game);
+    const obstacle=game.planes.find(v=>v.blocked);
+    const retry=game.planes.find(v=>v.status.startsWith('복행'));
     const last=game.messages[0];
     const recent=last && game.elapsed-last.at<2.8 && /착륙 완료|항로 통과|안전 거리 부족/.test(last.text);
     const tip=risk?'⚠ '+risk.seconds+'초 안에 접근! 한 대만 높이거나 길을 바꿔요.':
+      obstacle?obstacle.callSign+' · '+obstacle.status:
+      retry?retry.callSign+' · 방향이 달라요. 초록 진입 원을 다시 눌러요.':
       urgent?urgent.callSign+' · 공항에 착륙하려면 ↓ 낮게':
       med?'✚ '+med.callSign+' · '+med.destName+' · '+Math.ceil(med.deadline-game.elapsed)+'초 안에 착륙하면 +100점':
       recent?last.text:
+      game.map.level>=3 && p&&!p.isExit&&!p.cleared?p.callSign+' · '+marks[p.destId]+' 초록 진입 원까지 이으면 활주로에 맞춰요.':
+      game.map.level>=3 && !p?game.map.tip+' · 착륙은 초록 원에서 시작해요.':
       p&&!p.cleared?p.callSign+' · '+marks[p.destId]+' '+p.destName+'까지 길을 연결해요.':
-      p?.cleared && game.sequence===1?'연결 성공! 점선을 따라 날아가요. 공항에 내릴 때는 ↓ 낮게 유지해요.':
-      game.elapsed<16 && !game.delivered?'비행기에서 같은 표시까지 그려요. 두 곳을 차례로 눌러도 돼요.':
+      p?.cleared && game.map.level>=3 && !p.isExit?'진입 경로를 살펴요. 착륙 전에 ↓ 낮게 내려요.':
+      p?.cleared && game.sequence===1&&!p.isExit?'연결 성공! 점선을 따라 날아가요. 공항에 내릴 때는 ↓ 낮게 유지해요.':
+      game.elapsed<16 && !game.delivered && !p?.cleared?'비행기에서 같은 표시까지 그려요. 두 곳을 차례로 눌러도 돼요.':
       !game.planes.length?'다음 비행기를 기다려요. 점선은 6초 뒤까지의 길이에요.':
       game.planes.some(f=>!f.cleared)?'↻ 표시나 길이 없는 비행기를 목적지에 연결해요.':
+      game.map.level>=3?game.map.tip:
       game.zones.length?'비구름 안은 느려져요. 돌아가려면 새 길을 그려요.':'공항에 착륙할 땐 낮게, 화살표는 어느 높이든 지나가요.';
     if($('coach').textContent!==tip)$('coach').textContent=tip;
     $('coach').classList.toggle('alert',!!(risk||urgent||med));
     $('emptySelection').hidden=!!p;$('selection').hidden=!p;
     if(p){
       info.textContent=p.callSign+' · '+marks[p.destId]+' '+p.destName+' · '+p.status;
-      $('directBtn').disabled=!p.cleared && !p.waypoint && !p.holding;
-      $('directBtn').title='경유점을 바꾸거나 연결한 목적지로 바로 가요';
+      const needsEntry=!p.isExit && game.map.level>=3;
+      $('directBtn').textContent=needsEntry?'진입 원':'직행';
+      $('directBtn').disabled=!needsEntry&&!p.cleared&&!p.waypoint&&!p.holding;
+      document.querySelector('.helper').textContent=needsEntry?'초록 원을 거쳐 낮게 착륙해요. 잘못 들어가면 돌아서 다시 접근해요.':'비행기와 같은 표시까지 이어요. 경유점을 찍었다면 직행으로 연결해요.';
+      $('directBtn').title=needsEntry?'현재 활주로 진입 원으로':'연결한 목적지로 바로 가요';
       $('flightName').textContent=p.callSign;$('flightKind').textContent=p.type;
       $('flightDest').textContent=p.destName;
       $('flightMode').textContent=p.status;
@@ -319,10 +404,94 @@
         C.distance(startPointer.points.at(-1)||startPointer.pos,pos)>20)startPointer.points.push(pos);
     $('coords').textContent=String(Math.round(pos.x)).padStart(3,'0')+' / '+String(Math.round(pos.y)).padStart(3,'0');
   });
-  document.querySelectorAll('[data-map]').forEach(btn=>btn.addEventListener('click',()=>{
-    preview=btn.dataset.map;
-    document.querySelectorAll('[data-map]').forEach(x=>x.classList.toggle('selected',x===btn));
-  }));
+  const atlas=document.querySelector('.sector-choices');
+  const names=['들판','섬','도심','산악','화산섬','설원','해협','허브','절벽'];
+  const keys=Object.keys(C.MAPS);
+  function record(key){
+    try{return JSON.parse(localStorage.getItem('atc-world:'+key))||{};}catch{return {};}
+  }
+  function award(){
+    const result=C.report(game),prev=record(game.mapKey);
+    const best={score:Math.max(prev.score||0,game.score),stars:Math.max(prev.stars||0,result.stars)};
+    let saved=true;
+    try{localStorage.setItem('atc-world:'+game.mapKey,JSON.stringify(best));}catch{saved=false;}
+    $('stars').textContent=rating(result.stars)+' · '+(result.mission?'특수 임무 성공':'다음 임무 · '+game.map.mission)+
+      ' · 복행 '+game.goArounds+'회'+(saved?'':' · 저장 공간을 확인해 주세요');
+    chooseSector(game.mapKey);
+  }
+  function rating(n=0){return '★'.repeat(n)+'☆'.repeat(3-n);}
+  function chooseSector(key){
+    preview=key;
+    const m=C.MAPS[key],best=record(key);
+    for(const b of atlas.children){
+      b.classList.toggle('selected',b.dataset.map===key);
+      b.setAttribute('aria-pressed',String(b.dataset.map===key));
+      b.lastChild.textContent=rating(record(b.dataset.map).stars);
+    }
+    $('mapTitle').textContent=m.title;
+    $('difficulty').textContent='난이도 '+m.level+' / 5　·　'+fmt(m.duration);
+    $('mapTip').textContent=m.tip+'　'+windText({map:m,mapKey:key,elapsed:0});
+    $('goal').textContent='도착 '+m.required+'대 · 직접 관제 '+m.requiredCommands+'대';
+    $('challenge').textContent='특수 임무　'+m.mission;
+    $('personal').title='근무 완료, 안전 개입 없음, 특수 임무 달성으로 별을 하나씩 받아요.';
+    $('personal').textContent=rating(best.stars)+'　최고 '+(best.score||0).toLocaleString('ko-KR')+'점';
+    $('lesson').textContent=m.level>=3?'비행기에서 초록 진입 원까지 그려요. 착륙할 때는 ↓ 낮게, 주황 산과 건물 위에서는 ↑ 높게!':
+      '비행기와 같은 표시를 차례로 누르거나 길을 그려요. 겹치면 한 대만 높이고, 착륙은 낮게!';
+    const c=$('mini').getContext('2d');
+    c.fillStyle='#071f29';c.fillRect(0,0,480,240);
+    c.save();c.scale(.5,.375);
+    // Reuse the map rendering primitives on a separate preview surface.
+    const main=g;
+    try{
+      g=c;drawBackdrop(m);terrain(m);landscape(m);drawZones(m.zones);
+      for(const a of m.airports){
+        g.save();g.translate(a.x,a.y);g.rotate(a.angle);g.fillStyle=ink(a.id);g.fillRect(-78,-14,156,28);g.restore();
+        const e=C.entry({map:m,mapKey:key,elapsed:0},a);
+        if(m.level>=3)line(e.x,e.y,a.x,a.y,'#82ffae',7,[12,6]);
+      }
+    }finally{g=main;c.restore();}
+  }
+  function windText(s){
+    const v=C.wind(s);
+    if(!v.x&&!v.y)return '무풍';
+    const arrow='→↘↓↙←↖↑↗'[(Math.round(Math.atan2(v.y,v.x)*4/Math.PI)+8)%8];
+    return '바람 '+arrow+' '+(Math.hypot(v.x,v.y)>8?'강함':'약함')+(s.mapKey==='strait'?' · 전환 '+Math.ceil(45-s.elapsed%45)+'초':'');
+  }
+  keys.forEach((key,i)=>{
+    const m=C.MAPS[key],btn=document.createElement('button');
+    btn.type='button';btn.className='sector';btn.dataset.map=key;
+    btn.style.setProperty('--x',m.mx+'%');btn.style.setProperty('--y',m.my+'%');
+    btn.innerHTML='<strong>'+String(i+1).padStart(2,'0')+' '+names[i]+'</strong><small></small>';
+    btn.addEventListener('click',()=>chooseSector(key));
+    atlas.append(btn);
+  });
+  chooseSector(preview);
+
+  // Opt-in local synth. Different tonal centres, registers and pulse per region.
+  let audio=null,music=false,nextBeat=0,beat=0;
+  function toggleMusic(){
+    if(!window.AudioContext){$('soundToggle').textContent='음악 미지원';return;}
+    if(!audio)audio=new AudioContext();
+    music=!music;
+    if(music)audio.resume();else audio.suspend();
+    for(const id of ['soundToggle','soundPlay'])$(id).setAttribute('aria-pressed',String(music));
+    $('soundToggle').textContent=music?'음악 끄기':'음악 켜기';
+    $('soundPlay').textContent=music?'♫ 켬':'♫ 끔';
+  }
+  $('soundToggle').onclick=$('soundPlay').onclick=toggleMusic;
+  function pulse(){
+    if(!music||!game||paused||game.phase!=='running'||!$('startModal').hidden||audio.currentTime<nextBeat)return;
+    const i=keys.indexOf(game.mapKey),t=audio.currentTime;
+    nextBeat=t+.65-i*.028;
+    const steps=[0,7,14,4,9,16,12,7,2,9,16,7,12,4,14,9];
+    const n=beat++%16;
+    const osc=audio.createOscillator(),gain=audio.createGain();
+    osc.type=i%3===2?'triangle':'sine';
+    osc.frequency.value=110*2**(([2,5,7,4,0,9,11,3,6][i]+steps[(n*(i%2?3:1)+i)%16]+(n%4?12:0))/12);
+    gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.032,t+.06);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+1.1);
+    osc.connect(gain).connect(audio.destination);osc.start(t);osc.stop(t+1.2);
+  }
   document.querySelectorAll('[data-speed]').forEach(btn=>btn.addEventListener('click',()=>{
     speed=Number(btn.dataset.speed);
     document.querySelectorAll('[data-speed]').forEach(x=>x.classList.toggle('active',x===btn));
@@ -345,7 +514,7 @@
   }
   function finish(){
     if(!game||reported)return;
-    reported=true;paused=true;
+    reported=true;paused=true;award();
     const passed=game.phase==='completed';
     $('endTitle').textContent=passed?'오늘의 근무 완료!':'오늘의 관제 보고서';
     $('endMessage').textContent=game.endReason;
@@ -367,7 +536,12 @@
   $('lowAltBtn').addEventListener('click',()=>{if(game)C.altitude(game,game.selectedId,1);updatePanel();});
   $('highAltBtn').addEventListener('click',()=>{if(game)C.altitude(game,game.selectedId,2);updatePanel();});
   $('holdBtn').addEventListener('click',()=>{if(game)C.hold(game,game.selectedId);updatePanel();});
-  $('directBtn').addEventListener('click',()=>{if(game)C.direct(game,game.selectedId);updatePanel();});
+  $('directBtn').addEventListener('click',()=>{const p=selectedPlane();
+    if(!p)return;
+    if(!p.isExit&&game.map.level>=3){
+      const q=C.entry(game,C.findDest(game,p));C.route(game,p.id,q.x,q.y);
+    }else C.direct(game,p.id);
+    updatePanel();});
   window.addEventListener('keydown',event=>{
     if(!$('startModal').hidden||!$('endModal').hidden)return;
     if(event.code==='Space' && event.target.tagName==='BUTTON')return;
@@ -396,7 +570,7 @@
       if(game.warnings!==lastWarnings){lastWarnings=game.warnings;sdk('sound','wrong');}
       if(game.phase!=='running')finish();
     }
-    draw(t);
+    pulse();draw(t);
     if(t-uiTime>180){updatePanel();uiTime=t;}
     requestAnimationFrame(frame);
   }
