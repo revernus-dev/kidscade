@@ -1,7 +1,9 @@
+import {armies,stage,weather} from "./frontier.mjs";
+import {powers,impact,effects} from "./calamities.mjs";
 import {gestures,zoomAt} from "./navigation.mjs";
 import {roadCandidates,settlementPlan,villages,tickMonths,city,terrainArt,harbors,shipping} from "./atlas.mjs?v=town-1";
 import {maps} from "./scenarios.mjs";
-import {monthly,preserveMonths,localMonth,bless,gifts,styleOf,census,activeRoutes,createWorld,advance,ally,palette,MAX_YEAR,nationName,nameAtEvent,eventText} from "./engine.mjs?v=seasons-1";
+import {disaster,front,monthly,preserveMonths,localMonth,bless,gifts,styleOf,census,activeRoutes,createWorld,advance,ally,palette,MAX_YEAR,nationName,nameAtEvent,eventText} from "./engine.mjs?v=front-1";
 
 import {overview,majorEvent,transferredRegions,focusView,projectInView,outerEdges} from "./event-focus.mjs";
 const $=id=>document.getElementById(id);
@@ -151,6 +153,18 @@ function draw(canvas,state,journal,highlight,view=overview,activeScene=null,now=
     }
   });
   if(network) villages(ctx,network.roads,sites,state,phase,view.scale,map.nodes);
+  const danger=effects(state,state.year*12+monthIndex());
+  if(!activeScene){
+    for(const [i,d] of danger){
+      ctx.fillStyle=d.crop<1?"#85281288":"#78cc9370";ctx.fill(cells[i]);
+    }
+    if(preview&&canvas.id==="map"){
+      for(const i of preview.tiles){
+        ctx.fillStyle="#ffd56788";ctx.fill(cells[i]);
+        ctx.strokeStyle="#fff4b2";ctx.lineWidth=2/view.scale;ctx.stroke(cells[i]);
+      }
+    }
+  }
   const changed=comparisonView&&canvas.id==="map";
   state.owner.forEach((id,i)=>{
     if(changed&&id!==comparisonView.owner[i]){
@@ -241,6 +255,11 @@ function draw(canvas,state,journal,highlight,view=overview,activeScene=null,now=
     ctx.fillText(name,label[0],label[1]);
   });
   ctx.globalAlpha=1;
+  if(!activeScene){
+    const clash=front(map,state);
+    if(clash)armies(ctx,clash,{[clash.a]:projectInView(sites[clash.a],view),[clash.b]:projectInView(sites[clash.b],view)},state.year,reducedMotion.matches?0:month,color);
+    for(const [i,d] of danger)weather(ctx,d.kind,...projectInView(sites[i],view),phase,d.center,view.scale);
+  }
   if(activeScene&&highlight){
     const [x,y]=projectInView(sites[highlight.to],view);
     ctx.fillStyle="#fff4c5";ctx.strokeStyle="#26312c";ctx.lineWidth=2.5;
@@ -372,15 +391,20 @@ function render() {
   const waiting=state.ready-chosenYear;
   $("charge").textContent=waiting>0?nationName(state,gift.id,changes)+" · "+gifts[gift.kind]+" · "+waiting+"년 후 재충전":"권능 하나를 골라 40년간 사용해요.";
   document.querySelectorAll("[data-gift]").forEach(b=>b.disabled=waiting>0||chosenYear===MAX_YEAR);
+  const clash=front(map,state);
+  $("battle").hidden=!clash;
+  if(clash)$("battle").textContent="⚔ "+stage(clash,chosenYear,month)+" · "+nationName(state,clash.attacker,changes)+" → "+nationName(state,clash.defender,changes);
+  $("battle").title="전투 지역으로 이동";
+  $("storm").disabled=chosenYear===MAX_YEAR;
   const latest=state.events[0];
-  $("dispatch").textContent=latest.kind==="gift"?eventText(state,latest,changes):latest.year?latest.year+"년 · "+eventText(state,latest,changes):chosenYear||monthIndex()?$("census").textContent:"나라를 누르거나 재생으로 역사를 시작하세요";
+  $("dispatch").textContent=latest.kind==="gift"||latest.kind==="disaster"?eventText(state,latest,changes):latest.year?latest.year+"년 · "+eventText(state,latest,changes):chosenYear||monthIndex()?$("census").textContent:"나라를 누르거나 재생으로 역사를 시작하세요";
   $("fork").disabled=rankings.length<2||chosenYear>=MAX_YEAR;
   document.querySelector('[data-tool="trade"]').disabled=$("fork").disabled;
   $("status").textContent=baseline?forkYear+"년 협정에서 갈라진 두 역사입니다.":chosenYear<world.year?"과거를 보는 중입니다.":"";
   if(baseline){
     const delta=total-baseline.residents.reduce((a,b)=>a+b,0);
     const changed=state.owner.filter((id,i)=>baseline.owner[i]!==id).length;
-    $("status").textContent=forkYear+"년 "+(gifts[forkKind]||"협정")+" · "+(chosenYear-forkYear)+"년 경과";
+    $("status").textContent=forkYear+"년 "+(powers[forkKind]?.[0]||gifts[forkKind]||"협정")+" · "+(chosenYear-forkYear)+"년 경과";
     $("news").textContent="개입 전 흐름 대비 인구 "+(delta>0?"+":"")+delta.toLocaleString("ko-KR")+"명 · 영토가 다른 곳 "+changed+"개";
   }
   const milestones=$("event-filter").value==="milestones";
@@ -513,7 +537,7 @@ function describeTarget(){
    $("profile").textContent=trait+"형 · "+traits[trait];
 }
 $("first").onchange=describeTarget;
-function intervene(kind){
+function intervene(kind,site){
   const a=Number($("first").value),b=Number($("second").value);
   if(kind==="trade"&&a===b){$("status").textContent="서로 다른 두 나라를 골라 주세요.";return;}
   playing=false;
@@ -531,6 +555,7 @@ function intervene(kind){
   const locations=[a,b].map(id=>world.owner.indexOf(id));
   preserveMonths(world,monthIndex());
   if(kind==="trade")ally(world,a,b,...locations);
+  else if(powers[kind])disaster(map,world,kind,site,monthIndex());
   else bless(world,a,kind);
   remember(world,history);
   render();
@@ -586,7 +611,46 @@ function hint(message,temporary=false){
   $("hint").textContent=message;
   if(temporary)noticeTimer=setTimeout(()=>hint(""),2400);
 }
+let preview=null;
+const cooldown=new Map();
+function timers(){
+  for(const b of $("spells").children){
+    const seconds=Math.ceil(((cooldown.get(b.dataset.power)||0)-performance.now())/1000);
+    b.disabled=seconds>0;
+    b.querySelector("b").textContent=b.disabled?seconds+"초 남음":powers[b.dataset.power][1]+"초";
+  }
+}
+for(const [kind,[name,delay,,duration,description]] of Object.entries(powers)){
+  const b=document.createElement("button");
+  b.dataset.power=kind;
+  b.innerHTML="<b></b>"+name+" · "+duration+"개월<small>"+description+"</small>";
+  b.onclick=()=>{
+    dismiss();tool=kind;playing=false;
+    document.body.classList.add("aim");
+    hint(name+" · 땅을 눌러 범위 확인");
+    render();
+  };
+  $("spells").append(b);
+}
+$("storm").addEventListener("click",timers);
+setInterval(()=>{if(!$("disasters").hidden)timers()},500);
+$("battle").onclick=()=>{
+  const clash=front(map,currentView);
+  if(!clash)return;
+  dismiss();
+  const [x,y]=sites[clash.a],[u,v]=sites[clash.b];
+  const scale=Math.min(3.5,innerWidth*.68/(Math.abs(u-x)+1),innerHeight*.55/(Math.abs(v-y)+1));
+  const offset=(size,middle,start,span)=>{
+    const target=size/2-middle*scale;
+    const margin=Math.min(size*.22,Math.max(0,(span*scale-size)/2));
+    return Math.max(target-margin,Math.min(target+margin,Math.max(size-(start+span)*scale,Math.min(-start*scale,target))));
+  };
+  camera={scale,x:offset(innerWidth,(x+u)/2,frameBounds[0],frameBounds[2]),
+    y:offset(innerHeight,(y+v)/2,frameBounds[1],frameBounds[3])};
+  render();
+};
 function dismiss(){
+  preview=null;
   for(const panel of document.querySelectorAll(".sheet"))panel.hidden=true;
   $("gifts").hidden=true;
   tool="";source=null;selected=null;scene=null;selectedEvent=null;
@@ -663,6 +727,19 @@ function pick(x,y){
   if(i<0)return;
   const id=currentView.owner[i];
   if(!tool){inspect(id,x,y);return}
+  if(powers[tool]){
+    const kind=tool,[name,delay]=powers[kind];
+    if(preview?.site!==i){
+      preview={site:i,tiles:impact(map,i,kind)};
+      hint(name+" · "+preview.tiles.length+"곳 · 같은 땅을 다시 누르면 발동");
+      paintCurrent();return;
+    }
+    if((cooldown.get(kind)||0)>performance.now())return;
+    cooldown.set(kind,performance.now()+delay*1000);
+    dismiss();intervene(kind,i);feedback(x,y);
+    hint(name+" 발동 · 재생으로 변화 보기",true);
+    return;
+  }
   if(tool==="trade"){
     if(source===null){source=selected=id;hint(nationName(currentView,id,changes)+" · 다른 나라를 눌러 교역");render();return}
     if(id===source){hint("다른 나라를 누르세요");return}
