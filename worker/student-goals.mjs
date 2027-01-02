@@ -150,6 +150,8 @@ export const targets = {
   "high_micro_evolution.first_generation": 1,
   "high_micro_evolution.generations_10": 10,
   "high_micro_evolution.multicellular": 1,
+  "high_micro_evolution.pond_10": 10,
+  "high_micro_evolution.pond_3": 3,
   "high_midnight_diner.first_shift": 1,
   "high_midnight_diner.mastery": 1,
   "high_midnight_diner.shifts_5": 5,

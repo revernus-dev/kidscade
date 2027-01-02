@@ -52,7 +52,7 @@ test('stage games report each meaningful clear instead of only final completion'
   assert.match(ruleLab, /stage:levelIndex\+1/);
   assert.doesNotMatch(ruleLab, /clearedCount===DATA\.levels\.length.*gameOver/);
   assert.match(pattern, /function sdkStageClear/);
-  assert.match(pattern, /sdkStageClear\(l\.id,'campaign'\)/);
+  assert.match(pattern, /const id=index\+1;[\s\S]*?sdkStageClear\(id,'campaign'\)/);
   assert.match(pattern, /sdkStageClear\('friend','friend'\)/);
   assert.match(oneStroke, /outcome:'clear'/);
   assert.match(oneStroke, /completedCount:save\.completed\.length/);

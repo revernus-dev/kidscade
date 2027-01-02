@@ -27,3 +27,8 @@ NPC 사냥 방식을 플레이어 기관 조합으로 확장. game.js에서 포�
 담수 생물 10종과 관찰 도감, 플레이어 목 사냥·흡입 조합, 첫 식성 무료 선택을 추가. 관찰한 종에 대응하는 기관 한 개의 DNA 비용을 2 낮추고 achievement-state.js에 3종·10종 업적 등록. 게임 폴더 game.js, index.html, style.css와 개선 로그 변경. 기존 Canvas와 SDK 활용.
 
 로컬 Chromium에서 node unlock.cjs로 SDK 및 업적 코드를 연결하고 모의 위치로 같은 종 반복 및 3종·10종 경계 확인. 10개 할인과 환급액 검사, 촉각섬모 7→5, 중복 가격 10, 되돌리기 확인. node book.cjs, node hunt.cjs, node diet.cjs, node pond.cjs 모두 통과. node --check로 두 JS 검사. 실제 기기와 장시간 균형, 운영 계정 연동 미검증. 다음은 실제 플레이 수집 시간 확인. 키, 결제, 운영 DB, 학생 기록 변경 및 수동 배포 없음.
+
+
+### 2027-01-02 배포 복구 [PR #909](https://github.com/revernus-dev/kidscade/pull/909)
+
+연못 업적 2개 누락으로 allowlist 불일치. 기존 생성기로 갱신 후 node scripts/build-student-goals.cjs --check 596개 통과. node --test --test-name-pattern 대상 6/6 통과. 브라우저 미실행. fix/restore-cloudflare-gate-908 기록 시점 병합 전, 사용자 병합 및 자동 배포 승인. 다음은 Actions 전체 검사와 배포 결과 확인. 수동 배포 및 DB 변경 없음.

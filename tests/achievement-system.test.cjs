@@ -488,9 +488,10 @@ test('phase 7 game boundaries emit only on successful play',()=>{
   check('korea_recovery',new Function('window','win','controlTicks','done',
     'const state={controlTicks,done};'+part('games/high_outbreak_korea/OUTBREAK KOREA.html','function finishGame(win)','state.speed=0;')+'}finishGame(win);'),
     [true,140,false],[false,140,false],[true,139,false],[true,140,true]);
-  check('history_compare',new Function('window','baseline','chosenYear','comparedHistory',
-    'const forkYear=0;'+part('games/another-earth/app.mjs','if(baseline && chosenYear','$("year").value=')),
-    [true,10,false],[true,9,false],[false,10,false],[true,10,true]);
+  check('history_compare',new Function('window','baseline','chosenYear','comparedHistory','forkKind',
+    'const forkYear=15;'+part('games/another-earth/app.mjs','if(baseline && forkKind','calendar();')),
+    [true,25,false,'trade'],[true,24,false,'trade'],[false,25,false,'trade'],[true,25,true,'trade'],
+    ...['peace','shield','harvest'].map(kind=>[true,25,false,kind]));
   check('dice_streak',new Function('window','mode','streak','alive',
     'const state={mode,players:[{streak}]},outcomes=[{alive}];'+part('games/probability_dice_survival/game.js','const survived=outcomes[0].alive;','el.overlay.textContent=')),
     ['solo',5,true],['duel',5,true],['solo',4,true],['solo',5,false]);
