@@ -150,6 +150,9 @@ header b{font-size:clamp(18px,1.6vw,25px)}
 }
 
 #room{overflow:clip}
+#rest label{display:block;margin:0 0 18px;font-weight:700}
+#musicVolume{display:block;width:100%;height:36px;accent-color:#286858}
+#musicValue{float:right;color:#286858}
 </style>
 <main>
 <header><b>담임교사 시뮬레이터</b><button id="pause">잠깐 쉬기</button></header>
@@ -160,9 +163,9 @@ header b{font-size:clamp(18px,1.6vw,25px)}
 <div id="stage" hidden></div><section id="room" aria-label="우리 반 15명"></section>
 <p id="decor" aria-live="polite"></p>
 </main>
-<dialog id="rest"><h2>잠깐 쉬는 시간</h2><button id="resume">계속하기</button></dialog>
+<dialog id="rest"><h2>잠깐 쉬는 시간</h2><label for="musicVolume">배경음악 <output id="musicValue"></output><input type="range" id="musicVolume" min="0" max="100" step="1"></label><button id="resume">계속하기</button></dialog>
 <script src="../../kidscade-storage.js"></script>
 <script src="../../kidscade-game-sdk.js" data-game-id="job_teacher_classroom" data-title="담임교사 시뮬레이터" data-shell="true" data-pauseable="true"></script>
 <script src="../../app/features/avatar/avatar-v4-runtime.js?v=46"></script>
-<script type="module" src="./quick-day.mjs?v=5"></script>
+<script type="module" src="./quick-day.mjs?v=6"></script>
 </html>

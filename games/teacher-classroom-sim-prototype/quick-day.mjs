@@ -1,3 +1,4 @@
+import {classroomMusic,sceneFor} from './classroom-music.mjs';
 import {desk,walls} from './quick-classroom.mjs';
 import {seatPair,swapPlaces,carry,milkCarton,tray} from './quick-props.mjs';
 import {paper,cleanBoard,fly} from './quick-hands.mjs';
@@ -11,6 +12,13 @@ export const plan=[
  ['선택','마지막 교시'],['순발력','하교 준비'],['업무','알림장 검사'],['꾸미기','종례 선물']
 ];
 export const seconds={업무:14,순발력:6,선택:14,관찰:16,꾸미기:12};
+// Each odd frame pairs the repeat student with a different classmate.
+export function examLook(ids,turn){
+ return turn%2 ? [ids[0],ids[(turn+1)/2]] : [];
+}
+export function deskCount(step){
+ return [0,18].includes(step)?3:[5,12,17].includes(step)?2:1;
+}
 const decisions=[
  ['체육 한 번 더 하면 안 돼요?', ['운동장으로!',[-2,9,3,-4]],['수학 퍼즐부터',[9,-2,1,-1]]],
  ['둘이 창가 자리에 앉겠대요.', ['번갈아 쓰기',[0,3,8,-4]],['가위바위보',[2,6,-2,3]]],
@@ -46,6 +54,7 @@ export function ending([study,joy,team,energy]){
 if(typeof document!=='undefined')start();
 function start(){
  const $=id=>document.getElementById(id),v=window.KidscadeAvatarV4;
+ const music=classroomMusic();
  const buttons=kids.map((k,i)=>{
   const b=document.createElement('button');
   b.className='seat';b.disabled=true;
@@ -100,6 +109,7 @@ function start(){
   $('stage').inert=true;
   const plane=$('room').querySelector('.plane');if(plane)plane.disabled=true;
   elapsed+=total-remaining;
+  music.feedback(ok);
   if(ok)done++;
   stats=adjust(stats,delta);hud();
   buttons.forEach(b=>b.disabled=true);
@@ -112,6 +122,7 @@ function start(){
  }
  function miss(){finish(false,[0,-2,-2,-2],'시간이 다 됐어요!')}
  function result(){
+  music.scene('end');
   locked=true;clear();face(-1,'victory');
   $('label').textContent='종례 · '+Math.ceil(elapsed)+'초 활동';
   $('task').textContent=ending(stats);
@@ -124,6 +135,7 @@ function start(){
   if(++step===plan.length){result();return}
   clear();$('stage').inert=false;face(-1);locked=false;observe=null;
   const [kind,title]=plan[step],ids=shuffle(kids.map((_,i)=>i));
+  music.scene(sceneFor[title]);
   total=remaining=seconds[kind];
   $('label').textContent=(step+1)+'/20 · '+title+' · '+total+'초';
   $('task').textContent=title;$('note').textContent='';
@@ -224,47 +236,54 @@ function start(){
   }
   const sets={
    0:['손 든 세 명의 출석을 확인해요','✋','📖'],
-   4:['옆 답안을 보는 학생만 찾아요','👀→','✍️'],
-   5:['졸고 있는 학생을 깨워요','💤','📖'],
-   12:['잃어버린 연필을 찾아요','✏️','🖊️'],
-   13:[subject+' 발표를 하고 싶은 친구를 골라요','🙋',''],
-   17:['가방을 안 챙긴 친구를 도와요','📕','🎒'],
+   4:['반복해서 옆을 보는 학생을 찾아요','👀→','✍️'],
+   5:['차례로 조는 두 명을 깨워요','💤','📖'],
+   12:['연필 두 자루를 찾아요','✏️','🖊️'],
+   13:[subject+' 발표자를 골라요',subject==='체육'?'⚽':'🔢',''],
+   17:['가방을 안 챙긴 두 명을 도와요','📕','🎒'],
    18:['빈 알림장 세 권을 확인해요','📄','📝']
   };
   const [prompt,target,other]=sets[step];
-  const count=[0,18].includes(step)?3:1;
+  const count=deskCount(step);
   if(step===13)ids.sort((a,b)=>Number(preferenceFor(kids[b].id,subject)==='like')-Number(preferenceFor(kids[a].id,subject)==='like'));
   goals=new Set(ids.slice(0,count));
   $('task').textContent=prompt;
   $('note').textContent=target+' 표시를 눌러요 · 남은 수 '+goals.size;
   if(kind==='관찰'){
    let frame=-1;
-   $('note').textContent=step===4?'두 번 이상 옆을 보는 학생을 눌러요. 위를 보는 건 괜찮아요.':'책상을 차례로 살펴봐요. 연필 ✏️이 보인 자리를 눌러요.';
+   $('note').textContent=step===4?'👀→ 두 번 나온 자리를 눌러요. 한 번은 괜찮아요.':'책상을 차례로 살펴봐요. 연필 ✏️이 보인 자리를 눌러요.';
    observe=()=>{
     const turn=Math.floor((total-remaining)/.85);
     if(turn===frame)return;
     frame=turn;
+    const looking=step===4?examLook(ids,turn):[];
     buttons.forEach((_,i)=>{
-     if(step===4)buttons[i].classList.toggle('talk',goals.has(i)&&turn%2===1);
-     if(step===4)mark(i,goals.has(i)&&turn%2?'👀→':(i+turn)%4?'✍️':'👀↑');
+     if(buttons[i].disabled)return;
+     if(step===4)buttons[i].classList.toggle('talk',looking.includes(i));
+     if(step===4)mark(i,looking.includes(i)?'👀→':(i+turn)%4?'✍️':'👀↑');
      else mark(i,i%3===turn%3?(goals.has(i)?target:['🖊️','🖍️','🖌️','📏'][i%4]):'📕');
     });
    };
   }
   buttons.forEach((b,i)=>{
-   const distractor=other;
-   if(step===5&&goals.has(i))b.classList.add('nap');
-   mark(i,goals.has(i)?target:distractor);
+   const distractor=step===13&&ids.slice(1,5).includes(i)?(subject==='체육'?'🔢':'⚽'):other;
+   const visible=goals.has(i)&&(step!==5||i===ids[0]);
+   if(step===5&&visible)b.classList.add('nap');
+   mark(i,visible?target:distractor);
    b.disabled=false;
    b.onclick=()=>{
-    if(locked)return;
-    if(step===4&&total-remaining<2.55){$('note').textContent='한 번 더 지켜보세요!';return}
-    if(!goals.has(i)){finish(false,[0,-1,-2,0],'앗! 한 번 더 살펴봐요');return}
+    if(locked||b.disabled)return;
+    if(step===4&&Math.floor((total-remaining)/.85)<3){$('note').textContent='한 번 더 지켜보세요!';return}
+    if(!goals.has(i)||(step===5&&goals.size===2&&i!==ids[0])){finish(false,[0,-1,-2,0],'앗! 한 번 더 살펴봐요');return}
     goals.delete(i);b.disabled=true;b.classList.remove('nap','talk');b.classList.add('done');face(i,'smile');mark(i,'✓');
+    if(step===5&&goals.size){
+     buttons[ids[1]].classList.add('nap');mark(ids[1],target);
+    }
     if(goals.size){$('note').textContent=target+' 남은 수 '+goals.size;return}
     finish(true,reward(step),title+' 성공!');
    }
   });
+  observe?.();
  }
  let last=performance.now();
  function tick(now){
@@ -277,8 +296,8 @@ function start(){
   }
   requestAnimationFrame(tick)
  }
- function pause(){if(!$('rest').open)$('rest').showModal()}
- function resume(){$('rest').close();last=performance.now()}
+ function pause(){if(!$('rest').open)$('rest').showModal();music.sync()}
+ function resume(){$('rest').close();music.sync();last=performance.now()}
  $('pause').onclick=pause;$('resume').onclick=resume;
  window.KidscadeGame?.registerPauseHandlers?.({pause,resume});
  document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden&&!locked)pause()});

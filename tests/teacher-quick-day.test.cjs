@@ -74,3 +74,38 @@ test('단일 교실 진입과 종례 성적 경계',async()=>{
  assert.equal(dayResult(18).activities,20);
  assert.equal(dayResult(18).scope,'shift');
 });
+
+test('20개 교실 활동의 음악과 종례 마침곡을 모두 연주할 수 있다',async()=>{
+ const {plan}=await game;
+ const {sceneFor,playBeat}=await import('../games/teacher-classroom-sim-prototype/classroom-music.mjs');
+ assert.deepEqual(Object.keys(sceneFor).sort(),plan.map(([,title])=>title).sort());
+ const scenes=new Set(Object.values(sceneFor));
+ assert.equal(scenes.size,8);
+ const notes=[];
+ const ctx={
+  createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}}},
+  createOscillator(){return {frequency:{},connect(node){return node},start(t){notes.push([t,this.frequency.value])},stop(){}}}
+ };
+ for(const scene of [...scenes,'end']){
+  notes.length=0;
+  for(let i=0;i<16;i++)playBeat(ctx,{},scene,i,i*60/108/2);
+  assert.ok(notes.length>0&&notes.every(([t,hz])=>Number.isFinite(t)&&hz>0),scene);
+ }
+});
+test('시험 감독 중 두 번 이상 옆을 보는 학생은 한 명뿐이다',async()=>{
+ const {examLook,seconds}=await game;
+ const ids=Array.from({length:15},(_,i)=>(i+7)%15);
+ const seen=new Set();
+ for(let turn=0;turn<=Math.floor(seconds.관찰/.85);turn++){
+  const looking=examLook(ids,turn);
+  if(turn%2===0){assert.deepEqual(looking,[]);continue}
+  assert.equal(looking.length,2);
+  assert.equal(looking[0],ids[0]);
+  assert.ok(ids.includes(looking[1])&&looking[1]!==ids[0]&&!seen.has(looking[1]));
+  seen.add(looking[1]);
+ }
+});
+test('졸음, 연필, 가방은 두 번 확인하고 출석과 알림장은 세 번 확인한다',async()=>{
+ const {deskCount}=await game;
+ assert.deepEqual([0,4,5,12,13,17,18].map(deskCount),[3,1,2,2,1,2,3]);
+});
