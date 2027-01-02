@@ -117,7 +117,7 @@
 | `high_bridge_builder` | 다리야 버텨줘! | [high_bridge_builder.md](./high_bridge_builder.md) | #852: #850 풍경/충돌 피드백 통합, 40단계 선택과 주행 연출 · 최신 CI/실기기·후반 다양성 검수 |
 
 | `probability_dice_survival` | 운명의 주사위 | [probability_dice_survival.md](./probability_dice_survival.md) | CI 브라우저 검사 및 Chromium 프로필 정리 재검증 · 7차 보상 실플레이 |
-| `another_earth` | 또 다른 지구 | [개선 이력](./another_earth.md) | 독립·병합 영토 강조와 지도 옆 이름 입력 · 수업 첫인상과 실기기 확인 · 7차 보상 실플레이 |
+| `another_earth` | 또 다른 지구 | [개선 이력](./another_earth.md) | 전체 지도·도시·재해와 검색 대표 이미지 · 배포 후 카드 확인 |
 
 | `zombie_rescue` | 우리 동네 좀비 대소동 | [개선 이력](./zombie_rescue.md) | 주민 채팅·긴급 위치 이동·3D PR CI 및 실제 브라우저/태블릿 검수 |
 | `korea_puzzle` | K-퍼즐 지도 맞추기 | [개선 이력](./korea_puzzle.md) | 세계 전체 작은 나라 이름·태블릿 터치 확인 |
